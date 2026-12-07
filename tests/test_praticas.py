@@ -1,5 +1,5 @@
 """Retrospectivo diário → manual de práticas: o Vigia lê os experimentos fechados e as lições validadas, propõe até 3
-práticas (evidência = ids dos itens, métrica de origem) e grava em docs/PRATICAS.md e no kv `praticas`. As ativas
+práticas (evidência = ids dos itens, métrica de origem) e grava no kv `praticas` (o Redator o espelha em docs/PRATICAS.md). As ativas
 entram como dado no prompt do Planejador e do Developer; cada item que recebeu a prática conta como uso, e a prática
 sai quando, após 14 dias ou 3 usos, os itens com ela atingem a métrica tanto ou menos que os itens sem ela (ExpeL)."""
 import json
@@ -32,13 +32,13 @@ def _item_fechado(s, hipotese: str, medido: float, agora: float, metrica: str = 
     return rid
 
 
-def test_dois_experimentos_fechados_geram_uma_pratica_e_uma_remocao(circle, tmp_path):
+def test_dois_experimentos_fechados_geram_uma_pratica_e_uma_remocao(circle):
     s, agora = circle.store, time.time()
     a = _item_fechado(s, "dividir o item em PRs de até 200 linhas", 0.7, agora)
-    r = praticas.retrospectivo(s, agora, repo_dir=tmp_path)
+    r = praticas.retrospectivo(s, agora)
     assert [(p["evidencia"], p["metrica"]) for p in r["novas"]] == [([a], "lead_time_h")] and r["removidas"] == []
     assert len(s.get(praticas.KV)["ativas"]) == 1
-    assert "dividir o item em PRs de até 200 linhas" in (tmp_path / "docs" / "PRATICAS.md").read_text(encoding="utf-8")
+    assert "dividir o item em PRs de até 200 linhas" in praticas.markdown(s.get(praticas.KV))
     assert not praticas.devido(s, agora + 3600)                     # uma vez por dia
 
     # o Planejador recebe a prática como dado e o item que nasce com ela conta como uso
@@ -53,7 +53,7 @@ def test_dois_experimentos_fechados_geram_uma_pratica_e_uma_remocao(circle, tmp_
     # o item com a prática fecha sem atingir o alvo; o único sem ela atingiu: após 14 dias, a prática sai
     s.x("UPDATE roadmap SET status='feito' WHERE id=?", (b,))
     s.x("UPDATE experimentos SET medido=1.1, n=3, veredito='neutro', decidido_em=? WHERE item_id=?", (agora, b))
-    r = praticas.retrospectivo(s, agora + 15 * DIA, repo_dir=tmp_path)
+    r = praticas.retrospectivo(s, agora + 15 * DIA)
     assert r["novas"] == [] and [p["evidencia"] for p in r["removidas"]] == [[a]]
     assert r["removidas"][0]["usos"] == 1 and r["removidas"][0]["atingiu"] == 0
     assert s.get(praticas.KV)["ativas"] == [] and praticas.bloco(s) == ""
