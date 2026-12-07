@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 72 · **observabilidade** 41 · **documentacao** 36 · **correcao** 30 · **seguranca** 16 · **velocidade** 5.
+Por tipo: **funcionalidade** 72 · **observabilidade** 41 · **documentacao** 37 · **correcao** 29 · **seguranca** 16 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #382 | 07/12/2026 | correcao (74%) | sim | Lição #102: developer:agente: refused: depth limit: n concurrency limi — "refused": …}, "by_type"… | item #434 (erro) |
+| #381 | 03/11/2026 | documentacao (42%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #380 | 03/11/2026 | seguranca (100%) | sim | Instalar a skill agentic-actions-auditor (segurança) em .claude/skills a partir de… | item #405 (referencia) |
 | #379 | 03/11/2026 | seguranca (99%) | sim | Instalar a skill postgres-best-practices (arquitetura) em .claude/skills a partir de supabase/skills | item #399 (referencia) |
 | #378 | 03/11/2026 | funcionalidade (81%) | sim | Instalar a skill subagent-driven-development (contexto) em .claude/skills a partir de… | item #396 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 72 · **observabilidade** 41 · **documentacao** 36
 | #175 | 26/10/2026 | correcao (40%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
 | #174 | 26/10/2026 | correcao (74%) | sim | Vigia: 1 lição(ões) de estrutura aberta(s) há 2 h bloqueando a evolução | item #213 (loop) |
 | #173 | 26/10/2026 | correcao (50%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
-| #172 | 26/10/2026 | correcao (66%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
-| #171 | 26/10/2026 | correcao (65%) | sim | Isolar o teste de paralelismo do Arquiteto: trocar timing por threading.Barrier com timeout | item #214 (sub_item) |
