@@ -24,6 +24,7 @@ import json
 import re
 import time
 
+from .lacunas import texto_do_pr
 from .state import Store
 
 PREFIXO_BRANCH = "circulo/fix-"
@@ -214,7 +215,9 @@ def cadeia_item(store: Store, item_id: int, now: float | None = None) -> dict | 
     entregue = False
     for p in prs:
         n = p["number"]
-        passos.append(_passo("pr", f"PR #{n} aberto", "ok", p["created_at"], p["titulo"], no=f"pr:{n}", link=_pr_url(n)))
+        lac = texto_do_pr(store, n)
+        passos.append(_passo("pr", f"PR #{n} aberto", "ok", p["created_at"], p["titulo"] + (f" · não verificado: {lac}" if lac else ""),
+                             no=f"pr:{n}", link=_pr_url(n)))
         for m in store.q("SELECT merged, reason, sha, created_at FROM merges WHERE pr=? ORDER BY id", (n,)):
             v = store.one("SELECT tick FROM verificacoes WHERE ponto IN ('gate:merge','gate:ci') AND sujeito LIKE ? "
                           "AND created_at BETWEEN ? AND ? ORDER BY id DESC LIMIT 1", (f"%#{n}%", m["created_at"] - 120, m["created_at"] + 5))

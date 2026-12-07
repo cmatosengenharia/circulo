@@ -78,7 +78,8 @@ class AgenteDeTesteSujo:
         (wt / "tests/test_app.py").write_text(
             "import os\n\nfrom app import soma\n\n\ndef test_soma():\n" + marca +
             "    assert [soma(a, b) for a, b in zip([2], [2])] == [4], f\"soma\"\n")
-        return {"ok": True, "tokens": 1000, "log": "ok"}
+        return {"ok": True, "tokens": 1000, "log": "ok",
+                "resposta": "Não verificado / pulado: nada: o agente de teste só escreve o teste sujo."}
 
 
 def test_developer_abre_pr_com_o_lint_fix_sem_gastar_rodada_do_agente(circle, repo):  # noqa: F811

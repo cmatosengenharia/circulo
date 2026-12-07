@@ -243,16 +243,22 @@ class GitHubComConvencoes:
         return getattr(self._gh, nome)
 
     def create_pr(self, head: str, base: str, title: str, body: str) -> int:
-        from . import criterio_aceite
+        from . import criterio_aceite, lacunas
         from .rastro import PREFIXO_BRANCH
         ev = (self._s.get(CONVENCOES) or {}).get(title)
         m = re.match(rf"{re.escape(PREFIXO_BRANCH)}(\d+)-", head)
         criterio = criterio_aceite.linha_pr(self._s, int(m.group(1)) if m else None)
         if criterio.startswith("Critério: ✗"):
             raise RuntimeError(f"PR não aberto: {criterio}")
+        body = lacunas.completar(self._s, int(m.group(1)) if m else None, body)
+        ok, texto = lacunas.checar(body)
+        if not ok:
+            raise RuntimeError(f"PR não aberto: {texto}")
         from . import risco
         linha_risco = risco.portao(self._s, title, head, risco.acoes_do_pr(head, body), int(m.group(1)) if m else None)
-        return self._gh.create_pr(head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}")
+        pr = self._gh.create_pr(head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}")
+        lacunas.gravar(self._s, pr, int(m.group(1)) if m else None, texto)
+        return pr
 
 
 def relatorio_convencoes(s, desde: float = 0.0) -> dict:

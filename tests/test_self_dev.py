@@ -38,7 +38,8 @@ class FixAgent:
             m = re.search(r"lição #(\d+)", task)        # o teste de regressão cita a lição que ele prova
             marca = f"    # lição #{m.group(1)}\n" if m else ""
             (Path(workdir) / "test_app.py").write_text(f"from app import soma\n\ndef test_soma():\n{marca}    assert soma(2, 2) == 4\n")
-        return {"ok": True, "tokens": 1234, "log": "ok"}
+        return {"ok": True, "tokens": 1234, "log": "ok",
+                "resposta": "Não verificado / pulado: nada: o agente de teste só soma dois números."}
 
 
 class FakeGH:
