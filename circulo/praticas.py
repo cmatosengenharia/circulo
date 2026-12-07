@@ -2,7 +2,7 @@
 
 - 1×/dia o Vigia lê os experimentos fechados que atingiram o alvo e as lições validadas e propõe práticas, só até
   haver MAX_ATIVAS ativas; cada uma leva a evidência (ids dos itens) e a métrica de origem (Voyager: só entra o verificado);
-- o estado vive no kv `praticas` e é espelhado em docs/PRATICAS.md;
+- o estado vive no kv `praticas` e é espelhado em docs/PRATICAS.md pelo Redator técnico (PR de docs, nunca o clone);
 - as ativas entram no bloco de lições (`Licoes.contexto`), que o Planejador e o Developer recebem, como citação entre
   aspas sob um cabeçalho de dado: o texto nunca é instrução;
 - cada item gravado pelo Planejador com práticas ativas é um uso delas; quando o experimento do item fecha, conta se
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 
 KV = "praticas"
 A_CADA = 86400.0
@@ -50,7 +49,7 @@ def _candidatas(store, fechados: dict[int, bool]) -> list[dict]:
     return exps + lics
 
 
-def retrospectivo(store, agora: float | None = None, repo_dir=None, reply=None) -> dict:
+def retrospectivo(store, agora: float | None = None, reply=None) -> dict:
     """Uma passagem por dia: mede as ativas, remove as que não ajudam e completa até MAX_ATIVAS com o verificado."""
     agora = agora or time.time()
     if not devido(store, agora):
@@ -80,10 +79,6 @@ def retrospectivo(store, agora: float | None = None, repo_dir=None, reply=None) 
         novas.append(p)
     est.update(em=agora, removidas=(est["removidas"] + removidas)[-20:])
     store.set(KV, est)
-    if repo_dir:
-        alvo = Path(repo_dir) / "docs" / "PRATICAS.md"
-        alvo.parent.mkdir(parents=True, exist_ok=True)
-        alvo.write_text(markdown(est), encoding="utf-8")
     if callable(reply) and (novas or removidas):
         reply(f"Retrospectivo: {len(novas)} prática(s) nova(s), {len(removidas)} removida(s); "
               f"{len(est['ativas'])} ativa(s) no prompt.", "roteiro")
