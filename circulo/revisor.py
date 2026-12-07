@@ -40,7 +40,8 @@ TECNICAS_PROMPT = TECNICAS_PROMPT  # a porta das técnicas absorvidas (1.75) par
 
 def medir_tecnicas(ctx, item_id, titulo: str, saida_agente: dict, arquivos: list[str], adicionadas: dict, wt) -> list:
     """1.75: mede as técnicas absorvidas sobre a entrega do Developer (item do roteiro + passos e resposta do agente)."""
-    from . import tecnicas
+    from . import lacunas, tecnicas
+    lacunas.registrar_resposta(ctx.store, item_id, saida_agente.get("resposta", ""))
     item = dict(ctx.store.one("SELECT id, titulo, detalhe FROM roadmap WHERE id=?", (item_id,)) or {"id": item_id, "titulo": titulo, "detalhe": ""})
     return tecnicas.medir(ctx, item, saida_agente.get("passos", []), saida_agente.get("resposta", ""), arquivos, adicionadas, wt)
 

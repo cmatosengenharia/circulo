@@ -65,7 +65,8 @@ class GH:
 
 
 def _corpo(*arquivos):
-    return f"Correção automática (roteiro #1).\n\nArquivos: {', '.join(arquivos)}\n\nO gate decide."
+    return (f"Correção automática (roteiro #1).\n\nArquivos: {', '.join(arquivos)}\n\nO gate decide.\n\n"
+            "## Não verificado / pulado\n\nnada: teste do portão de risco.")
 
 
 def test_pr_low_abre_com_o_risco_no_corpo_e_a_decisao_gravada(circle):
