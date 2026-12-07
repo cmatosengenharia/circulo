@@ -212,6 +212,9 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
     from . import resultado          # 1.76: landing/demo/README de oferta vendem o resultado, nunca "IA/plataforma/ferramenta" antes dele
     if discurso := [p for a in resultado.arquivos_de_oferta(adicionadas) for p in resultado.discurso_de_plataforma("\n".join(adicionadas[a]))]:
         v["aprovado"], v["problemas"] = False, [*v["problemas"], *discurso[:3]]
+    with contextlib.suppress(Exception):          # teste de mutação: só aviso no kv/painel, nunca reprova
+        from . import mutacao
+        v["mutacao"] = mutacao.medir(ctx.store, wt, base, item.get("id"))
     with contextlib.suppress(Exception):
         from .licoes import registrar as monitorar
         monitorar(ctx, PONTO_REVISAO, v["aprovado"], sujeito=f"roteiro #{item.get('id')}", licao=False,
