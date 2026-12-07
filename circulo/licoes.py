@@ -206,8 +206,9 @@ def erro_legivel(saida: str) -> str:
 CAUSAS_JSON = (
     (r'Failed to authenticate|OAuth session expired|not logged in|please run /login', "deslogado"),
     (r'"terminal_reason":\s*"max_turns"', "maximo_de_passos"),
-    (r'"terminal_reason":\s*"api_error"', "erro_de_api"),
     (r'"subtype":\s*"error_max_turns"', "maximo_de_passos"),
+    (r'"api_error_status":\s*429\b', "limite_de_uso"),
+    (r'"terminal_reason":\s*"api_error"', "erro_de_api"),
     (r'"subtype":\s*"error_max_budget_usd"', "limite_de_orcamento"),
     (r'"subtype":\s*"error_during_execution"', "erro_na_execucao"),
 )
