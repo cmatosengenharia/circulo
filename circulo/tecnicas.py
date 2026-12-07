@@ -54,6 +54,8 @@ PROMPT = """Técnicas do time (portões medidos a cada entrega — `circulo tecn
   função/classe nova que ninguém chama).
 - RESPOSTA DIRETA: a mensagem final tem no máximo 12 linhas, sem preâmbulo nem despedida: o que mudou (arquivos), como
   foi verificado (comando e resultado) e UM próximo passo se houver algo em aberto. Erro é dito como causa e correção.
+  A última linha é sempre "Não verificado / pulado: <o que ficou sem checar e o risco>" (ou "nada: <por quê>"):
+  ela vai para o corpo do PR, e o PR sem ela não abre.
 """
 
 

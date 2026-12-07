@@ -690,6 +690,7 @@ class DeveloperComReparo(SelfDeveloper):
         return texto
 
     def portao_pr(self, wt: Path, base: str, item_id: int | None, titulo: str) -> tuple[bool, str]:
+        from . import lacunas
         from .licoes import assinatura_de
         from .licoes import registrar as monitorar
         from .neuronios import (ABRIR_PR, Resultado, avaliar_aprendidos, causa_da_falha, diff_do_worktree, portoes_natos_pr,
@@ -723,6 +724,7 @@ class DeveloperComReparo(SelfDeveloper):
                         monitorar(self.ctx, REPARO, True, sujeito=titulo, assinatura=rodada["sig"],
                                   motivo=f"rodada 1/{MAX_RODADAS_REPARO} resolveu; {rodada['tokens']} tokens")
                     monitorar(self.ctx, ABRIR_PR, True, sujeito=titulo)
+                    lacunas.registrar_resposta(self.s, item_id, (getattr(self, "ultima_saida", None) or {}).get("resposta", ""))
                     return True, ""
                 # a saída de lint/testes já vem focada (resumo inteiro); os outros portões são curtos
                 texto = "\n".join(f"- {f.portao}: {f.motivo if f.portao.startswith('lint e testes') else f.motivo[-700:]}"
