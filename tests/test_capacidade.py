@@ -107,21 +107,44 @@ def test_arquiteto_estuda_varios_itens_ao_mesmo_tempo(circle, monkeypatch):
     assert not juntos.broken
 
 
+TETO = 30   # só contra travamento: quem sincroniza são os eventos
+
+
 class AgenteDoModulo:
     """Cada item mexe só no seu módulo: itens distintos não compartilham arquivo e o Revisor não recusa o que terminar
     depois (lição #63: com os dois mexendo em app.py, o resultado dependia de qual thread chegava primeiro).
-    A barreira só abre com os dois agentes dentro ao mesmo tempo; em série, quebra no prazo em vez de travar a suíte."""
-    def __init__(self, n: int):
-        self.juntos = threading.Barrier(n, timeout=5)
+    Cada Developer sinaliza que começou e espera os outros: só segue com todos dentro ao mesmo tempo (lição #97)."""
+    def __init__(self, itens: list[str]):
+        self.chegou = {n: threading.Event() for n in itens}
         self.pegos = []
 
     def run(self, task, workdir):
         n = re.search(r"Item (\d+)", task).group(1)
         self.pegos.append(n)
-        self.juntos.wait()
+        self.chegou[n].set()
+        faltam = [k for k, e in self.chegou.items() if not e.wait(TETO)]
+        if faltam:
+            raise TimeoutError(f"Developer do item {', '.join(faltam)} não chegou em {TETO} s (chegaram: {self.pegos})")
         (Path(workdir) / f"item_{n}.py").write_text(f"N = {n}\n")
         (Path(workdir) / f"test_item_{n}.py").write_text(f"from item_{n} import N\n\n\ndef test_n():\n    assert N == {n}\n")
         return {"ok": True, "tokens": 1, "log": "ok"}
+
+
+def test_licao_97_developer_que_nao_chega_e_nomeado_no_teto(monkeypatch, tmp_path):
+    """Lição #97 (antes #63): a Barrier(2, timeout=5) quebrava no CI quando o 2º Developer chegava mais de 5 s depois do
+    1º (fetch e worktree são um de cada vez no _REPO_LOCK). A sincronização é por evento; o teto só pega travamento e
+    diz qual Developer não chegou."""
+    from circulo.reproducao import PRAZO_MINIMO_DA_BARREIRA, esperam_com_barreira_de_prazo_curto
+    antigo = ("import threading\nclass Agente:\n    def __init__(self, n):\n        self.juntos = threading.Barrier(n, timeout=5)\n"
+              "def test_sobe_2_developers(repo):\n    rodar(Agente(2))\ndef test_outro(repo):\n    rodar(Outro())\n")
+    assert esperam_com_barreira_de_prazo_curto(antigo) == ["test_sobe_2_developers"]   # o portão recusa o dublê antigo
+    curtas = esperam_com_barreira_de_prazo_curto(Path(__file__).read_text())
+    assert not [t for t in curtas if "developer" in t or "desenvolvedor" in t]          # e os testes do Developer já não o usam
+    assert TETO >= PRAZO_MINIMO_DA_BARREIRA
+    monkeypatch.setitem(globals(), "TETO", 0.05)
+    agente = AgenteDoModulo(["0", "1"])
+    with pytest.raises(TimeoutError, match="item 1 não chegou"):
+        agente.run("Item 0", tmp_path)
 
 
 def test_desenvolvedor_pega_itens_distintos_em_paralelo(circle, repo):  # noqa: F811
@@ -130,7 +153,7 @@ def test_desenvolvedor_pega_itens_distintos_em_paralelo(circle, repo):  # noqa: 
     s.x("UPDATE roadmap SET status='feito'")
     _fila_dev(s, 3)
     s.x("UPDATE roadmap SET modulo='item_' || substr(titulo, 6) || '.py' WHERE titulo LIKE 'Item %'")
-    agente = AgenteDoModulo(2)
+    agente = AgenteDoModulo(["0", "1"])
     dev = SelfDeveloper(circle.ctx, repo, agente, FakeGH(), test_cmd=["python3", "-c", "import glob, runpy; [runpy.run_path(f)['test_n']() for f in glob.glob('test_item_*.py')]"])
     assert [i["titulo"] for i in dev.picks(2)] == ["Item 0", "Item 1"]
     s.set(capacidade.KV, {"corrigir_codigo": {"trabalhadores": 2, "desde": time.time()}})
@@ -147,20 +170,21 @@ def _dev(circle, repo, agente):  # noqa: F811
     return SelfDeveloper(circle.ctx, repo, agente, FakeGH(), test_cmd=["python3", "-c", "import glob, runpy; [runpy.run_path(f)['test_n']() for f in glob.glob('test_item_*.py')]"])
 
 
-VINTE = range(20)   # critério de aceite: 20 execuções seguidas sem flakiness, na suíte (o Barrier prova a sobreposição)
+VINTE = range(20)   # critério de aceite: 20 execuções seguidas sem flakiness, na suíte (os eventos provam a sobreposição)
+DUZENTAS = range(200)   # lição #97: 200 execuções por versão do Python no CI (3.11, 3.12, 3.13), sem BrokenBarrierError
 
 
-@pytest.mark.parametrize("rodada", VINTE)
+@pytest.mark.parametrize("rodada", DUZENTAS)
 def test_escalador_com_3_estudados_e_pegadas_disjuntas_sobe_2_developers_e_abre_2_prs_sem_conflito(circle, repo, rodada):  # noqa: F811
     s = circle.store
     s.x("UPDATE roadmap SET status='feito'")
     _fila_dev(s, 3, modulo=_cada_um_no_seu)            # 3 estudados, cada um no seu módulo; ninguém ocupado ainda
     r = capacidade.rodar(s, None)
     assert [a for a in r["acoes"] if a["agente"] == "corrigir_codigo"] == [{"agente": "corrigir_codigo", "acao": "subir", "para": 2, "conf": 1.0}]
-    agente = AgenteDoModulo(2)                         # Barrier(2) com prazo: só abre com os dois Developers dentro ao mesmo tempo
+    agente = AgenteDoModulo(["0", "1"])              # só segue com os dois Developers dentro ao mesmo tempo
     dev = _dev(circle, repo, agente)
     dev.run_paralelo(autorizado=True)
-    assert sorted(agente.pegos) == ["0", "1"] and not agente.juntos.broken
+    assert sorted(agente.pegos) == ["0", "1"] and all(e.is_set() for e in agente.chegou.values())
     branches = [pr[0] for pr in dev.gh.prs]
     assert len(branches) == 2                          # dois PRs no mesmo giro
     subprocess.run(["git", "fetch", "-q", "origin"], cwd=repo, check=True)
@@ -179,7 +203,7 @@ def test_escalador_serializa_par_com_pegadas_sobrepostas(circle, repo, rodada): 
     assert any(a["agente"] == "corrigir_codigo" and a["acao"] == "descer" and a["para"] == 1 for a in r["acoes"])   # na hora, sem esperar
     assert capacidade.trabalhadores(s, "corrigir_codigo") == 1
     assert "circulo/comum.py" in s.get(capacidade.KV)["corrigir_codigo"]["motivo"]
-    agente = AgenteDoModulo(1)
+    agente = AgenteDoModulo(["0"])
     dev = _dev(circle, repo, agente)
     dev.run_paralelo(autorizado=True)
     assert agente.pegos == ["0"] and len(dev.gh.prs) == 1                                # um por vez
