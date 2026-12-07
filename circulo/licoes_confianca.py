@@ -1,8 +1,9 @@
 """Confiança das lições como nos 'instintos' do ECC (skill continuous-learning-v2; ADR 0001, ECC-3), portada para SQLite.
 
-A lição nasce com `INICIAL`. Cada vez que a prevenção segura (a lição fecha como validada/evidenciada, ou o teste dela
-passa de novo num sha do main diferente da última checagem; o mesmo sha reexecutado não conta) a confiança sobe
-`SOBE`, até `TETO`; cada reincidência tira `CAI`. Abaixo de `QUARENTENA` a prevenção não merece crédito: a lição fica
+A lição nasce com `INICIAL`. Cada vez que a prevenção segura (a lição sai de aberta para validada/evidenciada pela
+primeira vez ou depois de o erro voltar — reabertura administrativa e validada → evidenciada não contam —, ou o teste
+dela passa de novo num sha do main diferente da última checagem; o mesmo sha reexecutado não conta) a confiança sobe
+`SOBE`, até `TETO`; cada reincidência tira `CAI` (unir duplicatas soma as já contadas e não tira). Abaixo de `QUARENTENA` a prevenção não merece crédito: a lição fica
 em quarentena e não sai do círculo. Com `CANDIDATA` ou mais, a lição do loop vira candidata ao AGENTS.md do
 repositório cliente (contexto_cursor → contexto_cliente).
 
@@ -28,21 +29,23 @@ QUARENTENA, CANDIDATA = 0.2, 0.8
 LOOP, REPOS_GLOBAL = "circulo", 2
 FECHADAS = ("validada", "evidenciada")
 _FECHADAS_SQL = "('validada','evidenciada')"
+_ABERTAS_SQL = "('aberta','em_correcao','reincidente','sem_prevencao')"
 
-GATILHOS = (
-    f"""CREATE TRIGGER IF NOT EXISTS licoes_confianca_fechou AFTER UPDATE OF status ON licoes
-        WHEN NEW.status IN {_FECHADAS_SQL} AND NEW.status != OLD.status
+GATILHOS = {
+    "licoes_confianca_fechou": f"""CREATE TRIGGER licoes_confianca_fechou AFTER UPDATE OF status ON licoes
+        WHEN NEW.status IN {_FECHADAS_SQL} AND OLD.status IN {_ABERTAS_SQL}
+         AND (OLD.corrigida_tick IS NULL OR OLD.ultima_tick > OLD.corrigida_tick)
         BEGIN UPDATE licoes SET confianca=MIN({TETO}, ROUND(COALESCE(confianca, {INICIAL}) + {SOBE}, 2)) WHERE id=NEW.id; END""",
-    f"""CREATE TRIGGER IF NOT EXISTS licoes_confianca_segurou AFTER UPDATE OF checagens ON licoes
+    "licoes_confianca_segurou": f"""CREATE TRIGGER licoes_confianca_segurou AFTER UPDATE OF checagens ON licoes
         WHEN OLD.status IN {_FECHADAS_SQL} AND NEW.status = OLD.status AND NEW.checagens IS NOT OLD.checagens
          AND json_valid(NEW.checagens) AND json_extract(NEW.checagens, '$[#-1].exit') = 0
          AND json_extract(NEW.checagens, '$[#-1].sha') IS NOT
              (CASE WHEN json_valid(OLD.checagens) THEN json_extract(OLD.checagens, '$[#-1].sha') END)
         BEGIN UPDATE licoes SET confianca=MIN({TETO}, ROUND(COALESCE(confianca, {INICIAL}) + {SOBE}, 2)) WHERE id=NEW.id; END""",
-    f"""CREATE TRIGGER IF NOT EXISTS licoes_confianca_reincidiu AFTER UPDATE OF reincidencias ON licoes
-        WHEN NEW.reincidencias > OLD.reincidencias
+    "licoes_confianca_reincidiu": f"""CREATE TRIGGER licoes_confianca_reincidiu AFTER UPDATE OF reincidencias ON licoes
+        WHEN NEW.reincidencias > OLD.reincidencias AND NEW.origens IS OLD.origens
         BEGIN UPDATE licoes SET confianca=MAX(0, ROUND(COALESCE(confianca, {INICIAL}) - {CAI}, 2)) WHERE id=NEW.id; END""",
-)
+}
 
 
 TABELA = """CREATE TABLE IF NOT EXISTS licoes_repos (assinatura TEXT NOT NULL, repo TEXT NOT NULL,
@@ -51,7 +54,8 @@ TABELA = """CREATE TABLE IF NOT EXISTS licoes_repos (assinatura TEXT NOT NULL, r
 
 def migrar(db: sqlite3.Connection) -> None:
     db.execute(TABELA)
-    for sql in GATILHOS:
+    for nome, sql in GATILHOS.items():
+        db.execute(f"DROP TRIGGER IF EXISTS {nome}")
         db.execute(sql)
 
 

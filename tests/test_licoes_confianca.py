@@ -35,14 +35,56 @@ def test_prevencao_que_segura_sobe_0_1_e_para_em_0_9(circle):
     lid = _falhar(circle)["id"]
     _fechar(s, lid, "validada")
     assert _confianca(s, lid) == pytest.approx(0.4)
-    _fechar(s, lid, "evidenciada")
-    assert _confianca(s, lid) == pytest.approx(0.5)
-    _fechar(s, lid, "evidenciada")                       # sem mudar de estado não é confirmação nova
-    assert _confianca(s, lid) == pytest.approx(0.5)
-    for _ in range(10):
-        _fechar(s, lid, "aberta")
-        _fechar(s, lid, "validada")
+    _fechar(s, lid, "evidenciada")                       # o mesmo fechamento, evidenciado, não é confirmação nova
+    assert _confianca(s, lid) == pytest.approx(0.4)
+    for i in range(10):                                   # a prevenção segurou em 10 mains novos
+        s.x("UPDATE licoes SET checagens=? WHERE id=?", (json.dumps([{"sha": f"sha{i}", "exit": 0}]), lid))
     assert _confianca(s, lid) == pytest.approx(licoes_confianca.TETO) == pytest.approx(0.9)
+
+
+def test_fechamento_que_nao_vem_de_aberta_nao_conta(circle):
+    """obsoleta → validada sem passar por aberta não é confirmação (o validador barrou a primeira versão)."""
+    s = circle.store
+    lid = _falhar(circle)["id"]
+    _fechar(s, lid, "obsoleta")
+    _fechar(s, lid, "validada")
+    assert _confianca(s, lid) == pytest.approx(0.3)
+
+
+def test_unir_duplicatas_soma_reincidencias_sem_tirar_confianca(circle):
+    """Unir lições do mesmo node id soma as reincidências já contadas em cada uma: não é reincidência nova."""
+    s, agora = circle.store, time.time()
+    for sig, reinc, conf in (("developer:testes:tests/test_a.py::test_b", 0, 0.6),
+                             ("gate:ci:tests/test_a.py::test_b", 2, 0.1)):
+        s.x("INSERT INTO licoes(assinatura,ponto,classe,descricao,status,ocorrencias,reincidencias,created_at,updated_at,"
+            "confianca,node_id,origens) VALUES(?,?,'estrutural','x','validada',1,?,?,?,?,?,?)",
+            (sig, sig.split(":")[0], reinc, agora, agora, conf, "tests/test_a.py::test_b", json.dumps([sig])))
+    circle.licoes.unir_duplicatas()
+    fica = s.one("SELECT reincidencias, confianca FROM licoes WHERE status!='unida'")
+    assert fica["reincidencias"] == 2 and fica["confianca"] == pytest.approx(0.6)
+
+
+def _fechar_no_tick(store, lid, tick, status="validada"):
+    store.x("UPDATE licoes SET status=?, corrigida_tick=? WHERE id=?", (status, tick, lid))
+
+
+def test_so_fechamento_depois_do_erro_conta_reabertura_administrativa_nao(circle):
+    """Reabrir sem o erro voltar (curador: obsoleta → aberta → validada) e validada → evidenciada não confirmam nada."""
+    s = circle.store
+    lid = _falhar(circle)["id"]
+    ultima = s.one("SELECT ultima_tick FROM licoes WHERE id=?", (lid,))["ultima_tick"]
+    _fechar_no_tick(s, lid, ultima + 1)                   # o primeiro fechamento conta: 0,4
+    assert _confianca(s, lid) == pytest.approx(0.4)
+    _fechar_no_tick(s, lid, ultima + 1, "evidenciada")
+    assert _confianca(s, lid) == pytest.approx(0.4)
+    for t in range(10):
+        _fechar(s, lid, "obsoleta")
+        _fechar(s, lid, "aberta")
+        _fechar_no_tick(s, lid, ultima + 2 + t)
+    assert _confianca(s, lid) == pytest.approx(0.4)
+    s.x("UPDATE licoes SET status='aberta', ultima_tick=? WHERE id=?", (ultima + 50, lid))   # o erro voltou de fato
+    _fechar_no_tick(s, lid, ultima + 51)
+    assert _confianca(s, lid) == pytest.approx(0.5)
 
 
 def test_reincidencia_cai_0_2_e_abaixo_de_0_2_vai_para_quarentena(circle):
@@ -124,6 +166,23 @@ def test_banco_antigo_ganha_a_coluna_com_0_3(tmp_path):
     con.commit()
     con.close()
     s = Store(db)
+    assert s.one("SELECT confianca FROM licoes")["confianca"] == pytest.approx(0.3)
+
+
+def test_banco_com_o_gatilho_antigo_ganha_o_novo(tmp_path):
+    db = tmp_path / "gatilho.db"
+    Store(db)
+    con = sqlite3.connect(db)
+    con.execute("DROP TRIGGER licoes_confianca_fechou")
+    con.execute("CREATE TRIGGER licoes_confianca_fechou AFTER UPDATE OF status ON licoes "
+                "WHEN NEW.status IN ('validada','evidenciada') AND NEW.status != OLD.status "
+                "BEGIN UPDATE licoes SET confianca=MIN(0.9, ROUND(COALESCE(confianca, 0.3) + 0.1, 2)) WHERE id=NEW.id; END")
+    con.commit()
+    con.close()
+    s = Store(db)
+    s.x("INSERT INTO licoes(assinatura,ponto,classe,descricao,status,ocorrencias,reincidencias,created_at,updated_at) "
+        "VALUES('a:b','a','estrutural','x','validada',1,0,0,0)")
+    s.x("UPDATE licoes SET status='evidenciada'")
     assert s.one("SELECT confianca FROM licoes")["confianca"] == pytest.approx(0.3)
 
 
