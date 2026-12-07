@@ -44,7 +44,8 @@ class ZipAgent:
             m = re.search(r"lição #(\d+)", task)
             marca = f"    # lição #{m.group(1)}\n" if m else ""
             teste.write_text(f"from app import soma\n\n\ndef test_soma():\n{marca}    assert soma(2, 2) == 4\n")
-        return {"ok": True, "tokens": 1000, "log": "ok"}
+        return {"ok": True, "tokens": 1000, "log": "ok",
+                "resposta": "Não verificado / pulado: nada: o agente de teste só reescreve app.py."}
 
 
 def dev_de(circle, repo, tmp_path, agent):  # noqa: F811
