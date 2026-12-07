@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import nomes
+from . import nomes, praticas
 from .state import Store
 
 KV = "documentador"
@@ -239,6 +239,7 @@ def gerar(ctx, repo: Path) -> dict[str, str]:
                             "docs/instalacao.md": _doc_instalacao(versao)}
     docs["docs/evolucao.md"], n_ent = _doc_evolucao(ctx, repo)
     docs["docs/licoes.md"], n_lic = _doc_licoes(ctx.store)
+    docs["docs/PRATICAS.md"] = praticas.markdown(ctx.store.get(praticas.KV) or {})
     docs["docs/README.md"] = "\n".join([
         "# Documentação do Círculo", "",
         f"Gerada pelo **Redator técnico** do loop em {_data(time.time())} (versão {versao}) a partir do código, do banco e do CHANGELOG —",
