@@ -124,6 +124,31 @@ def ordenam_paralelismo_por_sono(fonte: str) -> list[str]:
             and any(isinstance(n, ast.Name) and n.id in dormem for n in ast.walk(f))]
 
 
+PRAZO_MINIMO_DA_BARREIRA = 30   # s: abaixo disso o prazo vira cronômetro (fetch e worktree são um de cada vez no CI)
+
+
+def _barreira_curta(no: ast.AST) -> bool:
+    return any(isinstance(n, ast.Call) and (getattr(n.func, "attr", None) == "Barrier" or getattr(n.func, "id", None) == "Barrier")
+               and any(k.arg == "timeout" and isinstance(k.value, ast.Constant) and isinstance(k.value.value, (int, float))
+                       and k.value.value < PRAZO_MINIMO_DA_BARREIRA for k in n.keywords)
+               for n in ast.walk(no))
+
+
+def esperam_com_barreira_de_prazo_curto(fonte: str) -> list[str]:
+    """Testes que usam um dublê do próprio módulo (classe) com `threading.Barrier(n, timeout=<poucos s>)` (lição #97):
+    o prazo curto vira cronômetro; no CI o 2º Developer chegava mais de 5 s depois do 1º (o preparo é serial) e a
+    barreira quebrava com o código certo. Sincronize por evento (cada um sinaliza e espera os outros) e deixe o prazo
+    só como teto contra travamento (>= PRAZO_MINIMO_DA_BARREIRA), nomeando quem não chegou."""
+    try:
+        arv = ast.parse(fonte)
+    except SyntaxError:
+        return []
+    curtas = {n.name for n in arv.body if isinstance(n, ast.ClassDef) and _barreira_curta(n)}
+    return [f.name for f in ast.walk(arv)
+            if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) and f.name.startswith("test")
+            and (_barreira_curta(f) or any(isinstance(n, ast.Name) and n.id in curtas for n in ast.walk(f)))]
+
+
 def provam_paralelismo_pelo_nome_da_thread(fonte: str) -> list[str]:
     """Testes de paralelismo (`*paralel*`, `*ao_mesmo_tempo*`) que leem `threading.current_thread().name` (lição #2):
     o nome da thread é detalhe do executor (muda com o pool) e não prova sobreposição. Quem prova é a barreira."""
@@ -196,6 +221,12 @@ def reproduz(repo: str | Path, base: str, head: str | None = None, python: str |
     if dormindo:
         return False, ("lição #63: o dublê do teste de paralelismo dorme (time.sleep) para ordenar as threads; sob carga "
                        f"não ordena e, em série, passa igual. Use threading.Barrier(n, timeout=...). Testes: {', '.join(dormindo)}"), novos
+    curtas = [n for n in novos
+              if n.rsplit("::", 1)[-1] in esperam_com_barreira_de_prazo_curto(_ler(repo, head, n.split("::", 1)[0]) or "")]
+    if curtas:
+        return False, ("lição #97: o dublê espera numa threading.Barrier com prazo curto; no CI o preparo serial atrasa "
+                       "o 2º agente e a barreira quebra com o código certo. Sincronize por evento e deixe o prazo só "
+                       f"como teto (>= {PRAZO_MINIMO_DA_BARREIRA} s). Testes: {', '.join(curtas)}"), novos
     pelo_nome = [n for n in novos
                  if n.rsplit("::", 1)[-1] in provam_paralelismo_pelo_nome_da_thread(_ler(repo, head, n.split("::", 1)[0]) or "")]
     if pelo_nome:
