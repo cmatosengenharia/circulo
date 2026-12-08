@@ -925,7 +925,7 @@ function render(s) {
       <ul class="list">${c.neuronios.sort((a, b) => b.falhas - a.falhas || b.disparos - a.disparos).slice(0, 14).map(n => `<li><span>${esc(n.neuronio)}<span class="meta">${n.disparos} disparos · ${n.falhas} barrados</span></span><span class="chip ${n.falhas ? "aberto" : "resolvido"}">${Math.round(100 * (n.disparos - n.falhas) / n.disparos)}% ok</span></li>`).join("")}</ul></div>`).join("")
       || `<p class="sub">Nenhum neurônio disparou ainda.</p>`;
     const LC = s.licoes || {}, ps = LC.por_status || {};
-    const LS = {aberta:"aberta", em_correcao:"em correção", validada:"validada", evidenciada:"evidenciada", reincidente:"REINCIDENTE"};
+    const LS = {aberta:"aberta", em_correcao:"em correção", validada:"validada", evidenciada:"evidenciada", reincidente:"REINCIDENTE", obsoleta:"obsoleta", arquivada:"arquivada"};
     $("#licoesResumo").innerHTML = `<span><b>${LC.reincidencias || 0}</b> reincidências</span><span><b>${LC.abertas_estruturais || 0}</b> de estrutura abertas</span>` +
       Object.keys(LS).map(k => `<span><b>${ps[k] || 0}</b> ${LS[k]}</span>`).join("");
     const lic = l => `<li><span>#${l.id} ${esc(l.descricao)}<span class="meta">${esc(l.assinatura)} · ${esc(l.classe)} · ${l.ocorrencias}x${l.reincidencias ? ` · reincidiu ${l.reincidencias}x` : ""}${l.camada ? ` · prevenção: ${{revisao: "revisão", regra: "regra", ci: "CI", arquitetura: "arquitetura"}[l.camada] || esc(l.camada)}` : ""}${l.item_id ? ` · item #${l.item_id}` : ""}${l.pr ? ` · PR #${l.pr}` : ""}</span></span><span class="chip ${esc(l.status)}">${LS[l.status] || esc(l.status)}</span></li>`;
