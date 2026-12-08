@@ -16,7 +16,7 @@ import time
 from html import escape
 
 SECAO = "Não verificado / pulado"
-DECLARADAS = "lacunas_item"     # kv: item -> texto declarado na resposta final do agente
+DECLARADAS = "lacunas_item"     # kv: lacunas_item:<item> -> texto declarado na resposta final do agente
 REGISTRO = "lacunas_pr"         # kv: pr -> {item, texto, em}
 JANELA = 7 * 86400
 MAX_RISCOS = 10
@@ -46,19 +46,18 @@ def checar(corpo: str) -> tuple[bool, str]:
 
 
 def registrar_resposta(store, item_id, resposta: str) -> None:
-    """A declaração da última resposta do agente; resposta sem a seção apaga a anterior (não vale a de outra rodada)."""
+    """A declaração da última resposta do agente; resposta sem a seção apaga a anterior (não vale a de outra rodada).
+    Uma chave por item: itens em paralelo (run_paralelo) não se apagam (lição #104)."""
     if item_id is None:
         return
-    reg = {k: v for k, v in (store.get(DECLARADAS) or {}).items() if k != str(item_id)}
-    texto = extrair(resposta)
-    store.set(DECLARADAS, reg if texto is None else {**reg, str(item_id): texto})
+    store.set(f"{DECLARADAS}:{item_id}", extrair(resposta))
 
 
 def completar(store, item_id, corpo: str) -> str:
     """O corpo com a seção declarada pelo agente, se o corpo ainda não a tem."""
     if extrair(corpo) is not None:
         return corpo
-    texto = (store.get(DECLARADAS) or {}).get(str(item_id))
+    texto = store.get(f"{DECLARADAS}:{item_id}")
     return corpo if texto is None else f"{corpo}\n\n## {SECAO}\n\n{texto}"
 
 
