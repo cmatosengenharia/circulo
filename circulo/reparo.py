@@ -720,11 +720,17 @@ class DeveloperComReparo(SelfDeveloper):
                     falhas = registrar(self.ctx, ABRIR_PR, avaliar_aprendidos(self.s, ABRIR_PR, wt, adicionadas,
                                                                               _ambiente(), item_id), titulo)
                 if not falhas:
+                    resposta = (getattr(self, "ultima_saida", None) or {}).get("resposta", "")
+                    ok, det = lacunas.checar(resposta)
+                    falhas = [] if ok else registrar(self.ctx, ABRIR_PR, [Resultado(
+                        f"fecho '{lacunas.SECAO}'", False,
+                        f"{det}: a resposta final termina com '{lacunas.SECAO}: <o que ficou sem checar e o risco>'")], titulo)
+                if not falhas:
                     if rodada:
                         monitorar(self.ctx, REPARO, True, sujeito=titulo, assinatura=rodada["sig"],
                                   motivo=f"rodada 1/{MAX_RODADAS_REPARO} resolveu; {rodada['tokens']} tokens")
                     monitorar(self.ctx, ABRIR_PR, True, sujeito=titulo)
-                    lacunas.registrar_resposta(self.s, item_id, (getattr(self, "ultima_saida", None) or {}).get("resposta", ""))
+                    lacunas.registrar_resposta(self.s, item_id, resposta)
                     return True, ""
                 # a saída de lint/testes já vem focada (resumo inteiro); os outros portões são curtos
                 texto = "\n".join(f"- {f.portao}: {f.motivo if f.portao.startswith('lint e testes') else f.motivo[-700:]}"
