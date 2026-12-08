@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import repo_cliente
+from . import artefato, repo_cliente
 
 RODADAS = 2
 MAX_CONTEXTO = 8000
@@ -52,6 +52,9 @@ def trabalhar(store, pedido_id: int, agente, rodadas: int = RODADAS) -> dict:
     clone, retorno = Path(p["pasta"]), ""
     for rodada in range(1, rodadas + 1):
         agente.run(tarefa(p, clone, retorno), str(clone))
+        if (falta := artefato.faltando(p["texto"], clone)) is not None:
+            retorno = f"fase não feita: o pedido manda gravar `{falta}` e o arquivo não existe no clone"
+            continue
         try:
             r = repo_cliente.entregar(store, pedido_id, f"{p['texto'][:72]} (pedido {pedido_id})")
         except ValueError as exc:
