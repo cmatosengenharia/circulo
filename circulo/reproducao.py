@@ -304,11 +304,14 @@ def git_silencioso(args: list, cwd, check: bool = False) -> str:
 
 
 def liberar_worktree(repo: Path, wt: Path) -> None:
-    """Caminho do worktree livre; diretório que o git não reconhece (sobra de rollback) vai para `.circulo-wt-orfaos/`, nunca apagado."""
-    if wt.exists():
-        git_silencioso(["worktree", "remove", "--force", str(wt)], repo, check=False)
-    if wt.exists():
-        (wt.parent / ".circulo-wt-orfaos").mkdir(exist_ok=True)
-        shutil.move(str(wt), str(wt.parent / ".circulo-wt-orfaos" / f"{wt.name}-{int(time.time() * 1000)}"))
-    git_silencioso(["worktree", "prune"], repo, check=False)
+    """Caminho do worktree livre; diretório que o git não reconhece (sobra de rollback) vai para `.circulo-wt-orfaos/`, nunca apagado.
+    Sob a trava do `worktree add` dos outros Developers: um prune no meio do add apaga a entrada que ele está criando."""
+    from .self_dev import _REPO_LOCK
+    with _REPO_LOCK:
+        if wt.exists():
+            git_silencioso(["worktree", "remove", "--force", str(wt)], repo, check=False)
+        if wt.exists():
+            (wt.parent / ".circulo-wt-orfaos").mkdir(exist_ok=True)
+            shutil.move(str(wt), str(wt.parent / ".circulo-wt-orfaos" / f"{wt.name}-{int(time.time() * 1000)}"))
+        git_silencioso(["worktree", "prune"], repo, check=False)
 
