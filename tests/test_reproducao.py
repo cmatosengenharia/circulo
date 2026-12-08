@@ -171,3 +171,21 @@ def test_instalacao_editavel_do_checkout_novo_nao_vaza_modulo_novo_para_o_codigo
     ok, det, novos = reproduz(r, "HEAD~1", "HEAD", env=env)
     assert novos == ["tests/test_novo.py::test_um"]
     assert ok and "reproduzido" in det
+
+
+def test_liberar_worktree_espera_a_trava_do_repositorio(repo):
+    """CI do PR #390: o `worktree prune` de um Developer, fora da trava, apagou no meio o `worktree add` do outro
+    (fatal: could not open '.git/worktrees/-circulo-wt-28/gitdir'): liberar_worktree espera a mesma trava do add."""
+    import threading
+
+    from circulo.reproducao import liberar_worktree
+    from circulo.self_dev import _REPO_LOCK
+
+    git(repo, "worktree", "add", "-q", "-b", "outra", str(repo.parent / ".circulo-wt-1"))
+    fim = threading.Event()
+    with _REPO_LOCK:
+        t = threading.Thread(target=lambda: (liberar_worktree(repo, repo.parent / ".circulo-wt-1"), fim.set()))
+        t.start()
+        assert not fim.wait(1.0)                       # com a trava tomada por um `worktree add`, não mexe no repositório
+    t.join(30)
+    assert fim.is_set() and not (repo.parent / ".circulo-wt-1").exists()
