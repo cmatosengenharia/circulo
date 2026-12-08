@@ -668,6 +668,16 @@ class DeveloperComReparo(SelfDeveloper):
         lic = licao_de(self.s, sig)
         return lic is not None and lic["status"] in ("aberta", "em_correcao", "reincidente")
 
+    def _grande_demais(self, wt: Path, falhas: list, texto: str) -> str:
+        """Lição #106: diff acima do teto de tamanho não se conserta numa rodada de reparo (ela falhava e virava lição);
+        vai direto ao fatiador, sem chamada. Devolve a nota do corte ('' = não é tamanho)."""
+        if not any(f.portao == "tamanho" for f in falhas):
+            return ""
+        from .licoes import registrar as monitorar
+        monitorar(self.ctx, REPETIDA, False, sujeito=wt.name, licao=False, motivo=texto[:300])
+        self._repetida = True                            # o fatiador pega o item: sem disjuntor da mesma barra
+        return "\n(reparo não chamado: grande demais para uma rodada; o item vai para o fatiador)"
+
     def _adiar(self, item_id: int | None, titulo: str) -> str:
         """Portão pré-PR: o motivo do adiamento ('' = abre). Na LIMITE_ADIAR-ésima vez seguida com a mesma causa, o
         disjuntor manda o item para triagem."""
@@ -740,10 +750,10 @@ class DeveloperComReparo(SelfDeveloper):
                     monitorar(self.ctx, REPARO, False, sujeito=titulo, assinatura=rodada["sig"],
                               motivo=f"rodada 1/{MAX_RODADAS_REPARO} não resolveu; {rodada['tokens']} tokens\n{texto}")
                     break
-                sig = assinatura_de(REPARO, texto)
-                if tentativa == MAX_RODADAS_REPARO or self._repetida or self._ja_desistiu(sig):
-                    if self._repetida:
-                        texto += "\n(reparo não repetido: a mesma falha da rodada anterior; o item vai para o fatiador)"
+                sig, grande = assinatura_de(REPARO, texto), self._grande_demais(wt, falhas, texto)
+                if grande or tentativa == MAX_RODADAS_REPARO or self._repetida or self._ja_desistiu(sig):
+                    if grande or self._repetida:
+                        texto += grande or "\n(reparo não repetido: a mesma falha da rodada anterior; o item vai para o fatiador)"
                     elif tentativa < MAX_RODADAS_REPARO:
                         texto += f"\n(reparo não repetido: a mesma falha já resistiu a uma rodada; lição {sig})"
                     break
