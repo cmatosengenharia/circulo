@@ -658,7 +658,8 @@ class Store:
                   ("frescor", "versao", "TEXT"),
                   ("vigia_disparos", "giro", "INTEGER"), ("vigia_disparos", "resultado", "TEXT"),
                   ("vigia_disparos", "giros_ate_destravar", "INTEGER"), ("vigia_disparos", "padrao", "TEXT"),
-                  ("licoes", "confianca", f"REAL NOT NULL DEFAULT {licoes_confianca.INICIAL}"))
+                  ("licoes", "confianca", f"REAL NOT NULL DEFAULT {licoes_confianca.INICIAL}"),
+                  ("licoes", "versao", "INTEGER NOT NULL DEFAULT 1"), ("licoes", "patch_em", "REAL"))
 
     def _migrate(self) -> None:
         for table, col, typ in self.MIGRATIONS:
