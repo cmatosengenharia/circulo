@@ -50,10 +50,18 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 72 · **observabilidade** 41 · **documentacao** 37 · **correcao** 29 · **seguranca** 16 · **velocidade** 5.
+Por tipo: **funcionalidade** 75 · **observabilidade** 39 · **documentacao** 38 · **correcao** 28 · **seguranca** 15 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #390 | 07/12/2026 | funcionalidade (78%) | — | Instalar a skill expo-ui (app móvel) em .claude/skills a partir de expo/skills | item #424 (referencia) |
+| #389 | 07/12/2026 | funcionalidade (71%) | — | Instalar a skill expo-overview (app móvel) em .claude/skills a partir de expo/skills | item #422 (referencia) |
+| #388 | 07/12/2026 | funcionalidade (56%) | — | Portar o teste de mutação do benchmark de ponytail: o Validador injeta bugs pequenos e confere se… | item #418 (referencia) |
+| #387 | 07/12/2026 | funcionalidade (93%) | — | Portar o fecho obrigatório 'o que foi pulado/não verificado' de ponytail: todo PR do Developer… | item #417 (referencia) |
+| #386 | 07/12/2026 | funcionalidade (56%) | — | Deixar determinístico o teste de 2 Developers em paralelo em test_capacidade.py | pergunta do cassio: “Flake em tests/test_capacidade.py (lição #63, evidenciada mas ainda falhando): t” |
+| #385 | 07/12/2026 | correcao (84%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #384 | 07/12/2026 | documentacao (74%) | — | Confiança das lições (PR #340, item #371, circulo/licoes_confianca.py): corrigir a aritmética para… | pergunta do cassio: “Confiança das lições (PR #340, item #371, circulo/licoes_confianca.py): corrigir” |
+| #383 | 07/12/2026 | correcao (100%) | — | Lição #103: validador:fora_do_worktree: o agente escreveu no repositório principal, fora do próprio… | item #438 (erro) |
 | #382 | 07/12/2026 | correcao (74%) | sim | Lição #102: developer:agente: refused: depth limit: n concurrency limi — "refused": …}, "by_type"… | item #434 (erro) |
 | #381 | 03/11/2026 | documentacao (42%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #380 | 03/11/2026 | seguranca (100%) | sim | Instalar a skill agentic-actions-auditor (segurança) em .claude/skills a partir de… | item #405 (referencia) |
@@ -246,11 +254,3 @@ Por tipo: **funcionalidade** 72 · **observabilidade** 41 · **documentacao** 37
 | #183 | 26/10/2026 | observabilidade (72%) | sim | Diagnóstico de ingestão: registrar por que lancamentos=0 (pasta ausente, vazia ou arquivos… | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
 | #182 | 26/10/2026 | observabilidade (78%) | sim | Painel: agrupar as falhas das últimas 24h por causa em um card único no topo | pergunta do usuario: “Como usuário, qual componente do painel devo melhorar para facilitar a visualiza” |
 | #181 | 26/10/2026 | funcionalidade (40%) | sim | Disjuntor por causa em developer:abrir_pr:adiar: após 3 falhas seguidas iguais, pôr o item em… | pergunta do operador: “O PR 'Integrar a pré-checagem em developer:abrir_pr antes do push' foi aberto e ” |
-| #180 | 26/10/2026 | seguranca (30%) | sim | Digest semanal do que o time ganhou: PRs de produto ligados ao pedido de origem | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #179 | 26/10/2026 | funcionalidade (98%) | sim | Parser determinístico de e-mail de notificação bancária → lançamentos, com dedupe por hash | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #178 | 26/10/2026 | funcionalidade (40%) | sim | Registrar causa e limitar retentativas de developer:abrir_pr:adiar, que falhou 13 de 13 | pergunta do operador: “O PR 'Integrar a pré-checagem em developer:abrir_pr antes do push' foi aberto e ” |
-| #177 | 26/10/2026 | observabilidade (45%) | sim | Vigia: 1 lição(ões) de estrutura aberta(s) há 4 h bloqueando a evolução | item #219 (loop) |
-| #176 | 26/10/2026 | observabilidade (28%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
-| #175 | 26/10/2026 | correcao (40%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
-| #174 | 26/10/2026 | correcao (74%) | sim | Vigia: 1 lição(ões) de estrutura aberta(s) há 2 h bloqueando a evolução | item #213 (loop) |
-| #173 | 26/10/2026 | correcao (50%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
