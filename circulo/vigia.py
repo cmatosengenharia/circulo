@@ -625,7 +625,7 @@ class Vigia:
     def parar(self) -> None:
         self._stop.set()
         if self._thread:
-            self._thread.join(timeout=2)
+            self._thread.join()
 
 
 def disparos_30d(store, chave: str, now: float | None = None) -> int:
