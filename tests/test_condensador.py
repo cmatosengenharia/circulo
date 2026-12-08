@@ -1,7 +1,9 @@
 import json
 import sqlite3
 
-from circulo.condensador import comparar, condensar, gravar, veredito
+from circulo.condensador import comparar, comprimir_historico, condensar, gravar, veredito
+from circulo.llm import LLMResult
+from circulo.state import Store
 
 
 def _eventos(n: int) -> list[dict]:
@@ -90,3 +92,43 @@ def test_economia_que_derruba_o_merge_sem_conserto_abaixo_de_0_7_nao_vale():
     assert v["ok"] is False and "0.7" in v["motivo"]
     sem_dados = veredito(comparar(sqlite3.connect(":memory:"), desde=0, ate=1000))
     assert sem_dados["ok"] is None
+
+
+class _Barato:
+    def __init__(self, falha: bool = False):
+        self.falha, self.modelos = falha, []
+
+    def generate(self, *, system, prompt, model, max_tokens, web_search=0):
+        self.modelos.append(model)
+        if self.falha:
+            raise RuntimeError("provedor fora do ar")
+        return LLMResult(text="resumo: editou a.py, teste falhou e passou", tokens=10, model=model)
+
+
+def _msgs(n: int) -> list[dict]:
+    return [{"role": "user" if i % 2 == 0 else "assistant", "content": f"mensagem {i} " + "x" * 400} for i in range(n)]
+
+
+def _tokens(msgs: list[dict]) -> int:
+    return sum(len(m["content"]) for m in msgs) // 4
+
+
+def test_historico_acima_do_limiar_mantem_3_primeiras_e_3_ultimas_e_resume_o_meio_com_o_modelo_barato():
+    msgs, llm, store = _msgs(40), _Barato(), Store()
+    saida = comprimir_historico(msgs, limite=8000, llm=llm, store=store)
+    assert saida[:3] == msgs[:3] and saida[-3:] == msgs[-3:] and len(saida) == 7
+    assert "resumo: editou a.py" in saida[3]["content"]
+    assert _tokens(saida) < _tokens(msgs)
+    assert llm.modelos == ["claude-haiku-5-5"]
+    assert store.get("compressao_historico") == {"original": msgs, "resumo": "resumo: editou a.py, teste falhou e passou"}
+
+
+def test_resumo_falho_devolve_o_historico_intacto():
+    msgs = _msgs(40)
+    assert comprimir_historico(msgs, limite=8000, llm=_Barato(falha=True), store=Store()) == msgs
+
+
+def test_abaixo_de_metade_da_janela_nao_resume():
+    msgs, llm = _msgs(40), _Barato()
+    assert comprimir_historico(msgs, limite=_tokens(msgs) * 2 + 4, llm=llm, store=Store()) == msgs
+    assert llm.modelos == []
