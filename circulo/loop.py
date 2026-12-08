@@ -821,7 +821,7 @@ class Circle:
             return self.tick()
         finally:
             parar.set()
-            t.join(timeout=2)
+            t.join()
 
     def heartbeat(self, proximo_giro: float | None = None) -> None:
         self.store.set("batimento", {"em": time.time(), "pid": os.getpid(), "proximo_giro_em": proximo_giro})
