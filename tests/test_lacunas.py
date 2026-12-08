@@ -81,3 +81,28 @@ def test_metrica_prs_mergeados_com_bloco_e_lacunas_que_viraram_bug(circle):
     assert [r["pr"] for r in m["riscos"]] == [3, 2, 1]
     assert "PR #4" in lacunas.card(m) and "risco: migração" in lacunas.card(m)
     assert "risco: migração" in lacunas.texto_do_pr(s, 3) and lacunas.texto_do_pr(s, 4) == ""
+
+
+class _LeituraAntiga:
+    """O kv como dois trabalhadores do run_paralelo o leem: os dois leram antes de qualquer um gravar."""
+
+    def __init__(self, store):
+        self._s, self._foto = store, {}
+
+    def get(self, key, default=None):
+        return self._foto.get(key, default)
+
+    def set(self, key, value):
+        self._s.set(key, value)
+
+
+def test_licao_104_itens_em_paralelo_nao_apagam_a_declaracao_um_do_outro(circle):
+    """Lição #104: com 2 itens em paralelo, a declaração do primeiro sumia do kv (ler-modificar-gravar num dict comum)
+    e o PR dele, já aprovado nos portões, caía em "PR não aberto: o corpo não tem a seção 'Não verificado / pulado'"."""
+    antigo = _LeituraAntiga(circle.store)
+    lacunas.registrar_resposta(antigo, 3, "Não verificado / pulado: o banco real; risco: migração.")
+    lacunas.registrar_resposta(antigo, 4, "Não verificado / pulado: nada: só um teste.")
+    gh = GH()
+    GitHubComConvencoes(gh, circle.store).create_pr("circulo/fix-3-x", "main", "T3", CORPO)
+    GitHubComConvencoes(gh, circle.store).create_pr("circulo/fix-4-x", "main", "T4", CORPO)
+    assert "o banco real; risco: migração." in gh.corpos[0] and "nada: só um teste." in gh.corpos[1]
