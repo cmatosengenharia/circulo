@@ -77,6 +77,24 @@ def condensar(eventos: list[dict], max_size: int, keep_first: int = 2,
     return Condensacao([*eventos[:keep_first], resumo, *eventos[len(eventos) - cauda:]], esquecidos)
 
 
+def comprimir_historico(msgs: list[dict], limite: int, llm, store, n_protegidos: int = 3) -> list[dict]:
+    """Preflight do hermes-agent (NousResearch): passando de metade da janela `limite` (tokens ≈ len/4), o modelo
+    pequeno resume as mensagens do meio numa só; as n_protegidas primeiras e últimas ficam. Original e resumo vão
+    para o kv 'compressao_historico'. Resumo falho devolve o histórico intacto. Limiar e N a calibrar."""
+    meio = msgs[n_protegidos:len(msgs) - n_protegidos]
+    if not meio or sum(len(m["content"]) for m in msgs) // 4 <= limite // 2:
+        return msgs
+    try:
+        resumo = llm.generate(system="Resuma o trecho do histórico do Developer: decisões, arquivos, erros e o que falta.",
+                              prompt="\n\n".join(f"{m['role']}: {m['content']}" for m in meio),
+                              model="claude-haiku-5-5", max_tokens=1024).text
+    except (RuntimeError, OSError):
+        return msgs
+    store.set("compressao_historico", {"original": msgs, "resumo": resumo})
+    return [*msgs[:n_protegidos], {"role": "user", "content": f"[resumo de {len(meio)} mensagens]\n{resumo}"},
+            *msgs[len(msgs) - n_protegidos:]]
+
+
 def _grupo(linhas: list[tuple]) -> dict:
     """linhas: (status, consertos, tokens do Developer no PR)."""
     mergeados = [t for status, _c, t in linhas if status == "mergeado"]
