@@ -23,6 +23,48 @@ CHECAGEM = re.compile(r"(?i)\bchecagem:([^;]*)")
 PORTAO = re.compile(r"portão #(\d+)")
 JA_CORRIGIDO = re.compile(r"(?i)\s*j[áa] corrigido\b")
 COM_CHECAGEM = ("aberta", "em_correcao", "reincidente", "validada", "evidenciada")
+ORCAMENTO = 4000           # caracteres do bloco de lições no prompt (~1000 tokens; o hermes-agent usa 2200 no MEMORY.md)
+ARQUIVAR_DIAS = 30         # obsoleta sem uso por tanto tempo é arquivada e sai do prompt
+OBSOLETA_POR_ORCAMENTO = "Obsoleta por orçamento"   # reincide se a assinatura voltar
+PODAVEIS = ("validada", "evidenciada")
+CABECALHO = "Erros que o círculo já cometeu (lições). Não repita nenhum deles:"
+
+
+def linha_licao(r) -> str:
+    return (f"- #{r['id']} [{r['status']}{', reincidiu ' + str(r['reincidencias']) + 'x' if r['reincidencias'] else ''}] "
+            f"{r['assinatura']}" + ("" if r["resolvida"] else f": {r['prevencao']}"))
+
+
+def no_orcamento(linhas: list[str]) -> list[str]:
+    """As primeiras linhas que, com o CABECALHO, cabem no ORCAMENTO: o limite é físico, nenhuma ordem o estoura."""
+    out, total = [], len(CABECALHO)
+    for t in linhas:
+        total += len(t) + 1
+        if total > ORCAMENTO:
+            break
+        out.append(t)
+    return out
+
+
+def podar(store, agora: float) -> list[str]:
+    """Curator do hermes-agent, a cada giro: a obsoleta sem uso há ARQUIVAR_DIAS é arquivada (sai do prompt); se as
+    lições ativas do bloco passam do ORCAMENTO, as fechadas de menor confiança e mais tempo sem uso ficam obsoletas."""
+    velhas = [r["id"] for r in store.q("SELECT id FROM licoes WHERE status='obsoleta' AND updated_at < ?",
+                                       (agora - ARQUIVAR_DIAS * 86400,))]
+    for lid in velhas:
+        store.x("UPDATE licoes SET status='arquivada', updated_at=? WHERE id=?", (agora, lid))
+    ativas = store.q("SELECT id, status, assinatura, prevencao, reincidencias, confianca, 0 resolvida FROM licoes "
+                     "WHERE classe!='ambiente' AND status NOT IN ('unida','obsoleta','arquivada') ORDER BY confianca, updated_at")
+    total = len(CABECALHO) + sum(len(linha_licao(r)) + 1 for r in ativas)
+    log = [f"lição #{lid} arquivada" for lid in velhas]
+    for r in (r for r in ativas if r["status"] in PODAVEIS):
+        if total <= ORCAMENTO:
+            break
+        total -= len(linha_licao(r)) + 1
+        store.x("UPDATE licoes SET status='obsoleta', prevencao=?, updated_at=? WHERE id=?",
+                (f"{OBSOLETA_POR_ORCAMENTO}: {r['prevencao']}"[:500], agora, r["id"]))
+        log.append(f"lição #{r['id']} obsoleta por orçamento")
+    return log
 
 
 def node_ids(texto: str) -> list[str]:
@@ -62,7 +104,7 @@ def curar(store, ler: Callable[[str], str | None]) -> list[str]:
     """Fecha a lição aberta cujos node ids citados não existem todos; reabre a fechada por isso se um deles aparecer."""
     log, agora = [], time.time()
     for lic in store.q(f"SELECT * FROM licoes WHERE status IN ({','.join('?' * len(FECHAVEIS))}) "
-                       "OR (status='obsoleta' AND prevencao LIKE ?)", (*FECHAVEIS, CAUSA + "%")):
+                       "OR (status IN ('obsoleta','arquivada') AND prevencao LIKE ?)", (*FECHAVEIS, CAUSA + "%")):
         citados = node_ids(_texto(lic))
         if not citados:
             continue
@@ -71,7 +113,7 @@ def curar(store, ler: Callable[[str], str | None]) -> list[str]:
             store.x("UPDATE licoes SET status='obsoleta', prevencao=?, updated_at=? WHERE id=?",
                     (f"{CAUSA} ({', '.join(faltam)}); reabre se o teste aparecer", agora, lic["id"]))
             log.append(f"lição #{lic['id']} fechada: teste inexistente")
-        elif lic["status"] == "obsoleta" and len(faltam) < len(citados):
+        elif lic["status"] in ("obsoleta", "arquivada") and len(faltam) < len(citados):
             store.x("UPDATE licoes SET status='aberta', prevencao=?, updated_at=? WHERE id=?",
                     (f"Não repetir: {lic['descricao']}", agora, lic["id"]))
             log.append(f"lição #{lic['id']} reaberta: o teste citado apareceu")
