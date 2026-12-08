@@ -195,3 +195,37 @@ def test_prazo_estourado_no_developer_do_loop_e_reprovacao_de_ambiente_e_nao_inc
     assert r["ok"] == 0 and "passou de 1 s" in r["motivo"]
     assert classificar("developer:testes", saida) == "ambiente"
     assert assinatura_de("developer:testes", saida) == "developer:testes:timeout"
+
+
+class SemFechoAgent(ZipAgent):
+    """Código certo de primeira, mas a resposta final só traz o fecho 'Não verificado / pulado' a partir de `declara_na`."""
+
+    def __init__(self, declara_na=2):
+        super().__init__(conserta_na=1)
+        self.declara_na = declara_na
+
+    def run(self, task, workdir):
+        out = super().run(task, workdir)
+        if len(self.tasks) < self.declara_na:
+            out["resposta"] = "Mudou app.py."
+        return out
+
+
+def test_licao_44_resposta_sem_fecho_barra_antes_do_push_e_o_reparo_pede_a_secao(circle, repo, tmp_path):  # noqa: F811
+    """Regressão (lição #44): sem 'Não verificado / pulado' na resposta, o PR estourava RuntimeError no create_pr, depois
+    do push; agora é um portão antes do PR, e a rodada de reparo pede a seção ao agente."""
+    erro_recorrente(circle)
+    agent = SemFechoAgent(declara_na=2)
+    dev, gh = dev_de(circle, repo, tmp_path, agent)
+    r = dev.run_once()
+    assert r.status == "proposto" and gh.prs, r.detalhe
+    assert len(agent.tasks) == 2 and "Não verificado / pulado" in agent.tasks[1]
+
+
+def test_licao_44_agente_que_nunca_declara_nao_abre_pr_nem_estoura(circle, repo, tmp_path):  # noqa: F811
+    erro_recorrente(circle)
+    agent = SemFechoAgent(declara_na=99)
+    dev, gh = dev_de(circle, repo, tmp_path, agent)
+    r = dev.run_once()
+    assert r.status != "proposto" and not gh.prs
+    assert "Não verificado / pulado" in r.detalhe
