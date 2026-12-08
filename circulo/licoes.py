@@ -43,6 +43,7 @@ import time
 from pathlib import Path
 
 from .causas import node_por_causa
+from .curador_licoes import CABECALHO, OBSOLETA_POR_ORCAMENTO, linha_licao, no_orcamento
 from .telemetria_sem_erro import CAUSA as CAUSA_TELEMETRIA, telemetria_sem_erro
 
 EVID_GIROS = 200            # sem reaparecer por tantos giros depois de corrigida = evidenciada
@@ -435,8 +436,8 @@ class Licoes:
         if sig not in origens:
             self.s.x("UPDATE licoes SET origens=? WHERE id=?", (json.dumps(origens + [sig]), lic["id"]))
         # lição de teste só reincide pela reexecução no main (checar_testes), não pelo worktree de um Developer
-        obsoleta_que_reincide = lic["classe"] == "estrutural" or (lic["prevencao"] or "").startswith(OBSOLETA_POR_PRAZO)
-        reincidiu = (lic["status"] in ("validada", "evidenciada", "sem_prevencao") or (lic["status"] == "obsoleta" and obsoleta_que_reincide)) and not alvo_de(lic)
+        obsoleta_que_reincide = lic["classe"] == "estrutural" or (lic["prevencao"] or "").startswith((OBSOLETA_POR_PRAZO, OBSOLETA_POR_ORCAMENTO))
+        reincidiu = (lic["status"] in ("validada", "evidenciada", "sem_prevencao", "arquivada") or (lic["status"] == "obsoleta" and obsoleta_que_reincide)) and not alvo_de(lic)
         if reincidiu:
             self.s.x("UPDATE licoes SET status='reincidente', reincidencias=reincidencias+1, ocorrencias=ocorrencias+1, "
                      "ultima_tick=?, updated_at=? WHERE id=?", (tick, agora, lic["id"]))
@@ -532,9 +533,9 @@ class Licoes:
     def revisar(self) -> list[str]:
         """Roda todo giro. Acompanha o item de cada lição e fecha as que provaram a correção."""
         from .gemeas import gemea_aberta, reabrir_todas
-        from .curador_licoes import curar_no_main
+        from .curador_licoes import curar_no_main, podar
         from .prevencao import checagem_de, cobrar_teste, exigir, fechar_por_prazo, sem_prevencao
-        log = self.unir_duplicatas() + curar_no_main(self.s, self.repo)
+        log = self.unir_duplicatas() + curar_no_main(self.s, self.repo) + podar(self.s, time.time())
         tick, agora = self.s.tick, time.time()
         for lic in self.s.q("""SELECT l.*, r.status item_status, r.evidencia item_evidencia FROM licoes l
                                LEFT JOIN roadmap r ON r.id=l.item_id WHERE l.status IN ('aberta','em_correcao','reincidente')
@@ -755,11 +756,10 @@ class Licoes:
         """resolvidas_so_titulo: obsoleta/evidenciada já foram corrigidas, vão depois das ativas e só com o título."""
         resolvida = "status IN ('obsoleta','evidenciada')" if resolvidas_so_titulo else "0"
         rows = self.s.q(f"SELECT id, status, assinatura, prevencao, reincidencias, {resolvida} resolvida FROM licoes "
-                        "WHERE classe!='ambiente' AND status!='unida' "
-                        "ORDER BY resolvida, reincidencias DESC, ocorrencias DESC, id DESC LIMIT ?", (limite,))
-        linhas = [f"- #{r['id']} [{r['status']}{', reincidiu ' + str(r['reincidencias']) + 'x' if r['reincidencias'] else ''}] "
-                  f"{r['assinatura']}" + ("" if r["resolvida"] else f": {r['prevencao']}") for r in rows]
-        erros = "Erros que o círculo já cometeu (lições). Não repita nenhum deles:\n" + "\n".join(linhas) if rows else ""
+                        "WHERE classe!='ambiente' AND status NOT IN ('unida','arquivada') "
+                        "ORDER BY status='obsoleta', resolvida, reincidencias DESC, ocorrencias DESC, id DESC LIMIT ?", (limite,))
+        linhas = no_orcamento([linha_licao(r) for r in rows])
+        erros = CABECALHO + "\n" + "\n".join(linhas) if rows else ""
         from .praticas import bloco   # as práticas ativas (≤ 3) vão a cada prompt que leva as lições: Planejador e Developer
         return "\n\n".join(t for t in (bloco(self.s), erros) if t)
 
