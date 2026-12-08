@@ -57,7 +57,7 @@ CATALOGO = (
     ("using-git-worktrees", "https://github.com/obra/superpowers", "skills/using-git-worktrees", "arquitetura", "trabalho isolado por worktree (contexto menor)", "desconhecida"),
     ("subagent-driven-development", "https://github.com/obra/superpowers", "skills/subagent-driven-development", "contexto", "subagentes com contexto próprio: economia de tokens no agente principal", "desconhecida"),
     ("cloud-solution-architect", "https://github.com/microsoft/skills", ".github/skills/cloud-solution-architect", "arquitetura", "arquitetura de soluções em nuvem", "MIT"),
-    ("next-best-practices", "https://github.com/vercel-labs/skills", "skills/next-best-practices", "arquitetura", "Next.js como a Vercel recomenda", "desconhecida"),
+    ("next-best-practices", "https://github.com/vercel-labs/next-skills", "skills/next-best-practices", "arquitetura", "Next.js como a Vercel recomenda", "sem licença"),
     ("postgres-best-practices", "https://github.com/supabase/agent-skills", "skills/supabase-postgres-best-practices", "arquitetura", "Postgres: esquema, índices, consultas", "MIT"),
     # segurança
     ("differential-review", "https://github.com/trailofbits/skills", "skills/differential-review", "seguranca", "revisão de segurança de PR e diff, com relatório", "desconhecida"),

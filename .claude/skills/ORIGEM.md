@@ -1,6 +1,6 @@
 # Skills vendorizadas (1.75)
 
-Copiadas sem alteração de conteúdo, com a licença conferida (todas MIT). O Claude Code do Developer carrega as que
+Copiadas sem alteração de conteúdo, com a licença conferida (MIT, salvo onde a tabela diz). O Claude Code do Developer carrega as que
 estão aqui; o Jev escolhe por tarefa (`circulo/skills.py`). O que cada uma virou em código medido: `docs/adr/0010`–`0013`.
 
 | pasta | origem | commit | licença |
@@ -11,6 +11,7 @@ estão aqui; o Jev escolhe por tarefa (`circulo/skills.py`). O que cada uma viro
 | expo-router (SKILL.md e references/route-structure.md; as demais referências do índice ficam na origem) | https://github.com/expo/skills (plugins/expo/skills/) | 7305212 | MIT (650 Industries) |
 | expo-data-fetching (parte 1: references/ e LICENSE; o SKILL.md vem na parte 2, portão de tamanho) | https://github.com/expo/skills (plugins/expo/skills/) | 7305212 | MIT (650 Industries) |
 | cloud-solution-architect (SKILL.md e LICENSE; as references/ citadas, ~113 KB, ficam na origem: portão de tamanho) | https://github.com/microsoft/skills (.github/skills/) | 47eb388 | MIT (Microsoft) |
+| next-best-practices (só SKILL.md: a origem não tem licença; os 18 .md citados ficam lá; descontinuada depois, hoje nos docs embutidos do Next.js 16.3+) | https://github.com/vercel-labs/next-skills (skills/next-best-practices) | dc1de9c | sem licença (Vercel Labs) |
 
 Não vendorizado: nyldn/claude-octopus (MIT) — 63 skills e 12 fornecedores; só a ideia do revisor cruzado de outro
 fornecedor foi trazida (`validador.revisor_externo`, ativa apenas se `codex` ou `gemini` existir no PATH).
