@@ -14,6 +14,7 @@ piso: nenhuma pergunta nova entra sem critérios. O painel (aba Decisões e Jev)
 from __future__ import annotations
 
 import ast
+import functools
 import re
 from pathlib import Path
 
@@ -56,25 +57,35 @@ def perguntas(pasta: Path | None = None) -> list[dict]:
     """Toda `Question(...)` do pacote: arquivo, linha, tipo, instrução (resumo) e análise dos critérios."""
     out = []
     for p in sorted((pasta or PACOTE).glob("*.py")):
-        try:
-            arv = ast.parse(p.read_text(encoding="utf-8"))
-        except SyntaxError:
-            continue
-        for n in ast.walk(arv):
-            if not (isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", "")) == "Question"):
-                continue
-            args = list(n.args)
-            kw = {k.arg: k.value for k in n.keywords}
-            tipo = _str(args[0]) if args else _str(kw.get("kind"))
-            instr = _str(args[1]) if len(args) > 1 else _str(kw.get("instructions"))
-            crit = args[2] if len(args) > 2 else kw.get("criteria")
-            if tipo not in ("noul", "choice", "score"):
-                continue
-            c = _criteria(crit)
-            ingles = bool(instr) and bool(re.search(r"\b(the|is|does|which|answer)\b", instr, re.I)) and not re.search(r"[ãõçéê]", instr)
-            out.append({"arquivo": p.name, "linha": n.lineno, "tipo": tipo, "instrucao": (instr or "")[:120], "criteria": c,
-                        "ingles": ingles, "referencia_estado": bool(instr) and "`" in instr})
+        st = p.stat()
+        out.extend(dict(q) for q in _do_arquivo(p, st.st_mtime_ns, st.st_size))
     return out
+
+
+@functools.lru_cache(maxsize=1024)
+def _do_arquivo(p: Path, mtime_ns: int, tamanho: int) -> tuple[dict, ...]:
+    """As perguntas de um arquivo, analisadas uma vez por versão dele (lição #105: o painel pedia a cobertura a cada
+    /api/fluxo e reanalisava o pacote inteiro com ast, passando de 5 s sob carga)."""
+    out = []
+    try:
+        arv = ast.parse(p.read_text(encoding="utf-8"))
+    except SyntaxError:
+        return ()
+    for n in ast.walk(arv):
+        if not (isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", "")) == "Question"):
+            continue
+        args = list(n.args)
+        kw = {k.arg: k.value for k in n.keywords}
+        tipo = _str(args[0]) if args else _str(kw.get("kind"))
+        instr = _str(args[1]) if len(args) > 1 else _str(kw.get("instructions"))
+        crit = args[2] if len(args) > 2 else kw.get("criteria")
+        if tipo not in ("noul", "choice", "score"):
+            continue
+        c = _criteria(crit)
+        ingles = bool(instr) and bool(re.search(r"\b(the|is|does|which|answer)\b", instr, re.I)) and not re.search(r"[ãõçéê]", instr)
+        out.append({"arquivo": p.name, "linha": n.lineno, "tipo": tipo, "instrucao": (instr or "")[:120], "criteria": c,
+                    "ingles": ingles, "referencia_estado": bool(instr) and "`" in instr})
+    return tuple(out)
 
 
 def regras(q: dict) -> dict[str, bool]:
