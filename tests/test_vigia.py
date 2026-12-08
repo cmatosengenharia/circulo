@@ -1,5 +1,6 @@
 """Vigia: travas da autoevolução medidas por sondas, classificadas pelo Jev e tratadas sozinhas."""
 import json
+import threading
 import time
 import urllib.request
 
@@ -104,6 +105,21 @@ def test_thread_paralela_roda_sem_o_giro_e_para_limpa(circle):
         time.sleep(0.05)
     v.parar()
     assert circle.store.get("vigia_ultima") and not v._thread.is_alive()
+
+
+def test_licao_107_parar_espera_o_ciclo_lento_terminar(circle):
+    """Lição #107: no CI o ciclo passou dos 2 s do join depois de gravar vigia_ultima; parar() voltou com a thread viva."""
+    v = vigia.Vigia(circle.ctx, intervalo=0.01)
+    entrou = threading.Event()
+
+    def medico_lento(now):
+        entrou.set()
+        time.sleep(2.3)
+    v.medico.rodar = medico_lento
+    v.iniciar()
+    assert entrou.wait(3)
+    v.parar()
+    assert not v._thread.is_alive()
 
 
 def test_painel_mostra_o_vigia(circle, painel):  # noqa: F811
