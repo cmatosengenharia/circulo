@@ -39,7 +39,7 @@ import urllib.error
 from pathlib import Path
 
 from . import kit as kits
-from . import repo_cliente, tecnicas
+from . import artefato, repo_cliente, tecnicas
 from .merge_gate import GitHubREST
 
 KV_WIP = "fabrica_wip"            # {pedido_id: {"tentativas", "sessao", "motivo", "em"}}
@@ -311,6 +311,9 @@ class Fabricante:
         if not _git(clone, "status", "--porcelain"):
             self._evidencia(p["id"], "implementar", False, "o agente não mudou nada")
             return self._vermelho(p, wip, "o agente não produziu mudança")
+        if (falta := artefato.faltando(p["texto"], clone)) is not None:
+            self._evidencia(p["id"], "artefato", False, f"fase não feita: o pedido manda gravar {falta} e o agente terminou sem o arquivo")
+            return self._vermelho(p, wip, f"artefato pedido ausente: {falta}")
         self._evidencia(p["id"], "implementar", True, f"{len(out.get('passos') or [])} passos; resposta: {str(out.get('resposta') or '')[:300]}")
         passos, resposta = list(out.get("passos") or []), str(out.get("resposta") or "")
         for rodada in range(1 + MAX_CORRECOES):
