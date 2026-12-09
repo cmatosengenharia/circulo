@@ -455,3 +455,18 @@ def test_diff_sem_oferta_nao_abre_experimento_e_landing_mede_visualizacoes(circl
     eid = ex.abrir_oferta(circle.store, 7, "calc", ["landing/index.html"])
     e = circle.store.one("SELECT * FROM experimentos WHERE id=?", (eid,))
     assert e["metrica"] == "visualizacoes_semana" and e["janela_s"] == 14 * 86400 and "landing/index.html" in e["hipotese"]
+
+
+def test_pedido_de_pagina_recebe_layout_da_rotacao_e_a_entrega_o_registra(fabrica):
+    """hallmark: pedido de página leva no prompt um layout fora das últimas entregas ao cliente; entregue, ele entra no log."""
+    from circulo import rotacao
+    fab, store, pedido = fabrica["fab"], fabrica["store"], fabrica["pedido"]
+    store.x("UPDATE pedidos_repo SET texto=? WHERE id=?", ("Criar a página de preços", pedido["id"]))
+    cliente = str(pedido["projeto_id"])
+    layouts = tuple(fabricante.LAYOUTS)
+    for layout in layouts[:-1]:
+        rotacao.registrar(store, cliente, {"tipo": "página", "layout": layout, "secoes": fabricante.LAYOUTS[layout]})
+    assert fab.run_once()["status"] == "entregue"
+    assert layouts[-1] in fab.agent.chamadas[1]["task"] and fabricante.LAYOUTS[layouts[-1]] in fab.agent.chamadas[1]["task"]
+    assert store.get(rotacao.KV)[cliente][-1] == {"tipo": "página", "layout": layouts[-1], "secoes": fabricante.LAYOUTS[layouts[-1]]}
+    assert rotacao.sortear(store, cliente, layouts, 0) == layouts[0]
