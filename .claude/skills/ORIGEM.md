@@ -13,6 +13,8 @@ estão aqui; o Jev escolhe por tarefa (`circulo/skills.py`). O que cada uma viro
 | cloud-solution-architect (SKILL.md e LICENSE; as references/ citadas, ~113 KB, ficam na origem: portão de tamanho) | https://github.com/microsoft/skills (.github/skills/) | 47eb388 | MIT (Microsoft) |
 | next-best-practices (só SKILL.md: a origem não tem licença; os 18 .md citados ficam lá; descontinuada depois, hoje nos docs embutidos do Next.js 16.3+) | https://github.com/vercel-labs/next-skills (skills/next-best-practices) | dc1de9c | sem licença (Vercel Labs) |
 
+next-best-practices: citados no SKILL.md e na origem (origem sem licença): `async-patterns.md`, `bundling.md`, `data-patterns.md`, `debug-tricks.md`, `directives.md`, `error-handling.md`, `file-conventions.md`, `font.md`, `functions.md`, `hydration-error.md`, `image.md`, `metadata.md`, `parallel-routes.md`, `route-handlers.md`, `rsc-boundaries.md`, `runtime-selection.md`, `scripts.md`, `self-hosting.md`, `suspense-boundaries.md`.
+
 Não vendorizado: nyldn/claude-octopus (MIT) — 63 skills e 12 fornecedores; só a ideia do revisor cruzado de outro
 fornecedor foi trazida (`validador.revisor_externo`, ativa apenas se `codex` ou `gemini` existir no PATH).
 Referências de arquivos irmãos (`superpowers:...`) dentro dos SKILL.md apontam para o repositório de origem.

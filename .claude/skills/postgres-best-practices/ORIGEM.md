@@ -9,3 +9,5 @@ catálogo); o `name:` do cabeçalho segue o original.
 Trazido: `SKILL.md` e `LICENSE.txt`. A pasta de origem não tem scripts; tem `references/*.md` (34 regras, ~55 kB) e um
 `CHANGELOG.md`, que ficaram de fora: o revisor do loop lê só os primeiros 24 k do diff e o teste sumiria. As regras
 estão no repositório de origem, no commit acima.
+
+Citados no SKILL.md e na origem (portão de tamanho): `references/_sections.md`, `references/query-missing-indexes.md`, `references/query-partial-indexes.md`.

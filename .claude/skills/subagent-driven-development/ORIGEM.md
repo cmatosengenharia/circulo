@@ -11,3 +11,5 @@ Não trazidos (ficam para um PR seguinte): `scripts/` (`sdd-workspace`, `task-br
 soma ~1.190 linhas e não cabe num PR revisável (portão de 800 linhas); o SKILL.md sozinho já ocupa quase todo o diff que
 o Validador lê. Até lá, os caminhos relativos que o SKILL.md cita apontam para o repositório de origem, como as
 referências `superpowers:...` (ver `../ORIGEM.md`).
+
+Citados no SKILL.md e na origem (portão de tamanho): `implementer-prompt.md`, `references/batching.md`, `references/cannot-verify.md`, `references/final-review.md`, `references/fix-loop.md`, `references/handling-reports.md`, `references/preflight.md`, `references/resuming.md`, `task-reviewer-prompt.md`.
