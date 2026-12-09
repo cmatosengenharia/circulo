@@ -56,7 +56,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import disjuntor, falhas, pedido_claro
+from . import disjuntor, falhas, mapa, pedido_claro
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, convencoes, passos_usados, registrar_convencoes,
                         registrar_passos_usados)
@@ -261,7 +261,8 @@ class DeveloperComReparo(SelfDeveloper):
         escolhidas = skills.para_tarefa(getattr(self.ctx, "dl", None), dict(item), self.repo)    # o Jev escolhe a skill da tarefa
         if escolhidas:
             self.s.set("skills_uso", {**(self.s.get("skills_uso") or {}), item["titulo"][:120]: [s["nome"] for s in escolhidas]})
-        return txt + conv["texto"] + skills.texto_para_prompt(escolhidas)
+        vizinhos = mapa.para_tarefa(self.s, self.repo, f"{item['titulo']} {item['detalhe'] or ''}")
+        return txt + vizinhos + conv["texto"] + skills.texto_para_prompt(escolhidas)
 
     def run_once(self, item_id: int | None = None, autorizado: bool = False) -> DevResult:
         self._reabrir()

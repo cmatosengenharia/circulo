@@ -823,6 +823,8 @@ function renderKpis(s) {
   k.push([M.versao || "—", "versão"]);
   k.push([(M.evolucoes || 0).toLocaleString("pt-BR"), "evoluções"]);
   k.push([ult5 >= 10 ? Math.round(ult5) : ult5.toFixed(1), "decisões por minuto"]);
+  const MT = s.mapa_tokens;
+  if (MT) k.push([`${Math.round(100 * MT.razao)}%`, `do código lido pelo Desenvolvedor <small>mapa: ${MT.subgrafo.toLocaleString("pt-BR")} de ${MT.arquivos.toLocaleString("pt-BR")} tokens</small>`]);
   k.push([(s.orcamento.llm || 0).toLocaleString("pt-BR"), `chamadas de LLM hoje <small>${s.orcamento.jev} ao Jev</small>`]);
   const O = s.orcamento, pct = O.limite ? Math.round(100 * O.tokens / O.limite) : 0;
   k.push([O.modo === "ilimitado" ? `${(O.tokens / 1000).toFixed(0)} mil` : `${pct}%`, O.modo === "ilimitado" ? "tokens hoje (sem limite)" : `da API hoje (${(O.tokens / 1000).toFixed(0)} de ${(O.limite / 1000).toFixed(0)} mil)`]);
