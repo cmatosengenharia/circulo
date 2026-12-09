@@ -13,10 +13,13 @@ estão aqui; o Jev escolhe por tarefa (`circulo/skills.py`). O que cada uma viro
 | cloud-solution-architect (SKILL.md e LICENSE; as references/ citadas, ~113 KB, ficam na origem: portão de tamanho) | https://github.com/microsoft/skills (.github/skills/) | 47eb388 | MIT (Microsoft) |
 | next-best-practices (só SKILL.md: a origem não tem licença; os 18 .md citados ficam lá; descontinuada depois, hoje nos docs embutidos do Next.js 16.3+) | https://github.com/vercel-labs/next-skills (skills/next-best-practices) | dc1de9c | sem licença (Vercel Labs) |
 | remotion-best-practices (só SKILL.md: a origem não tem licença — sem LICENSE, package.json privado; os REFERENCE.md citados ficam lá) | https://github.com/remotion-dev/skills (skills/remotion-best-practices) | 95b307d | sem licença (Remotion) |
+| remotion-captions (só SKILL.md: a origem não tem licença — sem LICENSE, package.json privado; os .md citados, agents/ e assets/ ficam lá) | https://github.com/remotion-dev/skills (skills/remotion-captions) | 95b307d | sem licença (Remotion) |
 
 next-best-practices: citados no SKILL.md e na origem (origem sem licença): `async-patterns.md`, `bundling.md`, `data-patterns.md`, `debug-tricks.md`, `directives.md`, `error-handling.md`, `file-conventions.md`, `font.md`, `functions.md`, `hydration-error.md`, `image.md`, `metadata.md`, `parallel-routes.md`, `route-handlers.md`, `rsc-boundaries.md`, `runtime-selection.md`, `scripts.md`, `self-hosting.md`, `suspense-boundaries.md`.
 
 remotion-best-practices: citados no SKILL.md e na origem (origem sem licença): `remotion-captions/REFERENCE.md`, `remotion-create/REFERENCE.md`, `remotion-docs/REFERENCE.md`, `remotion-elements/REFERENCE.md`, `remotion-interactivity/REFERENCE.md`, `remotion-license/REFERENCE.md`, `remotion-maps/REFERENCE.md`, `remotion-markup/REFERENCE.md`, `remotion-multimedia/REFERENCE.md`, `remotion-render/REFERENCE.md`, `remotion-saas/REFERENCE.md`, `remotion-studio/REFERENCE.md`, `remotion-upgrade/REFERENCE.md`.
+
+remotion-captions: citados no SKILL.md e na origem (origem sem licença): `display-captions.md`, `import-srt-captions.md`, `transcribe-captions.md`.
 
 Não vendorizado: nyldn/claude-octopus (MIT) — 63 skills e 12 fornecedores; só a ideia do revisor cruzado de outro
 fornecedor foi trazida (`validador.revisor_externo`, ativa apenas se `codex` ou `gemini` existir no PATH).
