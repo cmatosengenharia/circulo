@@ -209,6 +209,9 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         v["aprovado"], v["problemas"] = False, [*v["problemas"], *telas]
     if achados := segredos.verificar(ctx, adicionadas, sujeito=f"roteiro #{item.get('id')}"):
         v["aprovado"], v["problemas"] = False, [*v["problemas"], *achados]
+    from .tecnicas import duplicadas
+    if repetidas := duplicadas(adicionadas, wt):
+        v["aprovado"], v["problemas"] = False, [*v["problemas"], *repetidas[:3]]
     if sem_evidencia := rigor.evidencia(nivel, adicionadas):
         v["aprovado"], v["problemas"] = False, [*v["problemas"], sem_evidencia]
     duas =rigor.REVISOES[nivel] > 1
