@@ -1,6 +1,9 @@
 from pathlib import Path
 
+import pytest
+
 from circulo import mapa, painel
+from circulo.developer import GitHubComConvencoes
 from circulo.state import Store
 
 
@@ -28,8 +31,10 @@ def test_extrair_le_imports_definicoes_e_chamadas(tmp_path):
 def test_subgrafo_de_um_salto_traz_exatamente_os_vizinhos_diretos(tmp_path):
     raiz = _repo(tmp_path)
     grafo = mapa.montar([mapa.extrair(p, raiz) for p in sorted((raiz / "pkg").glob("*.py"))])
-    assert ("pkg/base.py", "importa", 1.0) in grafo["pkg/meio.py"]
-    assert ("pkg/base.py", "chama", 0.7) in grafo["pkg/meio.py"]
+    assert {"origem": "pkg/meio.py", "destinos": ["pkg/base.py"], "relacao": "importa",
+            "confianca": mapa.EXTRAIDO} in grafo["pkg/meio.py"]
+    assert {"origem": "pkg/meio.py", "destinos": ["pkg/base.py"], "relacao": "chama", "confianca": mapa.EXTRAIDO,
+            "nome": "soma"} in grafo["pkg/meio.py"]
 
     sub = mapa.subgrafo(grafo, ["pkg/base.py"])
     assert set(sub) == {"pkg/base.py", "pkg/meio.py", "pkg/irma.py"}       # topo e solta ficam de fora
@@ -65,3 +70,57 @@ def test_no_proprio_repositorio_o_subgrafo_custa_menos_da_metade_dos_arquivos(ci
     assert s.get("mapa_tokens")["razao"] < 0.5
     assert painel.estado(s)["mapa_tokens"] == s.get("mapa_tokens")
     assert "MT.razao" in (raiz / "circulo" / "painel.html").read_text(encoding="utf-8")
+
+
+def _ambiguo(tmp_path: Path) -> list[dict]:
+    raiz = _repo(tmp_path)
+    (raiz / "pkg" / "outra.py").write_text("def soma(a, b):\n    return b + a\n")
+    (raiz / "pkg" / "usa.py").write_text("from . import base, outra\n\n\ndef f():\n    return soma(1, 2)\n")
+    return [mapa.extrair(p, raiz) for p in sorted((raiz / "pkg").glob("*.py"))]
+
+
+def test_nome_definido_em_dois_modulos_vira_aresta_ambigua_com_os_dois_candidatos(tmp_path):
+    extracoes = _ambiguo(tmp_path)
+    assert mapa.definicoes(extracoes)["soma"] == ["pkg/base.py", "pkg/outra.py"]      # a consulta não escolhe um
+    grafo = mapa.montar(extracoes)
+    assert {"origem": "pkg/usa.py", "destinos": ["pkg/base.py", "pkg/outra.py"], "relacao": "chama",
+            "confianca": mapa.AMBIGUO, "nome": "soma"} in grafo["pkg/usa.py"]
+    # meio.py importa só base: o nome repetido é resolvido pelo import, por heurística
+    assert {"origem": "pkg/meio.py", "destinos": ["pkg/base.py"], "relacao": "chama", "confianca": mapa.INFERIDO,
+            "nome": "soma"} in grafo["pkg/meio.py"]
+
+
+@pytest.mark.parametrize("aresta", [
+    {"origem": "pkg/a.py", "destinos": ["pkg/b.py"], "relacao": "chama"},
+    {"origem": "pkg/a.py", "destinos": ["pkg/b.py"], "relacao": "chama", "confianca": "talvez"},
+    {"origem": "", "destinos": ["pkg/b.py"], "relacao": "chama", "confianca": "EXTRAÍDO"},
+])
+def test_validar_extracao_barra_aresta_sem_etiqueta_ou_sem_origem(aresta):
+    with pytest.raises(ValueError):
+        mapa.validar_extracao({"pkg/a.py": [aresta]})
+
+
+def test_impacto_conta_as_arestas_tocadas_por_etiqueta_e_lista_as_duvidosas(tmp_path):
+    _ambiguo(tmp_path)
+    texto = mapa.impacto(tmp_path, ["pkg/outra.py"], pacote="pkg")
+    assert texto.startswith("## Impacto\n")
+    assert "EXTRAÍDO 1 · INFERIDO 0 · AMBÍGUO 1" in texto          # usa importa outra; usa chama soma (ambígua)
+    assert "`pkg/usa.py` chama soma → pkg/base.py | pkg/outra.py [AMBÍGUO]" in texto
+    assert mapa.impacto(tmp_path, ["pkg/nenhum.py"], pacote="pkg") == ""
+
+
+class _GH:
+    def __init__(self):
+        self.corpos = []
+
+    def create_pr(self, head, base, title, body):
+        self.corpos.append(body)
+        return 9
+
+
+def test_pr_do_developer_traz_a_secao_impacto(circle):
+    raiz = Path(__file__).resolve().parents[1]
+    corpo = "Correção (roteiro #3).\n\nArquivos: circulo/mapa.py\n\n## Não verificado / pulado\n\nnada: teste."
+    gh = _GH()
+    GitHubComConvencoes(gh, circle.store, raiz).create_pr("circulo/fix-3-x", "main", "T", corpo)
+    assert "## Impacto\nArestas do mapa tocadas pelo diff: EXTRAÍDO " in gh.corpos[0]

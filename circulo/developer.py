@@ -236,8 +236,8 @@ def linha_pr(ev: dict | None) -> str:
 class GitHubComConvencoes:
     """O GitHub do Developer: cada PR aberto leva no corpo o evento de convenções da tarefa."""
 
-    def __init__(self, gh, store):
-        self._gh, self._s = gh, store
+    def __init__(self, gh, store, repo=None):
+        self._gh, self._s, self._repo = gh, store, repo
 
     def __getattr__(self, nome):
         return getattr(self._gh, nome)
@@ -254,8 +254,11 @@ class GitHubComConvencoes:
         ok, texto = lacunas.checar(body)
         if not ok:
             raise RuntimeError(f"PR não aberto: {texto}")
-        from . import risco
-        linha_risco = risco.portao(self._s, title, head, risco.acoes_do_pr(head, body), int(m.group(1)) if m else None)
+        from . import mapa, risco
+        acoes = risco.acoes_do_pr(head, body)
+        linha_risco = risco.portao(self._s, title, head, acoes, int(m.group(1)) if m else None)
+        if self._repo is not None and (secao := mapa.impacto(self._repo, [a.removeprefix("editar ") for a in acoes[1:]])):
+            body = f"{body}\n\n{secao}"
         pr = self._gh.create_pr(head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}")
         lacunas.gravar(self._s, pr, int(m.group(1)) if m else None, texto)
         return pr

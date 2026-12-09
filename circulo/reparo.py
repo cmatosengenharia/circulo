@@ -247,7 +247,7 @@ class DeveloperComReparo(SelfDeveloper):
         self._disjuntor = self._escalada = ""
         self._teto_bloqueado: tuple[int, str] | None = None
         if self.gh is not None:
-            self.gh = GitHubComConvencoes(self.gh, self.s)
+            self.gh = GitHubComConvencoes(self.gh, self.s, self.repo)
 
     def _licoes_txt(self, item_id: int | None = None) -> str:
         """O contexto do prompt mais o AGENTS.md da tarefa (fora do grupo de controle); o evento dela fica gravado."""
