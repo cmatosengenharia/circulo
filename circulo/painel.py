@@ -103,7 +103,7 @@ def estado(store: Store, projeto: int | None = None) -> dict:
         "llm": {"recentes": registro.recentes(s, None if zero else projeto, 15), "resumo": registro.resumo(s, None if zero else projeto)},
         **({"repo": repo_stats.stats()} if zero or projeto is None else {}),
         "repo_url": f"https://github.com/{os.environ['CIRCULO_REPO']}" if re.fullmatch(r"[\w.-]+/[\w.-]+", os.environ.get("CIRCULO_REPO", "")) else None,
-        "developer": s.get("self_dev_aberto"),
+        "developer": s.get("self_dev_aberto"), "mapa_tokens": s.get("mapa_tokens"),
         "nomes": {r["id"]: r["nome"] for r in s.q("SELECT id, nome FROM projects")},
         "ultima_decisao": s.one(f"SELECT COALESCE(MAX(id),0) m FROM decisions WHERE 1=1{pf}", pa)["m"],
         "loop": {
