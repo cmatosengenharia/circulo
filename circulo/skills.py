@@ -70,7 +70,7 @@ CATALOGO = (
     # vídeo e mídia
     ("remotion-best-practices", "https://github.com/remotion-dev/skills", "skills/remotion-best-practices", "video", "vídeo programático em React: guia geral", "sem licença"),
     ("remotion-create", "https://github.com/remotion-dev/skills", "remotion-create", "video", "criar projeto e composição de vídeo", "desconhecida"),
-    ("remotion-captions", "https://github.com/remotion-dev/skills", "remotion-captions", "video", "legendas e subtítulos (reels, shorts)", "desconhecida"),
+    ("remotion-captions", "https://github.com/remotion-dev/skills", "skills/remotion-captions", "video", "legendas e subtítulos (reels, shorts)", "sem licença"),
     ("remotion-render", "https://github.com/remotion-dev/skills", "remotion-render", "video", "renderizar vídeo ou still", "desconhecida"),
     ("slack-gif-creator", "https://github.com/anthropics/skills", "skills/slack-gif-creator", "video", "GIFs animados curtos", "Apache-2.0"),
     # app móvel (EXPO-1, ADR 0006): só pedidas quando um produto pendente fala de app, iOS, Android ou Expo
