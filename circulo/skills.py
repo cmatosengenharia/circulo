@@ -130,6 +130,8 @@ def pedir_instalacao(store, repo_dir: Path | str, agora: float | None = None, ma
         detalhe = (f"Copiar a pasta `{c['caminho']}` de {c['repo']} para `.claude/skills/{c['nome']}/` (SKILL.md e os scripts que ele cita), "
                    f"sem alterar o conteúdo. Para que serve: {c['para']}. Licença conhecida: {c['licenca']} — confira a licença no repositório; "
                    "source-available ou sem licença: traga só o SKILL.md com a atribuição e a URL, e registre no PR. "
+                   "Todo arquivo citado pelo SKILL.md que não vier na pasta fica nomeado no `ORIGEM.md` da pasta, um a um, com a URL "
+                   "e o motivo (tests/test_licao_109_regressao.py confere). "
                    "Sucesso: `circulo/skills.instaladas(repo)` lista a skill com a descrição do cabeçalho; nenhum teste quebra.")
         ordem = (store.one("SELECT COALESCE(MAX(ordem),0) m FROM roadmap")["m"] or 0) + 1
         iid = store.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,estudo,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
