@@ -56,7 +56,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import disjuntor, falhas, mapa, pedido_claro
+from . import contexto_por_etapa, disjuntor, falhas, mapa, pedido_claro
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, convencoes, passos_usados, registrar_convencoes,
                         registrar_passos_usados)
@@ -262,7 +262,8 @@ class DeveloperComReparo(SelfDeveloper):
         if escolhidas:
             self.s.set("skills_uso", {**(self.s.get("skills_uso") or {}), item["titulo"][:120]: [s["nome"] for s in escolhidas]})
         vizinhos = mapa.para_tarefa(self.s, self.repo, f"{item['titulo']} {item['detalhe'] or ''}")
-        return txt + vizinhos + conv["texto"] + skills.texto_para_prompt(escolhidas)
+        return txt + vizinhos + conv["texto"] + skills.texto_para_prompt(escolhidas) + "".join(
+            contexto_por_etapa.texto(self.repo, e) for e in (("validar",) if self._rodada else ("planejar", "editar")))
 
     def run_once(self, item_id: int | None = None, autorizado: bool = False) -> DevResult:
         self._reabrir()

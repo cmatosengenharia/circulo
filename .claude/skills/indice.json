@@ -1,0 +1,142 @@
+[
+ {
+  "nome": "agentic-actions-auditor",
+  "resumo": "Audits GitHub Actions workflows for security vulnerabilities in AI agent integrations including Clau"
+ },
+ {
+  "nome": "brainstorming",
+  "resumo": "You MUST use this before any creative work - creating features, building components, adding function"
+ },
+ {
+  "nome": "canvas-design",
+  "resumo": "Create beautiful visual art in .png and .pdf documents using design philosophy."
+ },
+ {
+  "nome": "cloud-solution-architect",
+  "resumo": "Transform the agent into a Cloud Solution Architect following Azure Architecture Center best practic"
+ },
+ {
+  "nome": "differential-review",
+  "resumo": "Performs security-focused differential review of code changes."
+ },
+ {
+  "nome": "expo-overview",
+  "resumo": "Entry point for Expo and EAS tasks."
+ },
+ {
+  "nome": "expo-router",
+  "resumo": "Navigation and routing for Expo Router."
+ },
+ {
+  "nome": "expo-ui",
+  "resumo": "Build native UI with the @expo/ui package: real SwiftUI on iOS and Jetpack Compose on Android."
+ },
+ {
+  "nome": "expo-web-to-native",
+  "resumo": "Migrate an existing web React app to a native iOS/Android app with Expo."
+ },
+ {
+  "nome": "frontend-design",
+  "resumo": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing on"
+ },
+ {
+  "nome": "frontend-design-review",
+  "resumo": "Review and create distinctive, production-grade frontend interfaces with high design quality and des"
+ },
+ {
+  "nome": "i-have-adhd",
+  "resumo": "'Shape output for a reader with ADHD: lead with the next action, number multi-step work, restate sta"
+ },
+ {
+  "nome": "karpathy-guidelines",
+  "resumo": "Behavioral guidelines to reduce common LLM coding mistakes."
+ },
+ {
+  "nome": "next-best-practices",
+  "resumo": "Next.js best practices - file conventions, RSC boundaries, data patterns, async APIs, metadata, erro"
+ },
+ {
+  "nome": "postgres-best-practices",
+  "resumo": "Postgres best practices maintained by Supabase, for Postgres running anywhere."
+ },
+ {
+  "nome": "pytest-skill",
+  "resumo": "Generates production-grade pytest tests in Python with fixtures, parametrize, markers, mocking, and "
+ },
+ {
+  "nome": "remotion-best-practices",
+  "resumo": "Router for all Remotion skills"
+ },
+ {
+  "nome": "remotion-captions",
+  "resumo": "Transcribing, displaying and animating captions"
+ },
+ {
+  "nome": "remotion-create",
+  "resumo": "Create a new Remotion video"
+ },
+ {
+  "nome": "remotion-render",
+  "resumo": "Export a Remotion video, still image, or editable OpenTimelineIO timeline"
+ },
+ {
+  "nome": "requesting-code-review",
+  "resumo": "Use when completing tasks, implementing major features, or before merging to verify work meets requi"
+ },
+ {
+  "nome": "security-audit-skill",
+  "resumo": "Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and "
+ },
+ {
+  "nome": "semgrep",
+  "resumo": "Runs a Semgrep security scan over a codebase: detects languages, selects rulesets, presents the plan"
+ },
+ {
+  "nome": "shadcn-ui",
+  "resumo": "Expert guidance for integrating and building applications with shadcn/ui components, including compo"
+ },
+ {
+  "nome": "subagent-driven-development",
+  "resumo": "Use when executing implementation plans with independent tasks in the current session"
+ },
+ {
+  "nome": "supply-chain-risk-auditor",
+  "resumo": "Audits a project's dependencies for supply-chain risk: version-matched advisories for direct depende"
+ },
+ {
+  "nome": "systematic-debugging",
+  "resumo": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes"
+ },
+ {
+  "nome": "test-driven-development",
+  "resumo": "Use when implementing any feature or bugfix, before writing implementation code"
+ },
+ {
+  "nome": "theme-factory",
+  "resumo": "Toolkit for styling artifacts with a theme."
+ },
+ {
+  "nome": "using-git-worktrees",
+  "resumo": "Use when starting feature work that needs isolation from current workspace or before executing imple"
+ },
+ {
+  "nome": "verification-before-completion",
+  "resumo": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - req"
+ },
+ {
+  "nome": "web-artifacts-builder",
+  "resumo": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern fronten"
+ },
+ {
+  "nome": "web-perf",
+  "resumo": "Audit, diagnose, or optimize website loading and interaction performance, Core Web Vitals, and Light"
+ },
+ {
+  "nome": "webapp-testing",
+  "resumo": "Toolkit for interacting with and testing local web applications using Playwright."
+ },
+ {
+  "nome": "writing-plans",
+  "resumo": "Use when you have a spec or requirements for a multi-step task, before touching code"
+ }
+]
