@@ -66,7 +66,7 @@ CATALOGO = (
     ("supply-chain-risk-auditor", "https://github.com/trailofbits/skills", "skills/supply-chain-risk-auditor", "seguranca", "risco de cadeia de dependências", "desconhecida"),
     ("sharp-edges", "https://github.com/trailofbits/skills", "skills/sharp-edges", "seguranca", "uso errado de API e padrões perigosos", "desconhecida"),
     ("agentic-actions-auditor", "https://github.com/trailofbits/skills", "skills/agentic-actions-auditor", "seguranca", "audita workflows do GitHub Actions que chamam agentes de IA", "desconhecida"),
-    ("security-audit-skill", "https://github.com/cloudflare/skills", "skills/security-audit-skill", "seguranca", "auditoria de segurança de aplicação", "desconhecida"),
+    ("security-audit-skill", "https://github.com/cloudflare/security-audit-skill", "skills/security-audit", "seguranca", "auditoria de segurança de aplicação", "MIT"),
     # vídeo e mídia
     ("remotion-best-practices", "https://github.com/remotion-dev/skills", "remotion-best-practices", "video", "vídeo programático em React: guia geral", "desconhecida"),
     ("remotion-create", "https://github.com/remotion-dev/skills", "remotion-create", "video", "criar projeto e composição de vídeo", "desconhecida"),

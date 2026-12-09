@@ -61,11 +61,22 @@ def test_modo_ilimitado_e_o_padrao_nao_corta_e_continua_medindo(circle):
     b.charge(250_000, "llm")                                      # bem acima do limite configurado
     assert b.used() == 250_000 and not b.exhausted() and b.can_spend(10 ** 7) and b.left_ratio() == 1.0
     assert circle.tick().pause_reason is None                     # o loop não pausa por orçamento
-    assert b.snapshot()["modo"] == "ilimitado" and consumo(s)["hoje"] >= 250_000   # mas a medição está lá (o giro gastou mais um pouco)
+    assert b.snapshot()["modo"] == "ilimitado" and consumo(s, agora=b.now().timestamp())["hoje"] >= 250_000   # mas a medição está lá (o giro gastou mais um pouco)
     definir_modo(s, "limite")
     assert b.exhausted() and not b.can_spend(1) and b.left_ratio() == 0.0
     assert circle.tick().pause_reason == "orcamento"
     assert (s.get("orcamento_modo") or {})["historico"][-1][1:] == ["ilimitado", "limite"]
+
+
+def test_modo_ilimitado_mede_no_dia_do_relogio_do_circulo_e_nao_no_do_sistema(tmp_path):
+    """Lição #95: a suíte começou antes da meia-noite e este teste rodou depois; o relógio do círculo (NOON) ficou num
+    dia e `consumo` leu outro (`hoje` = 0 no CI do PR #412)."""
+    from datetime import timedelta
+
+    from circulo.decision import LocalJev
+    from circulo.loop import Circle
+    from conftest import Clock
+    test_modo_ilimitado_e_o_padrao_nao_corta_e_continua_medindo(Circle(tmp_path, jev=LocalJev(), now=Clock(NOON - timedelta(days=1))))
 
 
 def test_consumo_resume_a_medicao_e_sugere_limite_pelo_p90(circle):
