@@ -39,7 +39,7 @@ import urllib.error
 from pathlib import Path
 
 from . import kit as kits
-from . import artefato, repo_cliente, tecnicas
+from . import artefato, repo_cliente, rotacao, tecnicas
 from .merge_gate import GitHubREST
 
 KV_WIP = "fabrica_wip"            # {pedido_id: {"tentativas", "sessao", "motivo", "em"}}
@@ -50,6 +50,13 @@ PASSOS_MINIMOS = 2
 LEITURA = ("Read", "Grep", "Glob", "Bash(ls:*)", "Bash(cat:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(find:*)", "Bash(wc:*)")
 PASSO = re.compile(r"^\s*\d+[.)]\s+\S", re.M)
 VERIFICAR = re.compile(r"(?i)verificar|verify|→|->|teste")
+PAGINA = re.compile(r"(?i)\b(p[aá]gina|landing|site)\b")
+LAYOUTS = {                       # rotacao: layout -> estrutura de seções de uma página de cliente
+    "hero centrado": "3 colunas de benefícios, chamada final",
+    "dividido: texto à esquerda e imagem à direita": "depoimentos, perguntas frequentes",
+    "seções longas alternando texto e imagem": "chamada fixa no fim",
+    "grade de cartões": "tabela comparativa, chamada final",
+}
 
 PLANO_TEMPLATE = """Você é o Fabricante do círculo autoevolutivo trabalhando no repositório do cliente `{nome}` (branch {branch}).
 Leia `CLAUDE.md`, `README.md` e `docs/` do repositório (são as regras do cliente) e o código que o pedido toca.
@@ -84,7 +91,7 @@ Regras do Fabricante (além do CLAUDE.md do cliente, que vale integralmente):
   Nada temporário dentro do repositório; não remova nem enfraqueça testes existentes.
 - Mensagem final: no máximo 12 linhas, sem preâmbulo: o que mudou (arquivos), como verificou (comando e resultado), e o
   que ficou em aberto (uma linha) se algo ficou.
-{tecnicas}"""
+{layout}{tecnicas}"""
 
 CORRECAO_TEMPLATE = """Sua entrega para o pedido abaixo foi BARRADA antes do PR. Corrija no mesmo repositório, sem desfazer o que está
 certo, e rode de novo `{testes}`.
@@ -296,10 +303,14 @@ class Fabricante:
         if m := BLOQUEADO.match(plano):          # 1.76.4: depende de algo que o repositório ainda não tem — registra e segue; não gasta as 3 tentativas
             return self._vermelho(p, wip, f"bloqueado: {m.group(1).strip()[:300]}", esgotar=True)
         item = {"id": None, "titulo": p["texto"].strip().splitlines()[0][:160], "detalhe": p["texto"] + "\n" + plano}
+        if m := PAGINA.search(p["texto"]):        # hallmark: forma de página diferente das últimas entregues a este cliente
+            layout = rotacao.sortear(self.s, str(p["projeto_id"]), tuple(LAYOUTS), p["id"])
+            item["pagina"] = {"tipo": m.group(1).lower(), "layout": layout, "secoes": LAYOUTS[layout]}
         ferramentas = ferramentas_do_kit(k, self._ferramentas_base())
         lint = f" e `{k.lint}`" if k.lint else ""
         self._fazendo(f"Fabricante: pedido {p['id']} — implementando (teste primeiro)")
-        out = self._agente(IMPLEMENTAR_TEMPLATE.format(plano=plano, testes=k.testes, lint=lint, tecnicas=tecnicas.PROMPT), clone, sessao, ferramentas)
+        out = self._agente(IMPLEMENTAR_TEMPLATE.format(plano=plano, testes=k.testes, lint=lint, tecnicas=tecnicas.PROMPT,
+                                                       layout=f"- Página: use o layout \"{item['pagina']['layout']}\" com as seções: {item['pagina']['secoes']} (as últimas entregas a este cliente usaram outros).\n" if item.get("pagina") else ""), clone, sessao, ferramentas)
         sessao = out.get("sessao") or sessao
         _guardar_wip(self.s, p["id"], sessao=sessao)
         if not out.get("ok"):
@@ -377,6 +388,8 @@ class Fabricante:
         self._evidencia(p["id"], "entrega", ok, f"commit {res['commit'][:10]} em {res['branch']}; bloqueado_por={res['bloqueado_por']}\n{res['diff'][-600:]}")
         if not ok:
             return self._vermelho(p, wip, f"etapas do cliente: {res['bloqueado_por'] or 'testes'}")
+        if item.get("pagina"):
+            rotacao.registrar(self.s, str(p["projeto_id"]), item["pagina"])
         from . import experimentos      # missão Vender resultado, item F: PROMESSA.md ou landing no diff = experimento sobre o resultado do cliente
         mudados = _git(Path(p["pasta"]), "diff", "--name-only", f"origin/{r['base']}...HEAD").splitlines()
         if eid := experimentos.abrir_oferta(self.s, p["id"], k.nome, mudados):
