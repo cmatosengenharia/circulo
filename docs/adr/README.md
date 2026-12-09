@@ -27,3 +27,4 @@ medida prova que a técnica está ativa (`circulo tecnicas`, ponto `tecnica:<nom
 | [0013](0013-claude-octopus.md) | nyldn/claude-octopus: só o revisor cruzado de outro fornecedor |
 | [0014](0014-fabricante.md) | Fabricante: o loop evolui repositórios cliente (primeiro produto: Esteira de Vídeo) — fecha o PRE-1 |
 | [0015](0015-vender-resultado.md) | Vender resultado, não ferramenta: Norte do lado do cliente, promessa cumprida, classe Jev |
+| [0016](0016-niveis-do-validador.md) | Nutlope/hallmark: regras do Validador em piso, reflexo (dispensa no corpo) e acabamento |

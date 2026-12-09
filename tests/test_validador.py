@@ -130,3 +130,46 @@ def test_developer_reprovado_pelo_validador_corrige_uma_vez_e_segue(circle, repo
     assert r.status == "proposto" and r.item_id == item["id"] and len(gh.prs) == 1   # reprovado não descarta: corrige e segue
     assert len(agent.tasks) == 2 and "Validador" in agent.tasks[1] and "caso negativo" in agent.tasks[1]   # UMA rodada de correção
     assert len(chamadas) == 1                                                      # uma revisão por PR; depois só os portões
+
+
+def test_niveis_piso_barra_reflexo_pede_dispensa_e_acabamento_nunca_barra():
+    """hallmark (Floor/Reflex/Finish): só piso barra sempre; reflexo passa com `dispensa: <regra> — <motivo>` no corpo."""
+    piso = next(r for r, n in validador.NIVEIS.items() if n == "piso")
+    reflexo = next(r for r, n in validador.NIVEIS.items() if n == "reflexo")
+    acabamento = next(r for r, n in validador.NIVEIS.items() if n == "acabamento")
+    v = validador.por_nivel({piso: ["segredo em claro"]}, f"dispensa: {piso} — confio")
+    assert not v["aprovado"] and v["problemas"] == ["segredo em claro"]          # piso não aceita dispensa
+    v = validador.por_nivel({reflexo: ["função parecida"]}, "")
+    assert not v["aprovado"] and v["problemas"] == ["função parecida"]
+    v = validador.por_nivel({reflexo: ["função parecida"]}, f"Resumo\ndispensa: {reflexo}")
+    assert not v["aprovado"]                                                      # dispensa sem motivo não vale
+    v = validador.por_nivel({reflexo: ["função parecida"]}, f"Resumo\ndispensa: {reflexo} — assinatura diferente de propósito")
+    assert v["aprovado"] and v["problemas"] == [] and v["dispensadas"] == {reflexo: "assinatura diferente de propósito"}
+    v = validador.por_nivel({acabamento: ["mutante vivo"]}, "")
+    assert v["aprovado"] and v["acabamento"] == ["mutante vivo"]
+    v = validador.por_nivel({"regra_sem_nivel": ["x"]}, "")
+    assert not v["aprovado"]                                                      # regra fora da tabela barra (piso)
+
+
+def test_revisar_pr_aceita_dispensa_de_reflexo_no_corpo(circle, tmp_path):
+    wt = _arvore_com_lixo(tmp_path)
+    validador.limpar_worktree(wt)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "base", "--allow-empty"], cwd=wt)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=wt, capture_output=True, text=True).stdout.strip()
+    (wt / "app.py").write_text("x = 2\n")
+
+    def reprova(system, prompt):
+        return '{"aprovado": false, "problemas": ["mudança fora do escopo"], "risco": "medio"}'
+    sem = validador.revisar_pr(circle.ctx, wt, base, {"id": 8, "titulo": "x"}, chamar=reprova, externo=lambda s, p: None)
+    assert validador.NIVEIS["revisao"] == "reflexo" and not sem["aprovado"]
+    corpo = "dispensa: revisao — app.py é o próprio alvo do item"
+    com = validador.revisar_pr(circle.ctx, wt, base, {"id": 9, "titulo": "x", "corpo": corpo}, chamar=reprova, externo=lambda s, p: None)
+    assert com["aprovado"] and com["dispensadas"] == {"revisao": "app.py é o próprio alvo do item"}
+
+
+def test_tabela_de_niveis_bate_com_a_documentacao():
+    """Como o refcheck.mjs do hallmark: a tabela do ADR 0016 e `validador.NIVEIS` não podem divergir."""
+    doc = (Path(__file__).resolve().parents[1] / "docs" / "adr" / "0016-niveis-do-validador.md").read_text()
+    assert validador.niveis_documentados(doc) == validador.NIVEIS
+    extra = doc.replace("| `segredos` |", "| `regra_fantasma` | piso | x |\n| `segredos` |")
+    assert validador.niveis_documentados(extra) != validador.NIVEIS             # regra na doc e não na tabela quebra

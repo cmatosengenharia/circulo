@@ -167,6 +167,35 @@ def _chamar_llm(ctx, item: dict):
     return chamar
 
 
+NIVEIS = {"segredos": "piso", "telas": "piso", "criterio": "piso",      # Floor/Reflex/Finish do hallmark; ADR 0016
+          "revisao": "reflexo", "externo": "reflexo", "duplicadas": "reflexo", "evidencia": "reflexo", "discurso": "reflexo",
+          "mutacao": "acabamento"}
+DISPENSA = re.compile(r"^[ \t]*dispensa:[ \t]*(\w+)[ \t]*[—–-]+[ \t]*(\S.*?)[ \t]*$", re.M)
+
+
+def por_nivel(falhas: dict[str, list[str]], corpo: str) -> dict:
+    """Piso (e regra fora de NIVEIS) sempre barra; reflexo barra salvo `dispensa: <regra> — <motivo>` no corpo do PR;
+    acabamento só vai para o relatório."""
+    dispensas = dict(DISPENSA.findall(corpo))
+    problemas, acabamento, dispensadas = [], [], {}
+    for regra, ps in falhas.items():
+        nivel = NIVEIS.get(regra, "piso")
+        if not ps:
+            continue
+        if nivel == "acabamento":
+            acabamento += ps
+        elif nivel == "reflexo" and regra in dispensas:
+            dispensadas[regra] = dispensas[regra]
+        else:
+            problemas += ps
+    return {"aprovado": not problemas, "problemas": problemas, "acabamento": acabamento, "dispensadas": dispensadas}
+
+
+def niveis_documentados(md: str) -> dict[str, str]:
+    """As linhas `| `regra` | nível |` da tabela do ADR 0016, para conferir contra NIVEIS."""
+    return dict(re.findall(r"^\|\s*`(\w+)`\s*\|\s*(piso|reflexo|acabamento)\s*\|", md, re.M))
+
+
 def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) -> dict:
     """Agente 2: revisão independente do diff. Devolve {aprovado, problemas, risco, fonte}. `chamar(system, prompt)`
     -> texto; por padrão a LLM do ctx. `externo(system, prompt)` -> veredito ou None; por padrão `revisor_externo`.
@@ -190,11 +219,12 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
     if v is None:
         v, fonte = {"aprovado": True, "problemas": [], "risco": "baixo"}, ("indisponivel" if fonte == "indisponivel" else "sem_veredito")
     v["fonte"] = fonte
+    falhas = {"revisao": [] if v["aprovado"] else v["problemas"]}
     ext = (externo or revisor_externo)(SYSTEM, prompt)        # 1.75 (octopus): um segundo revisor de outro fornecedor, só se existir no PATH
     if ext is not None:
         v["externo"] = ext
         if not ext["aprovado"]:
-            v["aprovado"], v["problemas"] = False, [*v["problemas"], *[f"revisor externo ({ext['comando']}): {p}" for p in ext["problemas"]]]
+            falhas["externo"] = [f"revisor externo ({ext['comando']}): {p}" for p in ext["problemas"]]
         if fonte != "llm":
             fonte = v["fonte"] = "externo"
     with contextlib.suppress(Exception):
@@ -204,22 +234,18 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
     if frase and fonte == "llm" and isinstance(cr := _criterio_de(str(texto)), tuple):
         criterio_aceite.julgar(ctx.store, item.get("id"), *cr, adicionadas)
         if not cr[0]:
-            v["aprovado"], v["problemas"] = False, [*v["problemas"], f"Critério ✗ ({frase}): {cr[1]}"[:300]]
-    if telas := validador_telas.verificar(wt, base):
-        v["aprovado"], v["problemas"] = False, [*v["problemas"], *telas]
-    if achados := segredos.verificar(ctx, adicionadas, sujeito=f"roteiro #{item.get('id')}"):
-        v["aprovado"], v["problemas"] = False, [*v["problemas"], *achados]
+            falhas["criterio"] = [f"Critério ✗ ({frase}): {cr[1]}"[:300]]
+    falhas["telas"] = validador_telas.verificar(wt, base)
+    falhas["segredos"] = segredos.verificar(ctx, adicionadas, sujeito=f"roteiro #{item.get('id')}")
     from .tecnicas import duplicadas
-    if repetidas := duplicadas(adicionadas, wt):
-        v["aprovado"], v["problemas"] = False, [*v["problemas"], *repetidas[:3]]
-    if sem_evidencia := rigor.evidencia(nivel, adicionadas):
-        v["aprovado"], v["problemas"] = False, [*v["problemas"], sem_evidencia]
+    falhas["duplicadas"] = duplicadas(adicionadas, wt)[:3]
+    falhas["evidencia"] = [e for e in [rigor.evidencia(nivel, adicionadas)] if e]
+    from . import resultado          # 1.76: landing/demo/README de oferta vendem o resultado, nunca "IA/plataforma/ferramenta" antes dele
+    falhas["discurso"] = [p for a in resultado.arquivos_de_oferta(adicionadas) for p in resultado.discurso_de_plataforma("\n".join(adicionadas[a]))][:3]
+    v.update(por_nivel(falhas, str(item.get("corpo") or "")))
     duas =rigor.REVISOES[nivel] > 1
     v = revisao_dupla.combinar(ctx.store, item.get("id"), wt, v, revisao_dupla.opinar(ctx.dl, item, diff) if duas else None)
     v["rigor"], v["revisoes"] = nivel, rigor.REVISOES[nivel]
-    from . import resultado          # 1.76: landing/demo/README de oferta vendem o resultado, nunca "IA/plataforma/ferramenta" antes dele
-    if discurso := [p for a in resultado.arquivos_de_oferta(adicionadas) for p in resultado.discurso_de_plataforma("\n".join(adicionadas[a]))]:
-        v["aprovado"], v["problemas"] = False, [*v["problemas"], *discurso[:3]]
     with contextlib.suppress(Exception):          # teste de mutação: só aviso no kv/painel, nunca reprova
         from . import mutacao
         v["mutacao"] = mutacao.medir(ctx.store, wt, base, item.get("id"))
