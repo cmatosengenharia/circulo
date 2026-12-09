@@ -51,6 +51,14 @@ def test_declaracao_da_resposta_do_agente_vai_ao_corpo_e_ao_kv_do_pr(circle, tmp
     assert circle.store.get(lacunas.REGISTRO)["9"]["texto"] == "não testei com o banco real; risco: migração."
 
 
+def test_degrau_da_escada_declarado_na_resposta_vai_ao_corpo_do_pr(circle, tmp_path):
+    resposta = "Mudou circulo/a.py.\nDegrau: 2 — reusei roadmap.gravar_item\nNão verificado / pulado: nada: só um teste."
+    medir_tecnicas(circle, 3, "T", {"resposta": resposta}, [], {}, tmp_path)
+    gh = GH()
+    GitHubComConvencoes(gh, circle.store).create_pr("circulo/fix-3-x", "main", "T", CORPO)
+    assert "Degrau: 2 — reusei roadmap.gravar_item" in gh.corpos[0]
+
+
 def test_declaracao_antiga_do_item_nao_abre_pr_novo_sem_declaracao(circle, tmp_path):
     medir_tecnicas(circle, 3, "T", {"resposta": "Não verificado / pulado: o banco real; risco: migração."}, [], {}, tmp_path)
     medir_tecnicas(circle, 3, "T", {"resposta": "Mudou circulo/a.py."}, [], {}, tmp_path)      # rodada nova, sem a seção

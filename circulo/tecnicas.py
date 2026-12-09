@@ -22,7 +22,11 @@ passos já aconteceu; o que se faz é medir e deixar a taxa visível para o Méd
 """
 from __future__ import annotations
 
+import ast
 import re
+import subprocess
+import time
+from difflib import SequenceMatcher
 from pathlib import Path
 
 PREFIXO = "tecnica:"
@@ -38,6 +42,9 @@ PASSO_PLANO = re.compile(r"^Claude Code: (TodoWrite|TaskCreate|EnterPlanMode|Exi
 SEMPRE_NO_ESCOPO = re.compile(r"^(tests?/|docs/|CHANGELOG|README|pyproject\.toml$|\.claude/|.*\.md$|.*\.html$|.*\.json$|.*\.toml$|.*\.yml$|.*\.yaml$|.*\.txt$)")
 CODIGO = re.compile(r"\.(py|cs|ts|tsx|js|go|rs|java|kt|rb|php)$")
 DEF_NOVO = re.compile(r"^\s*(?:def|class)\s+([A-Za-z_]\w*)")
+SIMILAR = 0.85                  # razão de nome (difflib) a partir da qual uma função nova duplica uma existente
+SEMANA = 7 * 86400.0           # janela da métrica da escada: 7 dias contra os 7 anteriores
+CONVENCAO = 3                   # nome definido em tantos módulos é convenção do repo (relatorio, main), não helper
 DEPENDENCIA = re.compile(r'^\s*(?:"([A-Za-z0-9_.\-]+)[<>=!~ ;\[\]"]|<PackageReference\s+Include="([^"]+)")')
 
 PROMPT = """Técnicas do time (portões medidos a cada entrega — `circulo tecnicas` mostra a taxa; fontes em docs/adr/0010-0013):
@@ -52,6 +59,10 @@ PROMPT = """Técnicas do time (portões medidos a cada entrega — `circulo tecn
 - SIMPLICIDADE: o mínimo que resolve. Nenhuma dependência nova sem o item pedir; nenhuma abstração, flag ou
   configurabilidade para uso único; nada especulativo. Se 200 linhas podiam ser 50, reescreva (o portão barra
   função/classe nova que ninguém chama).
+- NÃO ESCREVA O QUE JÁ EXISTE: antes de codar, mapeie quem chama, os testes e a config que a mudança afeta. Depois
+  pare no primeiro degrau que resolve: (1) precisa existir? (2) a base já tem? (3) a stdlib tem?
+  (4) alguma dependência instalada tem? (5) cabe em uma linha? (6) o mínimo que resolve. Na resposta final (vai para
+  o corpo do PR) escreva "Degrau: <n> — <o que reaproveitou>". O Validador reprova função nova com nome e assinatura quase iguais a uma existente.
 - RESPOSTA DIRETA: a mensagem final tem no máximo 12 linhas, sem preâmbulo nem despedida: o que mudou (arquivos), como
   foi verificado (comando e resultado) e UM próximo passo se houver algo em aberto. Erro é dito como causa e correção.
   A última linha é sempre "Não verificado / pulado: <o que ficou sem checar e o risco>" (ou "nada: <por quê>"):
@@ -168,6 +179,79 @@ def simplicidade(item: dict, adicionadas: dict[str, list[str]], raiz: Path | Non
     return True, ""
 
 
+def _funcoes(raiz: Path) -> dict[str, list[tuple[str, tuple[str, ...]]]]:
+    """nome -> [(arquivo, parâmetros)] das funções de módulo nos .py que o git conhece, fora de tests/ e da cópia em build/."""
+    git = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py"], cwd=raiz, capture_output=True, text=True)
+    out: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+    for rel in sorted(set(git.stdout.splitlines())):
+        if _e_teste(rel) or rel.startswith("build/"):
+            continue
+        try:
+            arvore = ast.parse((Path(raiz) / rel).read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+            continue
+        for no in arvore.body:
+            if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                a = no.args
+                out.setdefault(no.name, []).append((rel, tuple(x.arg for x in (*a.posonlyargs, *a.args, *a.kwonlyargs))))
+    return out
+
+
+def duplicadas(adicionadas: dict[str, list[str]], raiz: Path) -> list[str]:
+    """Funções de módulo novas com nome quase igual (≥ SIMILAR) e os mesmos parâmetros de uma que já existe na base
+    (escada 'não escreva o que já existe', porte do ponytail). Não contam nomes de convenção (≥ CONVENCAO módulos)
+    nem verbos públicos de uma palavra (migrar, sondar: API do módulo, chamada qualificada)."""
+    funcoes = _funcoes(Path(raiz))
+    novas = {(arq, m.group(1)) for arq, linhas in (adicionadas or {}).items() if arq.endswith(".py") and not _e_teste(arq)
+             for linha in linhas if (m := DEF_NOVO.match(linha))}
+    achados = []
+    for arq, nome in sorted(novas):
+        params = next((a for f, a in funcoes.get(nome, []) if f == arq), None)
+        if not params or len({f for f, _ in funcoes[nome]}) >= CONVENCAO or re.fullmatch(r"[a-z]+", nome):
+            continue
+        for outro, defs in funcoes.items():
+            if len({f for f, _ in defs}) >= CONVENCAO or SequenceMatcher(None, nome, outro).ratio() < SIMILAR:
+                continue
+            achados += [f"função nova {nome}({', '.join(params)}) em {arq} quase igual a {outro} em {f}: reaproveite a que existe"
+                        for f, a in defs if (f, outro) not in novas and a == params]
+    return achados
+
+
+def _janela(prs: list[tuple[int, int]], consertos: dict[int, int]) -> dict:
+    """prs: (número, linhas adicionadas) dos merges na main."""
+    n = len(prs)
+    return {"prs": n, "linhas_por_pr": sum(linhas for _n, linhas in prs) // n if n else None,
+            "merge_sem_conserto": round(sum(1 for numero, _l in prs if not consertos.get(numero)) / n, 2) if n else None}
+
+
+def escada(store, raiz: Path, agora: float | None = None) -> dict:
+    """Métrica da escada: linhas adicionadas por PR mergeado na main (git log, commits "(#N)") nos últimos 7 dias contra
+    os 7 anteriores, e merge_sem_conserto (prs.consertos) dos mesmos PRs. ok: as linhas caíram sem queda no merge."""
+    agora = agora or time.time()
+    git = subprocess.run(["git", "log", "-n", "500", "--numstat", "--format=@%ct %s"], cwd=raiz, capture_output=True, text=True)
+    merges: dict[tuple[float, int], int] = {}
+    atual = None
+    for linha in git.stdout.splitlines():
+        if linha.startswith("@"):
+            ct, _, assunto = linha[1:].partition(" ")
+            m = re.search(r"\(#(\d+)\)\s*$", assunto)
+            atual = (float(ct), int(m.group(1))) if m else None
+            if atual:
+                merges[atual] = 0
+        elif atual and linha.split("\t")[0].isdigit():
+            merges[atual] += int(linha.split("\t")[0])
+    consertos = {int(r["number"]): int(r["consertos"] or 0) for r in store.q("SELECT number, consertos FROM prs WHERE status='mergeado'")}
+    antes = _janela([(n, x) for (ct, n), x in merges.items() if agora - 2 * SEMANA <= ct < agora - SEMANA], consertos)
+    depois = _janela([(n, x) for (ct, n), x in merges.items() if agora - SEMANA <= ct < agora], consertos)
+    if antes["prs"] == 0 or depois["prs"] == 0:
+        return {"antes": antes, "depois": depois, "ok": None, "motivo": "sem PR mergeado nas duas janelas de 7 dias"}
+    caiu = depois["linhas_por_pr"] < antes["linhas_por_pr"]
+    manteve = depois["merge_sem_conserto"] >= antes["merge_sem_conserto"]
+    return {"antes": antes, "depois": depois, "ok": caiu and manteve,
+            "motivo": f"linhas por PR mergeado {antes['linhas_por_pr']} → {depois['linhas_por_pr']}, "
+                      f"merge_sem_conserto {antes['merge_sem_conserto']} → {depois['merge_sem_conserto']}"}
+
+
 def resposta_direta(resposta: str) -> tuple[bool, str]:
     """Resposta final curta (≤ MAX_LINHAS_RESPOSTA linhas não vazias) e sem preâmbulo. Vazia: não há o que medir (ok)."""
     linhas = [x for x in (resposta or "").strip().splitlines() if x.strip()]
@@ -231,4 +315,4 @@ def texto_relatorio(store) -> str:
 
 
 __all__ = ["NOMES", "BARRAM", "PROMPT", "PREFIXO", "plano_antes", "teste_antes", "cirurgica", "simplicidade", "resposta_direta",
-           "revisao_cruzada", "medir", "registrar", "relatorio", "texto_relatorio", "escopo_do_item", "dependencias_novas"]
+           "revisao_cruzada", "medir", "registrar", "relatorio", "texto_relatorio", "escopo_do_item", "dependencias_novas", "duplicadas", "escada"]

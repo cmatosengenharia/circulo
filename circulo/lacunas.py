@@ -18,10 +18,12 @@ from html import escape
 SECAO = "Não verificado / pulado"
 DECLARADAS = "lacunas_item"     # kv: lacunas_item:<item> -> texto declarado na resposta final do agente
 REGISTRO = "lacunas_pr"         # kv: pr -> {item, texto, em}
+DEGRAU = "degrau_item"          # kv: degrau_item:<item> -> linha "Degrau: <n> — ..." da escada (tecnicas.PROMPT)
 JANELA = 7 * 86400
 MAX_RISCOS = 10
 VAZIOS = {"", "nada", "nenhum", "nenhuma", "n/a", "na", "ok", "não informado"}
 _TITULO = re.compile(r"^[ \t]*(?:#+[ \t]*)?\**N[ãa]o verificado[ \t]*/[ \t]*pulado\**[ \t]*:?", re.I | re.M)
+_DEGRAU = re.compile(r"^[ \t]*\**Degrau\**[ \t]*:.*$", re.I | re.M)
 _FIM = re.compile(r"^[ \t]*(?:#{1,6}[ \t]|<details>)", re.M)
 
 
@@ -51,10 +53,15 @@ def registrar_resposta(store, item_id, resposta: str) -> None:
     if item_id is None:
         return
     store.set(f"{DECLARADAS}:{item_id}", extrair(resposta))
+    degrau = _DEGRAU.search(resposta or "")
+    store.set(f"{DEGRAU}:{item_id}", degrau.group(0).strip(" \t*") if degrau else None)
 
 
 def completar(store, item_id, corpo: str) -> str:
-    """O corpo com a seção declarada pelo agente, se o corpo ainda não a tem."""
+    """O corpo com o degrau da escada e a seção declarada pelo agente, se o corpo ainda não os tem."""
+    degrau = store.get(f"{DEGRAU}:{item_id}")
+    if degrau and not _DEGRAU.search(corpo):
+        corpo = f"{corpo}\n\n{degrau}"
     if extrair(corpo) is not None:
         return corpo
     texto = store.get(f"{DECLARADAS}:{item_id}")

@@ -231,3 +231,75 @@ def test_revisor_externo_fica_desligado_por_padrao_nos_testes(monkeypatch):
     (2,7 s) e a suíte local passava de 20 min — além do prazo do Developer. O conftest desliga; só quem testa o externo liga."""
     monkeypatch.setattr(validador.shutil, "which", lambda nome: "/usr/bin/codex" if nome == "codex" else None)
     assert validador.revisor_externo("s", "p", executar=lambda *a: pytest.fail("chamou o revisor externo real")) is None
+
+
+# ---------------------------------------------------------------- escada 'não escreva o que já existe' (ponytail)
+
+def test_prompt_do_developer_traz_a_escada_de_seis_degraus():
+    texto = TASK_TEMPLATE.format(titulo="t", detalhe="d", incidente="", protegidos="x", licoes="", tecnicas=PROMPT)
+    assert "NÃO ESCREVA O QUE JÁ EXISTE" in texto
+    for degrau in ("(1) precisa existir?", "(2) a base já tem?", "(3) a stdlib tem?", "(4) alguma dependência instalada tem?",
+                   "(5) cabe em uma linha?", "(6) o mínimo"):
+        assert degrau in texto
+    assert "Degrau:" in texto                                       # o Developer declara no corpo do PR qual degrau usou
+
+
+def _repo_com_helper(tmp_path: Path) -> Path:
+    import subprocess
+    wt = tmp_path / "wt"
+    (wt / "circulo").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=wt, check=True)
+    (wt / "circulo" / "util.py").write_text("def somar_valores(itens, inicio=0):\n    return sum(itens, inicio)\n", encoding="utf-8")
+    for m in ("a", "b", "c"):                                       # convenção do repo: relatorio(store) em vários módulos
+        (wt / "circulo" / f"{m}.py").write_text("def relatorio(store):\n    return []\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=wt, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base"], cwd=wt, check=True)
+    return wt
+
+
+def test_validador_reprova_pr_que_duplica_um_helper_existente(circle, tmp_path):
+    wt = _repo_com_helper(tmp_path)
+    (wt / "circulo" / "novo.py").write_text("def somar_valor(itens, inicio=0):\n    total = inicio\n    for i in itens:\n"
+                                            "        total += i\n    return total\n", encoding="utf-8")
+    v = validador.revisar_pr(circle.ctx, wt, "HEAD", {"id": 1, "titulo": "somar", "detalhe": ""},
+                             chamar=lambda s, p: '{"aprovado": true, "problemas": [], "risco": "baixo"}', externo=lambda s, p: None)
+    assert v["aprovado"] is False
+    assert any("somar_valor" in p and "somar_valores" in p and "circulo/util.py" in p for p in v["problemas"])
+
+
+def test_metrica_da_escada_linhas_por_pr_mergeado_caem_sem_queda_em_merge_sem_conserto(circle, tmp_path):
+    import os
+    import subprocess
+    import time
+    agora = time.time()
+    wt = tmp_path / "main"
+    wt.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=wt, check=True)
+
+    def merge(n: int, linhas: int, dias: float) -> None:
+        (wt / f"m{n}.py").write_text("x = 1\n" * linhas, encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=wt, check=True)
+        quando = f"@{int(agora - dias * 86400)} +0000"
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", f"PR {n} (#{n})"], cwd=wt, check=True,
+                       env={**os.environ, "GIT_COMMITTER_DATE": quando, "GIT_AUTHOR_DATE": quando})
+        circle.store.x("INSERT INTO prs(number,project_id,titulo,branch,status,consertos,created_at,updated_at) VALUES(?,?,?,?,?,0,?,?)",
+                       (n, 1, f"PR {n}", f"circulo/fix-{n}-1", "mergeado", agora, agora))
+    merge(1, 40, 10)
+    merge(2, 20, 9)
+    merge(3, 6, 2)
+    m = tecnicas.escada(circle.store, wt, agora)
+    assert m["antes"] == {"prs": 2, "linhas_por_pr": 30, "merge_sem_conserto": 1.0}
+    assert m["depois"] == {"prs": 1, "linhas_por_pr": 6, "merge_sem_conserto": 1.0}
+    assert m["ok"] is True and "30 → 6" in m["motivo"]
+    circle.store.x("UPDATE prs SET consertos=1 WHERE number=3")
+    m = tecnicas.escada(circle.store, wt, agora)
+    assert m["ok"] is False and "merge_sem_conserto" in m["motivo"]
+    assert tecnicas.escada(circle.store, tmp_path, agora)["ok"] is None              # sem histórico: sem veredito
+
+
+def test_duplicadas_ignora_assinatura_diferente_e_convencao_do_repo(tmp_path):
+    wt = _repo_com_helper(tmp_path)
+    (wt / "circulo" / "novo.py").write_text("def somar_valor(texto):\n    return texto\n\n\ndef relatorio(store):\n    return []\n",
+                                            encoding="utf-8")
+    adicionadas = {"circulo/novo.py": (wt / "circulo" / "novo.py").read_text(encoding="utf-8").splitlines()}
+    assert tecnicas.duplicadas(adicionadas, wt) == []

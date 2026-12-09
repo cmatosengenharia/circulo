@@ -289,8 +289,11 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "resumo":
         print(c.write_summary().read_text(encoding="utf-8"))
     elif args.cmd == "tecnicas":
-        from .tecnicas import texto_relatorio
+        from pathlib import Path
+
+        from .tecnicas import escada, texto_relatorio
         print(texto_relatorio(c.store))
+        print(f"- escada (não escreva o que já existe): {escada(c.store, Path.cwd())['motivo']}")
     elif args.cmd == "respostas":
         rows = c.store.q("SELECT id, message FROM alerts WHERE kind='resposta' AND delivered=0 ORDER BY id")
         for r in rows:
