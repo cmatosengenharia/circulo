@@ -95,6 +95,22 @@ def comprimir_historico(msgs: list[dict], limite: int, llm, store, n_protegidos:
             *msgs[len(msgs) - n_protegidos:]]
 
 
+def resumir_incremental(turnos: list[dict], estado: dict, limiar: int, resumir: Callable[[list[dict]], str],
+                        n_protegidos: int = 3, recentes: int = 4) -> list[dict]:
+    """summarizeSession do NextChat (reimplementado): quando os turnos depois de estado['ultimo_indice_resumido']
+    passam de `limiar` caracteres, `resumir` recebe só esses turnos novos (menos os `recentes`), o texto é anexado a
+    estado['resumo'] e o índice avança. O estado é o checkpoint de sessão do chamador. Prompt: os n_protegidos
+    primeiros, o resumo e os turnos depois do índice."""
+    inicio = max(estado.get("ultimo_indice_resumido", n_protegidos), n_protegidos)
+    novos = turnos[inicio:len(turnos) - recentes]
+    if novos and sum(len(t["content"]) for t in turnos[inicio:]) > limiar:
+        estado["resumo"] = "\n".join(filter(None, (estado.get("resumo"), resumir(novos))))
+        estado["ultimo_indice_resumido"] = inicio = len(turnos) - recentes
+    resumo = ([{"role": "user", "content": f"[resumo dos turnos {n_protegidos}–{inicio}]\n{estado['resumo']}"}]
+              if estado.get("resumo") else [])
+    return [*turnos[:n_protegidos], *resumo, *turnos[inicio:]]
+
+
 def _grupo(linhas: list[tuple]) -> dict:
     """linhas: (status, consertos, tokens do Developer no PR)."""
     mergeados = [t for status, _c, t in linhas if status == "mergeado"]

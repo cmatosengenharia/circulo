@@ -1,7 +1,7 @@
 import json
 import sqlite3
 
-from circulo.condensador import comparar, comprimir_historico, condensar, gravar, veredito
+from circulo.condensador import comparar, comprimir_historico, condensar, gravar, resumir_incremental, veredito
 from circulo.llm import LLMResult
 from circulo.state import Store
 
@@ -132,3 +132,23 @@ def test_abaixo_de_metade_da_janela_nao_resume():
     msgs, llm = _msgs(40), _Barato()
     assert comprimir_historico(msgs, limite=_tokens(msgs) * 2 + 4, llm=llm, store=Store()) == msgs
     assert llm.modelos == []
+
+
+def test_resumo_incremental_cobre_so_turnos_novos_avanca_o_indice_e_corta_40_por_cento():
+    turnos, estado, chamadas = _msgs(30), {}, []
+
+    def resumidor(trecho):
+        chamadas.append([t["content"] for t in trecho])
+        return f"resumo de {len(trecho)}"
+
+    p1 = resumir_incremental(turnos[:20], estado, limiar=1000, resumir=resumidor)
+    assert len(chamadas) == 1 and estado["ultimo_indice_resumido"] > 3
+    corte = estado["ultimo_indice_resumido"]
+    p2 = resumir_incremental(turnos, estado, limiar=1000, resumir=resumidor)
+    assert len(chamadas) == 2 and estado["ultimo_indice_resumido"] > corte
+    assert chamadas[1] == [t["content"] for t in turnos[corte:estado["ultimo_indice_resumido"]]]
+    assert estado["resumo"].count("resumo de") == 2
+    assert p1[:3] == turnos[:3] and p2[:3] == turnos[:3]
+    assert p2[-4:] == turnos[-4:] and estado["resumo"] in p2[3]["content"]
+    assert _tokens(p2) <= _tokens(turnos) * 0.6
+    assert resumir_incremental(turnos, estado, limiar=1000, resumir=resumidor) == p2 and len(chamadas) == 2
