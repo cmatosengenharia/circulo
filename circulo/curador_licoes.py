@@ -123,8 +123,9 @@ def curar(store, ler: Callable[[str], str | None]) -> list[str]:
 def checagem_resolvivel(store, repo, checagem: str, lic: dict) -> bool:
     """A checagem cita ao menos um teste ou portão e todo teste citado existe e roda. Um id tests/arq.py::nome citado
     basta. Sem ele, a lição 'Já corrigido' (pergunta #762) só fica com um portão ativo que roda contra o código
-    (comando: pytest, lint); as outras, com todo portão citado ativo e que a segura (`prevencao.segura`)."""
-    from .prevencao import TESTE_CITADO, irresolviveis, segura
+    (comando: pytest, lint) ou com o teste de regressão dela na main (lição #50: é o que `checagem_de` grava); as
+    outras, com todo portão citado ativo e que a segura (`prevencao.segura`)."""
+    from .prevencao import TESTE_CITADO, irresolviveis, segura, teste_de_regressao
     portoes = [store.one("SELECT tipo FROM portoes WHERE id=? AND ativo=1", (int(n),)) for n in PORTAO.findall(checagem)]
     citados = TESTE_CITADO.findall(checagem)
     if not (portoes or citados) or any(irresolviveis(repo, checagem)):
@@ -132,7 +133,7 @@ def checagem_resolvivel(store, repo, checagem: str, lic: dict) -> bool:
     if any("::" in t for t in citados):
         return True
     if JA_CORRIGIDO.match(lic.get("prevencao") or ""):
-        return any(p and p["tipo"] == "comando" for p in portoes)
+        return any(p and p["tipo"] == "comando" for p in portoes) or teste_de_regressao(repo, lic) in citados
     return all(p and segura(p, lic) for p in portoes)
 
 
