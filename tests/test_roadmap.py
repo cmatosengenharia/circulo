@@ -3,6 +3,8 @@ motivo e data, registrado para o conselho); depois do cooldown, ou quando o node
 (meio-aberto). Item de lição fechada só sai da fila se o node id passar isolado no main (o curador do item #37)."""
 import time
 
+import pytest
+
 from circulo import fatiador, licoes, reparo, roadmap
 
 
@@ -197,7 +199,7 @@ def test_cobertura_conta_cada_entrega_sem_uso_com_exatamente_um_item_e_aponta_a_
     roadmap.decidir_sem_uso(s, pm, agora)
     assert roadmap.cobertura_sem_uso(s, agora) == {"sem_uso": 2, "com_1_item": 2, "duplicadas": 0, "cobertura": 1.0}
 
-    gravar_item(s, pm, titulo(41, "changelog_aberto"), "repetido", "repetido")
+    gravar_item(s, roadmap.Origem(pm), titulo(41, "changelog_aberto"), "repetido", "repetido")
     assert roadmap.cobertura_sem_uso(s, agora) == {"sem_uso": 2, "com_1_item": 1, "duplicadas": 1, "cobertura": 0.5}
 
 
@@ -252,3 +254,31 @@ def test_proporcao_mensuravel_e_lida_do_db_amostrada_no_giro_e_exposta_na_tela(c
     s.set(roadmap.JUSTIFICADOS, {"3": "PR humano de versão"})
     tela = trabalho.api_get(s, circle.data_dir, "/api/trabalho/criterios", {})
     assert tela["sem_criterio"] == [] and tela["justificados"][0]["pr"] == 3 and tela["meta"] == 0.9
+
+
+@pytest.mark.parametrize("sem_origem", ["id_cru", None])
+def test_licao_15_gravar_item_sem_origem_tipada_levanta_e_nao_grava(circle, sem_origem):
+    """Lição #15 (pergunta do conselho #193): o ponto único de gravação recebe `Origem`, sem default; um id cru, mesmo
+    de pergunta existente, ou nada, levanta ValueError antes de gravar e nenhuma linha entra no roteiro."""
+    s = circle.store
+    pid = s.x("INSERT INTO perguntas(chave,persona,texto,status,created_at,updated_at) VALUES('k','arquiteto','?','valida',0,0)")
+    antes = s.one("SELECT COUNT(*) n FROM roadmap")["n"]
+    with pytest.raises(ValueError):
+        roadmap.gravar_item(s, pid if sem_origem else None, "Título", "Detalhe", "evidência")
+    assert s.one("SELECT COUNT(*) n FROM roadmap")["n"] == antes
+    rid = roadmap.gravar_item(s, roadmap.Origem(pid), "Título", "Detalhe", "evidência")
+    assert tuple(s.one("SELECT pergunta_id, origem_status FROM roadmap WHERE id=?", (rid,))) == (pid, "ok")
+
+
+def test_licao_15_todo_item_do_loop_sai_com_a_pergunta_de_origem(circle):
+    """Lição #15: os caminhos que planejam item do loop (medição do Vigia/Jardineiro, revisão de entrega sem uso)
+    gravam a pergunta de origem em todo item."""
+    from circulo.uso_entregas import registrar_esperado
+    s, agora = circle.store, time.time()
+    pm = s.x("INSERT INTO perguntas(chave,persona,texto,status,created_at,updated_at) VALUES('uso','pm','?','feita',0,0)")
+    registrar_esperado(s.db, 40, "changelog_aberto", agora=agora - 8 * 86400)
+    roadmap.decidir_sem_uso(s, pm, agora)
+    roadmap.gravar_medido(s, "vigia", "trava", "Vigia: trava", "d", "medido")
+    sem = s.q("SELECT r.id FROM roadmap r LEFT JOIN perguntas p ON p.id=r.pergunta_id WHERE r.origem='loop' "
+              "AND (p.id IS NULL OR r.origem_status!='ok')")
+    assert s.one("SELECT COUNT(*) n FROM roadmap WHERE origem='loop'")["n"] == 2 and list(sem) == []

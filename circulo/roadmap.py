@@ -50,10 +50,12 @@ def exigir_pergunta(store, pergunta_id: int | None) -> int:
     return pid
 
 
-def gravar_item(store, pergunta_id: int | None, titulo: str, detalhe: str, evidencia: str, modulo: str | None = None,
+def gravar_item(store, origem: Origem, titulo: str, detalhe: str, evidencia: str, modulo: str | None = None,
                 status: str = "pendente") -> int:
     """O ponto único de gravação de item do loop no roteiro (lição #15): sempre preso à pergunta que o originou."""
-    pid = exigir_pergunta(store, pergunta_id)
+    if not isinstance(origem, Origem):
+        raise SemPerguntaOrigem(f"item do roadmap sem Origem: {origem!r}")
+    pid = exigir_pergunta(store, origem.pergunta_id)
     ordem = (store.one("SELECT MAX(ordem) m FROM roadmap")["m"] or 0) + 1
     agora = time.time()
     rid = store.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,created_at,updated_at,modulo,"
@@ -69,7 +71,7 @@ def gravar_medido(store, persona: str, chave: str, titulo: str, detalhe: str, ev
     agora = time.time()
     pid = store.x("INSERT INTO perguntas(chave,persona,texto,evidencia,status,cerebro,created_at,updated_at) "
                   "VALUES(?,?,?,?,'virou_item',?,?,?)", (chave, persona, titulo, evidencia, persona, agora, agora))
-    return gravar_item(store, pid, titulo, detalhe, evidencia)
+    return gravar_item(store, Origem(pid), titulo, detalhe, evidencia)
 
 
 def migrar(db: sqlite3.Connection) -> None:

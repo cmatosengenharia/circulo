@@ -46,7 +46,7 @@ def cobrar_no_roteiro(store, pergunta_id: int, agora: float | None = None) -> li
     `item_id` gravado no pedido é a marca de já cobrada: a chave é o PR (não o evento esperado), então o item resolvido
     não volta e duas entregas com o mesmo evento têm um item cada. O pedido é reservado (item_id=0) antes de gravar o
     item, para que duas execuções em paralelo não cobrem o mesmo PR duas vezes. Devolve os itens criados."""
-    from .roadmap import exigir_pergunta, gravar_item
+    from .roadmap import Origem, exigir_pergunta, gravar_item
     pid = exigir_pergunta(store, pergunta_id)
     abrir_pedidos_revisao_uso(store.db, agora)
     novos = []
@@ -56,7 +56,7 @@ def cobrar_no_roteiro(store, pergunta_id: int, agora: float | None = None) -> li
                                 (pr,)).rowcount:
             continue
         try:
-            rid = gravar_item(store, pid, titulo(pr, evento),
+            rid = gravar_item(store, Origem(pid), titulo(pr, evento),
                               f"O PR #{pr} foi mergeado há 7+ dias e nenhum evento '{evento}' foi registrado depois: "
                               "divulgar a entrega ou removê-la.", f"entrega sem uso: PR #{pr}, evento esperado {evento}")
         except Exception:
