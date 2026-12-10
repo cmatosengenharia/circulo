@@ -20,7 +20,7 @@ def test_pergunta_que_origina_varios_itens_nao_deixa_lacuna_licao_15(circle):
     """Lição #15: dois itens gravados pelo ponto único com a mesma pergunta têm, os dois, a pergunta de origem no fio."""
     s = circle.store
     pid = _pergunta(s)
-    itens = [roadmap.gravar_item(s, pid, f"Revisar a entrega #{n}", "d", "e") for n in (1, 2)]
+    itens = [roadmap.gravar_item(s, roadmap.Origem(pid), f"Revisar a entrega #{n}", "d", "e") for n in (1, 2)]
     for i in itens:
         c = rastro.cadeia_item(s, i)
         assert rastro.LACUNA_SEM_PERGUNTA not in c["lacunas"], f"item #{i}: {c['lacunas']}"

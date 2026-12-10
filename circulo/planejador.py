@@ -37,7 +37,7 @@ from .json_llm import objeto, objeto_ou_corte
 from .licoes import titulo_curto
 from .llm import modelo_da_variante, reverter_se_preciso, variante
 from .merge_gate import CONSTITUICAO
-from .roadmap import SemPerguntaOrigem, exigir_pergunta, gravar_item
+from .roadmap import Origem, SemPerguntaOrigem, exigir_pergunta, gravar_item
 
 MAX_POR_DIA = 48            # 1.70: dobrado (24 segurava 2 por hora); antes 6: o teto parou o loop por 10 h (19/10)
 FREIO_POR_DIA = 8           # teto quando a qualidade cai (maioria dos últimos PRs fechada sem merge)
@@ -420,7 +420,7 @@ class Planejador:
         detalhe = f"{item['detalhe']}\nSucesso: {item['sucesso']}" + (
             f"\nEvidência ({item['base']}): {item['dado']}" if item.get("dado") else "")
         detalhe = f"Pergunta do conselho #{pid} ({pergunta.persona}): {pergunta.texto}\n{detalhe}"
-        rid = gravar_item(self.s, pid, titulo_curto(item["titulo"]), detalhe, f"pergunta do conselho #{pid}: {pergunta.persona}",
+        rid = gravar_item(self.s, Origem(pid), titulo_curto(item["titulo"]), detalhe, f"pergunta do conselho #{pid}: {pergunta.persona}",
                           modulo_de(item))
         experimentos.gravar(self.s, rid, exp)
         praticas.registrar_uso(self.s, rid)      # o item nasceu com as práticas ativas no prompt

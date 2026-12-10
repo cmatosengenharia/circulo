@@ -180,14 +180,14 @@ def sem_proposta(store, agora: float | None = None, pedidos=None) -> dict[str, i
 def propor_item(store, pergunta_id: int | None, agora: float | None = None, pedidos=None) -> int | None:
     """O job recorrente mais pedido sem item 'antecipar:<job>' aberto ou criado nos últimos 7 dias vira um único item
     'proposto' do roteiro, preso à pergunta do conselho que o originou (lição #15); None se todos já têm."""
-    from .roadmap import exigir_pergunta, gravar_item
+    from .roadmap import Origem, exigir_pergunta, gravar_item
     pid = exigir_pergunta(store, pergunta_id)
     agora = time.time() if agora is None else agora
     pedidos = pedidos_7d(store, agora) if pedidos is None else pedidos
     rec = recorrentes(pedidos)
     for job, n in sem_proposta(store, agora, pedidos).items():
         _, entrega, _ = JOBS[job]
-        return gravar_item(store, pid, f"antecipar:{job} — {entrega}"[:100],
+        return gravar_item(store, Origem(pid), f"antecipar:{job} — {entrega}"[:100],
                            f"O job '{job}' foi pedido {n} vezes em 7 dias ({rec.fracao[job]:.0%} dos {rec.total} pedidos). "
                            f"Preparar antes do próximo pedido: {entrega}.",
                            f"pergunta do conselho #{pid}: {n} pedidos de '{job}' em 7 dias", "circulo/jobs.py", "proposto")
