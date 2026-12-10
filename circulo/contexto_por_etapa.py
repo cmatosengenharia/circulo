@@ -4,7 +4,7 @@ lista as referências que carrega, e carregar mais do que isso é o maior custo 
 `ETAPAS` diz quais SKILL.md de `.claude/skills` entram no prompt do Developer em cada etapa: a primeira sessão do
 item planeja e edita (`planejar` + `editar`), as rodadas de correção são `validar`. `planejar` leva também o índice
 (nome e uma linha de cada skill instalada, gravado em `.claude/skills/indice.json`) para o agente abrir só a skill que
-precisa. Arquivo acima de `TETO_BYTES` não entra: vira aviso no log e no prompt. `medir` dá a métrica do item: tokens
+precisa (`carregar_skill` lê o corpo sob demanda; `economia` mede o que o índice poupou, registrado no log). Arquivo acima de `TETO_BYTES` não entra: vira aviso no log e no prompt. `medir` dá a métrica do item: tokens
 do Developer por PR mergeado e merge_sem_conserto, as 10 últimas execuções antes da mudança contra as de depois.
 """
 from __future__ import annotations
@@ -35,6 +35,22 @@ def indice(repo_dir: Path | str) -> list[dict]:
             for s in instaladas(repo_dir)]
 
 
+def carregar_skill(repo_dir: Path | str, nome: str) -> str:
+    """O corpo do SKILL.md (sem o frontmatter) da skill `nome`, lido só quando o Developer a pede; "" se não existe."""
+    try:
+        bruto = (Path(repo_dir) / PASTA / nome / "SKILL.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return re.sub(r"\A---\r?\n.*?\n---\r?\n", "", bruto, count=1, flags=re.S)
+
+
+def economia(repo_dir: Path | str) -> dict:
+    """Tokens (≈ caracteres/4) do índice que vai no prompt contra os de todos os corpos das skills juntos."""
+    linhas = indice(repo_dir)
+    return {"skills": len(linhas), "tokens_indice": sum(len(f"- {s['nome']}: {s['resumo']}\n") for s in linhas) // 4,
+            "tokens_corpos": sum(len(carregar_skill(repo_dir, s["nome"])) for s in linhas) // 4}
+
+
 def carregar(repo_dir: Path | str, etapa: str, teto: int = TETO_BYTES) -> tuple[list[tuple[str, str]], list[str]]:
     """Os arquivos da etapa até o teto, como (caminho, texto), e um aviso por arquivo que passou do teto."""
     arquivos, avisos = [], []
@@ -61,6 +77,9 @@ def texto(repo_dir: Path | str, etapa: str) -> str:
             arq.write_text(conteudo, encoding="utf-8")
         partes.append(f"Índice das skills em {PASTA} (abra só o SKILL.md que a tarefa pedir):\n"
                       + "\n".join(f"- {s['nome']}: {s['resumo']}" for s in linhas))
+        e = economia(repo_dir)
+        log.info("índice de %d skills: %d tokens no prompt; economizou %d tokens frente aos corpos",
+                 e["skills"], e["tokens_indice"], e["tokens_corpos"] - e["tokens_indice"])
     arquivos, avisos = carregar(repo_dir, etapa)
     partes += [f"Referência da etapa {etapa} ({caminho}):\n{conteudo.strip()}" for caminho, conteudo in arquivos]
     partes += [f"Aviso: {a}" for a in avisos]

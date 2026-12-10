@@ -47,6 +47,20 @@ def test_texto_da_etapa_traz_o_indice_so_no_planejar_e_so_os_arquivos_dela(tmp_p
             assert all((f"corpo-{n}" in texto) == (outra == etapa) for n in nomes)
 
 
+def test_com_20_skills_o_contexto_inicial_e_so_o_indice_e_o_corpo_vem_sob_demanda(tmp_path, caplog):
+    caplog.set_level("INFO")
+    for i in range(20):
+        _skill(tmp_path, f"skill-{i:02d}", f"Faz a coisa {i}. Detalhe longo que não entra.", f"corpo-{i:02d} " + "passo do método. " * 150)
+    inicial = cpe.texto(tmp_path, "planejar")
+    assert "- skill-07: Faz a coisa 7." in inicial and "corpo-" not in inicial
+    e = cpe.economia(tmp_path)
+    assert e["skills"] == 20 and e["tokens_indice"] <= 0.2 * e["tokens_corpos"]
+    assert f"economizou {e['tokens_corpos'] - e['tokens_indice']} tokens" in caplog.text
+    corpo = cpe.carregar_skill(tmp_path, "skill-07")
+    assert corpo.startswith("# skill-07\ncorpo-07 ") and "name:" not in corpo
+    assert cpe.carregar_skill(tmp_path, "nao-existe") == ""
+
+
 def test_correcao_do_developer_leva_o_contexto_de_validar_e_nao_o_de_planejar(circle, repo):  # noqa: F811
     from circulo.reparo import DeveloperComReparo
     (repo / "circulo").mkdir()
