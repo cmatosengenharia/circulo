@@ -75,6 +75,9 @@ def main(argv: list[str] | None = None) -> None:
     asu.add_argument("texto", nargs="+")
     asu.add_argument("--descricao", default="")
     asu.add_argument("--link", action="append", default=[])
+    mem = sub.add_parser("memoria", help="lições em JSON versionado: exportar ARQUIVO | importar ARQUIVO (mescla pela mais recente)")
+    mem.add_argument("acao", choices=("exportar", "importar"))
+    mem.add_argument("arquivo")
     pn = sub.add_parser("produto", help="produto novo de um modelo, com o pedido na fila dele (--github: token CIRCULO_TOKEN_PRODUTOS)")
     pn.add_argument("pedido", nargs="+")
     pn.add_argument("--nome")
@@ -270,6 +273,14 @@ def main(argv: list[str] | None = None) -> None:
                 print(json.dumps(assuntos.ver(c.store, texto), ensure_ascii=False, indent=2))
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
+    elif args.cmd == "memoria":
+        from pathlib import Path
+
+        from . import memoria_sync
+        if args.acao == "exportar":
+            Path(args.arquivo).write_text(json.dumps(memoria_sync.exportar(c.store), ensure_ascii=False, indent=2))
+        else:
+            print(f"{memoria_sync.importar(c.store, json.loads(Path(args.arquivo).read_text()))} lições mudaram")
     elif args.cmd == "produto":
         from . import produto_novo
         token = os.environ.get("CIRCULO_TOKEN_PRODUTOS") if args.github else None
