@@ -715,7 +715,7 @@ class DeveloperComReparo(SelfDeveloper):
         try:
             for tentativa in range(1 + MAX_RODADAS_REPARO):
                 arquivos, adicionadas = diff_do_worktree(wt, base, _git)
-                falhas = registrar(self.ctx, ABRIR_PR, portoes_natos_pr(arquivos, adicionadas), titulo)
+                falhas = registrar(self.ctx, ABRIR_PR, portoes_natos_pr(arquivos, adicionadas, wt), titulo)
                 if not falhas:
                     ok, saida = self.verificar(wt)
                     falhas = [] if ok else [Resultado("lint e testes (iguais ao CI)", False, saida)]

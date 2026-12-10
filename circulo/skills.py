@@ -28,6 +28,8 @@ MAX_POR_TAREFA = 2
 MAX_ITENS_POR_DIA = 3
 KV_PEDIDOS = "skills_pedidas"       # {nome: {"item", "em"}}
 PERGUNTA = "skills_para_tarefa"
+NOME_SKILL = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+MAX_DESCRICAO = 1024
 
 # (nome, repositório, caminho dentro do repositório, área, para que serve, licença conhecida)
 CATALOGO = (
@@ -96,8 +98,49 @@ def catalogo(store) -> list[dict]:
     return [c for c in lista if c.get("nome") and c.get("repo")]
 
 
+def _campo(cab: str, chave: str) -> str:
+    m = re.search(rf"^{chave}:[ \t]*(.*)$", cab, re.M)
+    valor = m.group(1).strip().strip('"') if m else ""
+    if m and valor[:1] in ("", ">", "|"):                                   # bloco YAML (dobrado ou na linha seguinte): as linhas indentadas que seguem
+        valor = " ".join(lin.strip() for lin in re.findall(r"^[ \t]+(.+)$", re.match(r"(?:[ \t]+.*\n?)*", cab[m.end() + 1:]).group(0), re.M))
+    return valor
+
+
+def validar_skill(pasta: Path | str) -> list[str]:
+    """Portão de saída de uma skill (quick_validate de ComposioHQ/awesome-claude-skills, reimplementado): erros do
+    frontmatter do SKILL.md; lista vazia é skill pronta."""
+    arq = Path(pasta) / "SKILL.md"
+    try:
+        texto = arq.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return [f"{arq}: SKILL.md ausente ou ilegível"]
+    m = re.match(r"---\r?\n(.*?\n)---", texto, re.S)
+    if not m:
+        return [f"{arq}: sem frontmatter YAML entre linhas ---"]
+    erros = []
+    nome, desc = _campo(m.group(1), "name"), _campo(m.group(1), "description")
+    if not nome:
+        erros.append("sem name no frontmatter")
+    elif not NOME_SKILL.fullmatch(nome):
+        erros.append(f"name {nome!r} fora do padrão: só minúsculas, dígitos e hífens")
+    if not desc:
+        erros.append("sem description no frontmatter")
+    elif len(desc) > MAX_DESCRICAO:
+        erros.append(f"description com {len(desc)} caracteres (máximo {MAX_DESCRICAO})")
+    return erros
+
+
+def erros_no_diff(repo_dir: Path | str, nomes: list[str]) -> list[str]:
+    """Portão do PR que instala ou cria skill: `validar_skill` em cada pasta de `.claude/skills` tocada pelo diff.
+    Pasta ainda sem SKILL.md passa: a instalação em partes traz o SKILL.md na última (lição #109)."""
+    pastas = sorted({Path(n).parts[2] for n in nomes if Path(n).parts[:2] == PASTA.parts and len(Path(n).parts) > 3})
+    return [f"{p}: {e}" for p in pastas if (Path(repo_dir) / PASTA / p / "SKILL.md").exists()
+            for e in validar_skill(Path(repo_dir) / PASTA / p)]
+
+
 def instaladas(repo_dir: Path | str) -> list[dict]:
-    """As skills presentes em `.claude/skills/*/SKILL.md` do repositório: nome e descrição do cabeçalho."""
+    """As skills presentes em `.claude/skills/*/SKILL.md` do repositório: nome e descrição do cabeçalho. Só conta a
+    que passa em `validar_skill`."""
     out = []
     pasta = Path(repo_dir) / PASTA
     if not pasta.is_dir():
@@ -107,11 +150,9 @@ def instaladas(repo_dir: Path | str) -> list[dict]:
             cab = arq.read_text(encoding="utf-8")[:2000]
         except (OSError, UnicodeDecodeError):
             continue
-        m = re.search(r"^description:[ \t]*(.*)$", cab, re.M)
-        desc = m.group(1).strip().strip('"') if m else ""
-        if m and desc[:1] in ("", ">", "|"):                                # bloco YAML (dobrado ou na linha seguinte): as linhas indentadas que seguem
-            desc = " ".join(lin.strip() for lin in re.findall(r"^[ \t]+(.+)$", re.match(r"(?:[ \t]+.*\n?)*", cab[m.end() + 1:]).group(0), re.M))
-        out.append({"nome": arq.parent.name, "descricao": desc[:300]})
+        if validar_skill(arq.parent):
+            continue
+        out.append({"nome": arq.parent.name, "descricao": _campo(cab, "description")[:300]})
     return out
 
 
@@ -132,7 +173,8 @@ def pedir_instalacao(store, repo_dir: Path | str, agora: float | None = None, ma
                    "source-available ou sem licença: traga só o SKILL.md com a atribuição e a URL, e registre no PR. "
                    "Todo arquivo citado pelo SKILL.md que não vier na pasta fica nomeado no `ORIGEM.md` da pasta, um a um, com a URL "
                    "e o motivo (tests/test_licao_109_regressao.py confere). "
-                   "Sucesso: `circulo/skills.instaladas(repo)` lista a skill com a descrição do cabeçalho; nenhum teste quebra.")
+                   "Sucesso: `circulo/skills.validar_skill` não acha erro no frontmatter e `circulo/skills.instaladas(repo)` "
+                   "lista a skill com a descrição do cabeçalho; nenhum teste quebra.")
         ordem = (store.one("SELECT COALESCE(MAX(ordem),0) m FROM roadmap")["m"] or 0) + 1
         iid = store.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,estudo,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
                       (titulo[:160], detalhe, "referencia", "pendente", f"skill do catálogo: {c['repo']}/{c['caminho']}", ordem,
