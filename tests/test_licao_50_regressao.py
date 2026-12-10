@@ -95,6 +95,59 @@ def test_licao_50_porta_depois_do_create_pr_ou_em_ramo_condicional_nao_conta():
     assert _create_pr_sem_porta(ast.parse(antes)) == []
 
 
+def test_licao_50_ja_corrigido_pelo_proprio_teste_de_regressao_nao_volta_a_sem_prevencao(circle, tmp_path):
+    """Lição #50 (sem_prevencao, reincidiu 3x com este arquivo na main desde o PR #366): `checagem_de` acha o teste de
+    regressão da lição e `revisar` grava 'Já corrigido (...); checagem: teste tests/test_licao_50_regressao.py', mas o
+    curador só aceitava 'Já corrigido' com tests/arq.py::nome e rebaixava a lição de novo. O arquivo de outra lição
+    continua sem segurar."""
+    from circulo.curador_licoes import exigir_checagem
+    from circulo.prevencao import checagem_de
+    repo = _repo_com_remoto(tmp_path)
+    (repo / "tests").mkdir()
+    for n in (50, 49):
+        (repo / "tests" / f"test_licao_{n}_regressao.py").write_text(f'"""lição #{n}"""\ndef test_x():\n    pass\n')
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "regressao")
+    _git(repo, "push", "-q", "origin", "main")
+    s, desc = circle.store, "gate:main: CI da main falhou no 93fe8ef: algo entrou quebrado"
+    for lid in (50, 51):
+        s.x("INSERT INTO licoes(id,assinatura,ponto,classe,descricao,prevencao,status,ocorrencias,reincidencias,"
+            "primeira_tick,ultima_tick,created_at,updated_at,camada) VALUES(?,?,'gate:main','trabalho',?,'',"
+            "'validada',16,3,0,0,0,0,'regra')", (lid, f"gate:main_vermelha:{lid}", desc))
+    checagem = checagem_de(s, dict(s.one("SELECT * FROM licoes WHERE id=50")), repo)
+    assert checagem == "teste tests/test_licao_50_regressao.py"
+    s.x("UPDATE licoes SET prevencao=? WHERE id=50", (f"Já corrigido (PR #366 mergeado); checagem: {checagem}; não repetir: {desc}",))
+    s.x("UPDATE licoes SET prevencao=? WHERE id=51",
+        (f"Já corrigido (PR #366 mergeado); checagem: teste tests/test_licao_49_regressao.py; não repetir: {desc}",))
+    assert exigir_checagem(s, repo) == ["lição #51 sem prevenção: checagem 'teste tests/test_licao_49_regressao.py' não resolve"]
+    assert s.one("SELECT status FROM licoes WHERE id=50")["status"] == "validada"
+
+
+def test_licao_50_corrigida_pelo_pr_366_fica_validada_giro_apos_giro(circle, tmp_path):
+    """Lição #50 no fluxo real: o item feito (PR #366) valida a lição pelo teste de regressão dela; nos giros seguintes
+    o curador não pode rebaixá-la a sem_prevencao (antes: 'checagem ... não resolve' e elo sem_checagem a cada item
+    feito, e era nessa janela que `cobrar_teste` reabria o pedido do teste)."""
+    from circulo.licoes import Licoes
+    repo = _repo_com_remoto(tmp_path)
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_licao_50_regressao.py").write_text('"""lição #50"""\ndef test_x():\n    pass\n')
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "regressao")
+    _git(repo, "push", "-q", "origin", "main")
+    s = circle.store
+    s.x("INSERT INTO roadmap(id,titulo,detalhe,origem,status,evidencia,ordem,created_at,updated_at) "
+        "VALUES(366,'lição #50','x','erro','feito','PR #366 mergeado',1,0,0)")
+    s.x("INSERT INTO licoes(id,assinatura,ponto,classe,descricao,prevencao,status,ocorrencias,reincidencias,"
+        "primeira_tick,ultima_tick,created_at,updated_at,camada,item_id) VALUES(50,'gate:main_vermelha','gate:main',"
+        "'estrutural','gate:main: CI da main falhou no 93fe8ef: algo entrou quebrado','x','reincidente',16,3,0,0,0,0,"
+        "'regra',366)")
+    L = Licoes(s, repo=repo)
+    logs = [x for _ in range(3) for x in L.revisar() if "#50" in x]
+    assert logs == ["lição #50 validada"]
+    assert s.one("SELECT status FROM licoes WHERE id=50")["status"] == "validada"
+    assert not s.one("SELECT 1 FROM elos WHERE de='licao:50' AND relacao='sem_checagem'")
+
+
 def test_licao_50_todo_create_pr_passa_pelo_portao_pre_pr():
     sem_portao = []
     for arq in sorted((RAIZ / "circulo").glob("*.py")):
