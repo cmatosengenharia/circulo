@@ -50,10 +50,13 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 92 · **documentacao** 37 · **correcao** 28 · **observabilidade** 20 · **seguranca** 18 · **velocidade** 5.
+Por tipo: **funcionalidade** 83 · **documentacao** 39 · **correcao** 36 · **observabilidade** 19 · **seguranca** 17 · **velocidade** 6.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #432 | 10/12/2026 | correcao (87%) | — | Lição #50: teste de regressão para gate:main: CI da main falhou no 93fe8ef: algo entrou quebrado | pergunta do licoes: “Lição #50: teste de regressão para gate:main: CI da main falhou no 93fe8ef: algo” |
+| #431 | 10/12/2026 | correcao (92%) | — | Lição #22: teste de regressão para estudo:pedido: resposta sem JSON válido… | pergunta do licoes: “Lição #22: teste de regressão para estudo:pedido: resposta sem JSON válido…” |
+| #430 | 10/12/2026 | correcao (56%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #429 | 10/12/2026 | correcao (72%) | sim | Exigir Origem em roadmap.adicionar: item sem pergunta_origem levanta ValueError | pergunta do arquiteto: “A lição #15 (rastro:cadeia, item planejado sem a pergunta do conselho que o orig” |
 | #428 | 10/12/2026 | correcao (75%) | sim | Portar o ciclo de chamada de ferramenta com liga/desliga por servidor de NextChat: o loop executa… | item #450 (referencia) |
 | #427 | 10/12/2026 | funcionalidade (95%) | sim | Portar mescla de estado por data de atualização de NextChat: a memória do loop (lições e configurações) é expo | item #449 (referencia) |
@@ -78,21 +81,21 @@ Por tipo: **funcionalidade** 92 · **documentacao** 37 · **correcao** 28 · **o
 | #408 | 08/12/2026 | seguranca (60%) | — | Instalar a skill differential-review (segurança) em .claude/skills a partir de trailofbits/skills | item #400 (referencia) |
 | #407 | 08/12/2026 | seguranca (52%) | — | Instalar a skill next-best-practices (arquitetura) em .claude/skills a partir de vercel-labs/skills | item #398 (referencia) |
 | #406 | 08/12/2026 | seguranca (33%) | — | Lição #107: gate:ci: checks falhando: Testes (Python 3.12) | item #445 (erro) |
-| #405 | 08/12/2026 | funcionalidade (0%) | — | Lição #106: developer:abrir_pr: (reparo não repetido: a mesma falha já resistiu a uma rodada; lição… | item #444 (erro) |
-| #404 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill cloud-solution-architect (arquitetura) em .claude/skills a partir de… | item #397 (referencia) |
-| #403 | 08/12/2026 | funcionalidade (0%) | — | Portar memória com limite físico e Curator de hermes-agent: lições com teto de tamanho e estados… | item #433 (referencia) |
-| #402 | 08/12/2026 | funcionalidade (0%) | — | Portar skills por 'patch' e gatilhos de criação de hermes-agent: lições do loop mudam só o trecho… | item #432 (referencia) |
-| #401 | 08/12/2026 | funcionalidade (0%) | — | Lição #105: corpo:atualizar… | item #440 (erro) |
-| #400 | 08/12/2026 | funcionalidade (0%) | — | Lição #104: Corrigir erro: RuntimeError em idle:corrigir_codigo | item #439 (erro) |
-| #399 | 08/12/2026 | funcionalidade (0%) | — | Portar compressão de contexto com turnos protegidos de hermes-agent: o Developer resume o meio do… | item #431 (referencia) |
-| #398 | 08/12/2026 | funcionalidade (0%) | — | Portar níveis de rigor (minimal/standard/full) de Claude-Code-Game-Studios: o loop escolhe quantas… | item #430 (referencia) |
-| #397 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill expo-data-fetching (app móvel) em .claude/skills a partir de expo/skills | item #425 (referencia) |
-| #396 | 08/12/2026 | funcionalidade (0%) | — | Portar o checkpoint de sessão com marcadores e teto de tamanho de Claude-Code-Game-Studios: o… | item #429 (referencia) |
-| #395 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill expo-router (app móvel) em .claude/skills a partir de expo/skills | item #423 (referencia) |
-| #394 | 08/12/2026 | funcionalidade (0%) | — | Lição #44: corpo:evidencia: erros nos primeiros giros do código novo: … | item #98 (erro) |
-| #393 | 08/12/2026 | funcionalidade (0%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #392 | 08/12/2026 | funcionalidade (0%) | — | Portar o hook de contrato de artefato de Claude-Code-Game-Studios: o loop avisa quando um subagente… | item #428 (referencia) |
-| #391 | 07/12/2026 | funcionalidade (0%) | — | Instalar a skill expo-web-to-native (app móvel) em .claude/skills a partir de expo/skills | item #426 (referencia) |
+| #405 | 08/12/2026 | documentacao (100%) | — | Lição #106: developer:abrir_pr: (reparo não repetido: a mesma falha já resistiu a uma rodada; lição… | item #444 (erro) |
+| #404 | 08/12/2026 | correcao (95%) | sim | Instalar a skill cloud-solution-architect (arquitetura) em .claude/skills a partir de… | item #397 (referencia) |
+| #403 | 08/12/2026 | funcionalidade (90%) | — | Portar memória com limite físico e Curator de hermes-agent: lições com teto de tamanho e estados… | item #433 (referencia) |
+| #402 | 08/12/2026 | seguranca (80%) | sim | Portar skills por 'patch' e gatilhos de criação de hermes-agent: lições do loop mudam só o trecho… | item #432 (referencia) |
+| #401 | 08/12/2026 | funcionalidade (94%) | sim | Lição #105: corpo:atualizar… | item #440 (erro) |
+| #400 | 08/12/2026 | correcao (100%) | — | Lição #104: Corrigir erro: RuntimeError em idle:corrigir_codigo | item #439 (erro) |
+| #399 | 08/12/2026 | correcao (98%) | — | Portar compressão de contexto com turnos protegidos de hermes-agent: o Developer resume o meio do… | item #431 (referencia) |
+| #398 | 08/12/2026 | velocidade (56%) | sim | Portar níveis de rigor (minimal/standard/full) de Claude-Code-Game-Studios: o loop escolhe quantas… | item #430 (referencia) |
+| #397 | 08/12/2026 | funcionalidade (95%) | sim | Instalar a skill expo-data-fetching (app móvel) em .claude/skills a partir de expo/skills | item #425 (referencia) |
+| #396 | 08/12/2026 | funcionalidade (71%) | — | Portar o checkpoint de sessão com marcadores e teto de tamanho de Claude-Code-Game-Studios: o… | item #429 (referencia) |
+| #395 | 08/12/2026 | funcionalidade (76%) | sim | Instalar a skill expo-router (app móvel) em .claude/skills a partir de expo/skills | item #423 (referencia) |
+| #394 | 08/12/2026 | correcao (98%) | sim | Lição #44: corpo:evidencia: erros nos primeiros giros do código novo: … | item #98 (erro) |
+| #393 | 08/12/2026 | correcao (96%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #392 | 08/12/2026 | documentacao (69%) | sim | Portar o hook de contrato de artefato de Claude-Code-Game-Studios: o loop avisa quando um subagente… | item #428 (referencia) |
+| #391 | 07/12/2026 | funcionalidade (80%) | sim | Instalar a skill expo-web-to-native (app móvel) em .claude/skills a partir de expo/skills | item #426 (referencia) |
 | #390 | 07/12/2026 | funcionalidade (78%) | — | Instalar a skill expo-ui (app móvel) em .claude/skills a partir de expo/skills | item #424 (referencia) |
 | #389 | 07/12/2026 | funcionalidade (71%) | — | Instalar a skill expo-overview (app móvel) em .claude/skills a partir de expo/skills | item #422 (referencia) |
 | #388 | 07/12/2026 | funcionalidade (56%) | — | Portar o teste de mutação do benchmark de ponytail: o Validador injeta bugs pequenos e confere se… | item #418 (referencia) |
@@ -109,7 +112,7 @@ Por tipo: **funcionalidade** 92 · **documentacao** 37 · **correcao** 28 · **o
 | #377 | 03/11/2026 | funcionalidade (86%) | sim | Instalar a skill using-git-worktrees (arquitetura) em .claude/skills a partir de obra/superpowers | item #395 (referencia) |
 | #376 | 03/11/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #375 | 03/11/2026 | documentacao (100%) | — | Instalar a skill brainstorming (arquitetura) em .claude/skills a partir de obra/superpowers | item #394 (referencia) |
-| #374 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill pytest-skill (testes) em .claude/skills a partir de testmu-ai/skills | item #392 (referencia) |
+| #374 | 08/12/2026 | funcionalidade (68%) | — | Instalar a skill pytest-skill (testes) em .claude/skills a partir de testmu-ai/skills | item #392 (referencia) |
 | #373 | 03/11/2026 | funcionalidade (87%) | sim | Instalar a skill webapp-testing (testes) em .claude/skills a partir de anthropics/skills | item #391 (referencia) |
 | #372 | 03/11/2026 | funcionalidade (75%) | — | Instalar a skill frontend-design-review (frontend) em .claude/skills a partir de microsoft/skills | item #389 (referencia) |
 | #371 | 03/11/2026 | funcionalidade (81%) | — | Instalar a skill web-perf (frontend) em .claude/skills a partir de cloudflare/skills | item #390 (referencia) |
@@ -251,6 +254,3 @@ Por tipo: **funcionalidade** 92 · **documentacao** 37 · **correcao** 28 · **o
 | #226 | 28/10/2026 | observabilidade (98%) | sim | Registrar cada disparo da ação de recuperação por estagnação e expor a contagem dos últimos 30 dias | pergunta do auditor: “A métrica 'estagnacao' já chegou a disparar algum alerta ou ação (escalar, pausa” |
 | #225 | 28/10/2026 | observabilidade (90%) | sim | Painel: mostrar motivo e fontes de cada pedido contestado, com alerta se faltar fonte | pergunta do usuario: “Como usuário, o loop me explica bem por que contestou meus pedidos, com as fonte” |
 | #224 | 28/10/2026 | observabilidade (89%) | sim | Veredito de eficácia por PR com banda de ruído da linha de base (circulo/eficacia.py) | pergunta do cientista: “Das mudanças entregues, quais têm prova medida de que melhoraram algo, e como me” |
-| #223 | 28/10/2026 | observabilidade (86%) | sim | Lição #15: bloquear no ponto único de gravação do roteiro itens sem pergunta_origem, com teste… | pergunta do arquiteto: “A lição #15 (rastro:cadeia, item planejado sem a pergunta do conselho que o orig” |
-| #222 | 28/10/2026 | seguranca (74%) | sim | Pausar o Planejador quando o roteiro já tem muitos itens pendentes (limite determinístico) | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
-| #221 | 28/10/2026 | seguranca (28%) | sim | Podar o contexto do planejador: roteiro só com itens recentes/ativos e lições obsoletas fora | pergunta do economista: “Qual é o jeito mais barato de obter o mesmo resultado na etapa que mais gasta (p” |
