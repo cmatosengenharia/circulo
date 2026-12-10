@@ -50,7 +50,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `corpo_caminho.py` | 65 | Caminho livre para o corpo trocar de código (lição #1). |
 | `corpo_pr.py` | 63 | Corpo do PR do Developer: template fixo de impacto e risco. |
 | `criterio_aceite.py` | 125 | Critério de aceite verificável por pedido: o Arquiteto define, o portão confere, o PR mostra ✓/✗. |
-| `curador_licoes.py` | 214 | Curador de lições (pergunta do conselho #190): a lição que cita um node id de pytest que não existe em tests/ não tem o que corrigir. Ela fecha (`obsoleta`) com a causa e reabre se o teste citado aparecer. |
+| `curador_licoes.py` | 215 | Curador de lições (pergunta do conselho #190): a lição que cita um node id de pytest que não existe em tests/ não tem o que corrigir. Ela fecha (`obsoleta`) com a causa e reabre se o teste citado aparecer. |
 | `custo.py` | 146 | Custo do Developer por desfecho do item: quanto do gasto virou PR e quanto foi para item sem PR. |
 | `daily.py` | 140 | Pauta da daily às 8h, por assunto: o que fiz ontem (das notas), o que farei hoje (pendências) e o que me bloqueia. |
 | `decision.py` | 1000 | DecisionLayer — Jev First: todo ponto do círculo que vai gastar recurso pergunta primeiro aqui. JevHttpClient (API da TypeSafe, POST /v1/systemone) e LocalJev (regra determinística) têm o MESMO contrato. |
@@ -69,7 +69,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `equipe.py` | 421 | A equipe: os agentes do loop vistos como um time de engenharia que entrega qualquer produto. |
 | `escudo.py` | 116 | Escudo das skills: auditoria determinística do `.claude/` de um repositório (técnica ECC-1, absorvida do AgentShield). |
 | `estagnacao.py` | 72 | A causa medida da estagnação: o que cada giro parado fez de fato (lição #47). |
-| `estudo.py` | 284 | Neurônio de estudo: o pedido é uma hipótese, não uma ordem gravada em pedra. |
+| `estudo.py` | 309 | Neurônio de estudo: o pedido é uma hipótese, não uma ordem gravada em pedra. |
 | `evolution.py` | 403 | Meta-Learner (evolução nível 1 e 2), Shadow mode e Health Monitor (rollback automático). |
 | `experimentos.py` | 171 | Experimento universal: todo item do Planejador carrega hipótese, métrica, baseline, alvo, margem de não inferioridade, janela e n_min de eventos; ao fim da janela o Vigia mede e grava o veredito. |
 | `fabrica_developer.py` | 105 | Fábrica: o Developer trabalha os pedidos abertos dos repositórios cliente, na ordem da esteira (o mais antigo primeiro). |

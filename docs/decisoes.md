@@ -34,7 +34,7 @@ código (`circulo/jev_cobertura.py`). Tipos: **noul** (probabilidade de uma afir
 | `engine.py:358` | noul | português | Este critério é mensurável na entrega (não é vago)? {…} |
 | `engine.py:554` | noul | português | A evidência mostra que a nova versão é melhor e segura para seguir para a próxima evolução? |
 | `engine.py:557` | noul | português | A nova versão piorou algo importante em relação à anterior? |
-| `estudo.py:211` | noul | português | A evidência encontrada sustenta {…} o pedido em vez de executá-lo como está? |
+| `estudo.py:212` | noul | português | A evidência encontrada sustenta {…} o pedido em vez de executá-lo como está? |
 | `evolution.py:387` | noul | português | A última mudança de política piorou a saúde do sistema e deve ser desfeita? |
 | `garimpo.py:115` | noul | português | O repositório `url` (descrito em `descricao`) atende à `necessidade` do loop? |
 | `graph.py:55` | choice | português | Qual a relação entre “{…}” e “{…}”? |
