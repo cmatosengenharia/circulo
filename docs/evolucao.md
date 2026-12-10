@@ -50,10 +50,49 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 75 · **observabilidade** 39 · **documentacao** 38 · **correcao** 28 · **seguranca** 15 · **velocidade** 5.
+Por tipo: **funcionalidade** 92 · **documentacao** 37 · **correcao** 28 · **observabilidade** 20 · **seguranca** 18 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #429 | 10/12/2026 | correcao (72%) | sim | Exigir Origem em roadmap.adicionar: item sem pergunta_origem levanta ValueError | pergunta do arquiteto: “A lição #15 (rastro:cadeia, item planejado sem a pergunta do conselho que o orig” |
+| #428 | 10/12/2026 | correcao (75%) | sim | Portar o ciclo de chamada de ferramenta com liga/desliga por servidor de NextChat: o loop executa… | item #450 (referencia) |
+| #427 | 10/12/2026 | funcionalidade (95%) | sim | Portar mescla de estado por data de atualização de NextChat: a memória do loop (lições e configurações) é expo | item #449 (referencia) |
+| #426 | 09/12/2026 | funcionalidade (87%) | sim | Portar compressão incremental de histórico por limiar de NextChat: o Developer resume só as mensagens novas qu | item #448 (referencia) |
+| #425 | 09/12/2026 | velocidade (45%) | sim | Portar o carregamento mínimo de contexto por etapa de hallmark: o Developer lê só os arquivos de… | item #443 (referencia) |
+| #424 | 09/12/2026 | funcionalidade (54%) | sim | Portar o 'piso' de regras que nunca podem falhar de hallmark (Floor/Reflex/Finish): o Validador… | item #442 (referencia) |
+| #423 | 09/12/2026 | seguranca (39%) | sim | Portar o log de rotação anti-repetição de hallmark: o Fabricante não entrega duas vezes a mesma… | item #441 (referencia) |
+| #422 | 09/12/2026 | funcionalidade (60%) | sim | Portar etiquetas de confiança EXTRAÍDO/INFERIDO/AMBÍGUO de graphify: toda relação do mapa carrega a… | item #436 (referencia) |
+| #421 | 09/12/2026 | funcionalidade (83%) | sim | Portar mapa de repositório por AST com subgrafo sob demanda de graphify: o Developer lê o vizinho… | item #435 (referencia) |
+| #420 | 09/12/2026 | funcionalidade (80%) | sim | Portar a escada de decisão 'não escreva o que já existe' de ponytail: o Developer mapeia o que… | item #416 (referencia) |
+| #419 | 09/12/2026 | funcionalidade (82%) | sim | Instalar a skill skill-creator (meta) em .claude/skills a partir de anthropics/skills | item #413 (referencia) |
+| #418 | 09/12/2026 | funcionalidade (89%) | — | Instalar a skill mcp-builder (MCP) em .claude/skills a partir de anthropics/skills | item #412 (referencia) |
+| #417 | 09/12/2026 | funcionalidade (75%) | — | Instalar a skill slack-gif-creator (vídeo) em .claude/skills a partir de anthropics/skills | item #411 (referencia) |
+| #416 | 09/12/2026 | funcionalidade (78%) | — | Instalar a skill remotion-render (vídeo) em .claude/skills a partir de remotion-dev/skills | item #410 (referencia) |
+| #415 | 09/12/2026 | funcionalidade (84%) | — | Instalar a skill remotion-captions (vídeo) em .claude/skills a partir de remotion-dev/skills | item #409 (referencia) |
+| #414 | 09/12/2026 | funcionalidade (77%) | sim | Instalar a skill remotion-create (vídeo) em .claude/skills a partir de remotion-dev/skills | item #408 (referencia) |
+| #413 | 09/12/2026 | funcionalidade (80%) | — | Instalar a skill remotion-best-practices (vídeo) em .claude/skills a partir de remotion-dev/skills | item #407 (referencia) |
+| #412 | 09/12/2026 | funcionalidade (42%) | — | Instalar a skill security-audit-skill (segurança) em .claude/skills a partir de cloudflare/skills | item #406 (referencia) |
+| #411 | 08/12/2026 | correcao (28%) | sim | Lição #109: developer:abrir_pr: - revisão dupla (Validador + Jev): 2 rodadas sem acordo entre… | item #446 (erro) |
+| #410 | 08/12/2026 | seguranca (40%) | — | Instalar a skill supply-chain-risk-auditor (segurança) em .claude/skills a partir de… | item #403 (referencia) |
+| #409 | 08/12/2026 | seguranca (68%) | — | Instalar a skill semgrep (segurança) em .claude/skills a partir de trailofbits/skills | item #402 (referencia) |
+| #408 | 08/12/2026 | seguranca (60%) | — | Instalar a skill differential-review (segurança) em .claude/skills a partir de trailofbits/skills | item #400 (referencia) |
+| #407 | 08/12/2026 | seguranca (52%) | — | Instalar a skill next-best-practices (arquitetura) em .claude/skills a partir de vercel-labs/skills | item #398 (referencia) |
+| #406 | 08/12/2026 | seguranca (33%) | — | Lição #107: gate:ci: checks falhando: Testes (Python 3.12) | item #445 (erro) |
+| #405 | 08/12/2026 | funcionalidade (0%) | — | Lição #106: developer:abrir_pr: (reparo não repetido: a mesma falha já resistiu a uma rodada; lição… | item #444 (erro) |
+| #404 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill cloud-solution-architect (arquitetura) em .claude/skills a partir de… | item #397 (referencia) |
+| #403 | 08/12/2026 | funcionalidade (0%) | — | Portar memória com limite físico e Curator de hermes-agent: lições com teto de tamanho e estados… | item #433 (referencia) |
+| #402 | 08/12/2026 | funcionalidade (0%) | — | Portar skills por 'patch' e gatilhos de criação de hermes-agent: lições do loop mudam só o trecho… | item #432 (referencia) |
+| #401 | 08/12/2026 | funcionalidade (0%) | — | Lição #105: corpo:atualizar… | item #440 (erro) |
+| #400 | 08/12/2026 | funcionalidade (0%) | — | Lição #104: Corrigir erro: RuntimeError em idle:corrigir_codigo | item #439 (erro) |
+| #399 | 08/12/2026 | funcionalidade (0%) | — | Portar compressão de contexto com turnos protegidos de hermes-agent: o Developer resume o meio do… | item #431 (referencia) |
+| #398 | 08/12/2026 | funcionalidade (0%) | — | Portar níveis de rigor (minimal/standard/full) de Claude-Code-Game-Studios: o loop escolhe quantas… | item #430 (referencia) |
+| #397 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill expo-data-fetching (app móvel) em .claude/skills a partir de expo/skills | item #425 (referencia) |
+| #396 | 08/12/2026 | funcionalidade (0%) | — | Portar o checkpoint de sessão com marcadores e teto de tamanho de Claude-Code-Game-Studios: o… | item #429 (referencia) |
+| #395 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill expo-router (app móvel) em .claude/skills a partir de expo/skills | item #423 (referencia) |
+| #394 | 08/12/2026 | funcionalidade (0%) | — | Lição #44: corpo:evidencia: erros nos primeiros giros do código novo: … | item #98 (erro) |
+| #393 | 08/12/2026 | funcionalidade (0%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #392 | 08/12/2026 | funcionalidade (0%) | — | Portar o hook de contrato de artefato de Claude-Code-Game-Studios: o loop avisa quando um subagente… | item #428 (referencia) |
+| #391 | 07/12/2026 | funcionalidade (0%) | — | Instalar a skill expo-web-to-native (app móvel) em .claude/skills a partir de expo/skills | item #426 (referencia) |
 | #390 | 07/12/2026 | funcionalidade (78%) | — | Instalar a skill expo-ui (app móvel) em .claude/skills a partir de expo/skills | item #424 (referencia) |
 | #389 | 07/12/2026 | funcionalidade (71%) | — | Instalar a skill expo-overview (app móvel) em .claude/skills a partir de expo/skills | item #422 (referencia) |
 | #388 | 07/12/2026 | funcionalidade (56%) | — | Portar o teste de mutação do benchmark de ponytail: o Validador injeta bugs pequenos e confere se… | item #418 (referencia) |
@@ -70,6 +109,7 @@ Por tipo: **funcionalidade** 75 · **observabilidade** 39 · **documentacao** 38
 | #377 | 03/11/2026 | funcionalidade (86%) | sim | Instalar a skill using-git-worktrees (arquitetura) em .claude/skills a partir de obra/superpowers | item #395 (referencia) |
 | #376 | 03/11/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #375 | 03/11/2026 | documentacao (100%) | — | Instalar a skill brainstorming (arquitetura) em .claude/skills a partir de obra/superpowers | item #394 (referencia) |
+| #374 | 08/12/2026 | funcionalidade (0%) | — | Instalar a skill pytest-skill (testes) em .claude/skills a partir de testmu-ai/skills | item #392 (referencia) |
 | #373 | 03/11/2026 | funcionalidade (87%) | sim | Instalar a skill webapp-testing (testes) em .claude/skills a partir de anthropics/skills | item #391 (referencia) |
 | #372 | 03/11/2026 | funcionalidade (75%) | — | Instalar a skill frontend-design-review (frontend) em .claude/skills a partir de microsoft/skills | item #389 (referencia) |
 | #371 | 03/11/2026 | funcionalidade (81%) | — | Instalar a skill web-perf (frontend) em .claude/skills a partir de cloudflare/skills | item #390 (referencia) |
@@ -214,43 +254,3 @@ Por tipo: **funcionalidade** 75 · **observabilidade** 39 · **documentacao** 38
 | #223 | 28/10/2026 | observabilidade (86%) | sim | Lição #15: bloquear no ponto único de gravação do roteiro itens sem pergunta_origem, com teste… | pergunta do arquiteto: “A lição #15 (rastro:cadeia, item planejado sem a pergunta do conselho que o orig” |
 | #222 | 28/10/2026 | seguranca (74%) | sim | Pausar o Planejador quando o roteiro já tem muitos itens pendentes (limite determinístico) | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
 | #221 | 28/10/2026 | seguranca (28%) | sim | Podar o contexto do planejador: roteiro só com itens recentes/ativos e lições obsoletas fora | pergunta do economista: “Qual é o jeito mais barato de obter o mesmo resultado na etapa que mais gasta (p” |
-| #220 | 28/10/2026 | velocidade (41%) | sim | Detectar pedidos repetidos do humano por tokens normalizados e arquivo alvo em 7 dias | pergunta do entrevistador_jtbd: “Na última semana, quantos pedidos do humano são reformulações ou repetições de u” |
-| #219 | 27/10/2026 | funcionalidade (27%) | sim | Garantir causa registrada em todo ciclo com lancamentos=0 e pedido 'sem_fonte' único | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #218 | 27/10/2026 | correcao (33%) | sim | Reusar o digest semanal existente e ligar fracao_produto ao planejamento do idle | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #217 | 27/10/2026 | seguranca (41%) | sim | Disjuntor puro de LLM: crédito baixo abre pausa com backoff+jitter e um aviso por abertura | pergunta do operador: “A lição #54 (credit_balance_is_too_low) foi 'corrigida' no PR #91, mas esse erro” |
-| #216 | 27/10/2026 | seguranca (75%) | sim | Ligar ingerir_pendentes() ao giro ocioso e provar lancamentos 0→N com fixture | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #215 | 27/10/2026 | funcionalidade (87%) | sim | Relatório semanal de entrega: PRs mergeados por categoria, com o pedido de origem de cada um | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #214 | 27/10/2026 | observabilidade (83%) | sim | Developer: registrar passos por tarefa e acionar o fatiador quando o risco previsto passar do limiar calibrado | pergunta do curador_licoes: “A lição #59 (developer:agente: maximo de passos) está em 'sem_prevencao': não há” |
-| #213 | 27/10/2026 | funcionalidade (39%) | sim | Contadores por fonte na ingestão: arquivos vistos, rejeitados, duplicados e novos, gravados no… | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #212 | 27/10/2026 | observabilidade (98%) | — | Ingestão: registro por rodada (vistos, rejeitados com motivo, novos) com heartbeat | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #211 | 27/10/2026 | observabilidade (95%) | sim | Pedir ao dono o primeiro extrato quando a ingestão diagnostica pasta vazia e lancamentos=0 | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #210 | 27/10/2026 | funcionalidade (65%) | sim | Entrega de produto sem uso após 7 dias vira item de roteiro 'revisar ou remover', sem duplicar | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #209 | 27/10/2026 | correcao (50%) | — | Rejeitar lição cujo texto é JSON de estatística sem sinal de erro (failed>0, exceção, exit≠0) | pergunta do cetico: “A lição #83 guarda só um dump de subagent_stats com todos os contadores em 0 (co” |
-| #208 | 27/10/2026 | observabilidade (83%) | sim | Painel: listar entregas de produto sem evento de uso 7+ dias após o merge | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #207 | 27/10/2026 | observabilidade (88%) | sim | Registrar a causa normalizada de cada barra em missao:verificacao_saida e expô-la na evidência de… | pergunta do operador: “Por que o neurônio missao:verificacao_saida é barrado tanto, e o que evitaria a ” |
-| #206 | 27/10/2026 | observabilidade (96%) | sim | Entregas de produto sem uso após 7 dias viram item de revisão no roteiro (uma vez por entrega) | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #205 | 27/10/2026 | funcionalidade (98%) | sim | Abrir 1 pedido de revisão por entrega de produto sem uso (chave única pelo PR) | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #204 | 27/10/2026 | observabilidade (96%) | — | Atribuir os tokens de 24 h sem PR (1,29M de 1,61M) a papel e desfecho do item | pergunta do entrevistador_jtbd: “Entre os PRs das últimas 24 h com mais tokens, quantos partiram de um pedido sem” |
-| #203 | 27/10/2026 | observabilidade (94%) | — | Registrar evento de uso real quando comando ou endpoint de produto é executado, casando com o… | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #202 | 27/10/2026 | observabilidade (96%) | sim | Auditar se a causa de ingestão do #225 chega ao estado do loop e cobre os 4 cenários | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #201 | 27/10/2026 | correcao (45%) | sim | Pedido ao humano quando lancamentos=0: instrução com a causa do diagnóstico e o caminho da pasta | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #200 | 27/10/2026 | funcionalidade (83%) | sim | Entrega de produto sem uso após 7 dias vira item de decisão (divulgar ou remover) no roteiro | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #199 | 27/10/2026 | funcionalidade (77%) | sim | Painel: seção 'Entregas sem uso após 7 dias' lendo a tabela de eventos esperados | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #198 | 26/10/2026 | funcionalidade (36%) | sim | Portão de pedido: devolver 1 pergunta de esclarecimento ao gerador e não chamar o Developer | pergunta do entrevistador_jtbd: “Entre os PRs das últimas 24 h com mais tokens, quantos partiram de um pedido sem” |
-| #197 | 26/10/2026 | funcionalidade (39%) | sim | Gravar o evento de uso esperado de cada entrega de produto mergeada, em tabela própria | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #196 | 26/10/2026 | observabilidade (64%) | sim | Registrar o veredito do portão de pedido em todo PR, inclusive nos itens vindos do planejador | pergunta do entrevistador_jtbd: “Entre os PRs das últimas 24 h com mais tokens, quantos partiram de um pedido sem” |
-| #195 | 26/10/2026 | funcionalidade (41%) | sim | Painel: agrupar as falhas das últimas 24h por causa e mostrar a dominante no topo | pergunta do usuario: “Como usuário, qual componente do painel devo melhorar para facilitar a visualiza” |
-| #194 | 26/10/2026 | observabilidade (96%) | sim | Função pura: listar entregas de produto mergeadas há 7+ dias sem evento de uso esperado | pergunta do pm: “Dos PRs de produto mergeados nos últimos 7 dias, quantos têm algum evento de uso” |
-| #193 | 26/10/2026 | observabilidade (62%) | — | Medir tokens por PR segundo o veredito do portão de pedido (claro vs. incompleto) | pergunta do entrevistador_jtbd: “Entre os PRs das últimas 24 h com mais tokens, quantos partiram de um pedido sem” |
-| #192 | 26/10/2026 | observabilidade (86%) | — | Painel: mostrar em cada causa do card de falhas a variação contra as 24h anteriores | pergunta do usuario: “Como usuário, qual componente do painel devo melhorar para facilitar a visualiza” |
-| #191 | 26/10/2026 | observabilidade (94%) | sim | Portão de pedido: checar critério de aceite, arquivo alvo e resultado esperado antes da LLM | pergunta do entrevistador_jtbd: “Entre os PRs das últimas 24 h com mais tokens, quantos partiram de um pedido sem” |
-| #190 | 26/10/2026 | observabilidade (36%) | sim | Resumo semanal: listar pedidos de usuário abertos sem PR de produto, ordenados por idade | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #189 | 26/10/2026 | observabilidade (74%) | sim | Medir o uso do resumo semanal: registrar cada leitura e mostrar PRs de produto sem uso | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #188 | 26/10/2026 | documentacao (100%) | — | Painel: delta de falhas 24h vs 24h anteriores nos cards, com cor invertida e caso sem base | pergunta do usuario: “Como usuário, qual componente do painel devo melhorar para facilitar a visualiza” |
-| #187 | 26/10/2026 | funcionalidade (65%) | sim | Resumo semanal para a equipe: PRs de produto mergeados, quem pediu e uso medido | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #186 | 26/10/2026 | funcionalidade (51%) | sim | Limitar reentradas de developer:abrir_pr:adiar e escalar a tarefa após N adiamentos seguidos | pergunta do operador: “O PR 'Integrar a pré-checagem em developer:abrir_pr antes do push' foi aberto e ” |
-| #185 | 26/10/2026 | seguranca (87%) | sim | Painel: card de falhas por componente nas últimas 24h, ordenado pelo mais afetado | pergunta do usuario: “Como usuário, qual componente do painel devo melhorar para facilitar a visualiza” |
-| #184 | 26/10/2026 | observabilidade (42%) | sim | Changelog semanal: PRs mergeados agrupados em produto/infra, com o pedido de origem | pergunta do pm: “Como PM, qual funcionalidade uma equipe de engenharia usaria já na próxima seman” |
-| #183 | 26/10/2026 | observabilidade (72%) | sim | Diagnóstico de ingestão: registrar por que lancamentos=0 (pasta ausente, vazia ou arquivos… | pergunta do financeiro: “Qual é a fonte de lançamentos reais mais barata de ingerir de forma automática (” |
-| #182 | 26/10/2026 | observabilidade (78%) | sim | Painel: agrupar as falhas das últimas 24h por causa em um card único no topo | pergunta do usuario: “Como usuário, qual componente do painel devo melhorar para facilitar a visualiza” |
-| #181 | 26/10/2026 | funcionalidade (40%) | sim | Disjuntor por causa em developer:abrir_pr:adiar: após 3 falhas seguidas iguais, pôr o item em… | pergunta do operador: “O PR 'Integrar a pré-checagem em developer:abrir_pr antes do push' foi aberto e ” |

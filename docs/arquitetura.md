@@ -19,6 +19,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `aluno_jev.py` | 55 | O aluno como decisor: o mesmo contrato do Jev, servido pelo modelo destilado — quando ele provou em sombra. |
 | `antecipacao.py` | 78 | Cobertura de antecipação: que fração dos pedidos humanos de 7 dias já tinha um item proativo ('antecipar:<job>') criado antes dele, e quais jobs recorrentes ainda não tiveram nenhum pedido antecipado. Os pedidos do humano ao próprio loop viram itens 'pedido_cassio' do roteiro sem job gravado: o job deles sai das palavras-chave do texto. |
 | `aprovacoes.py` | 152 | Precisa de você: tudo o que, no loop inteiro, está parado esperando uma decisão humana — num lugar só, com a ação. |
+| `artefato.py` | 25 | Contrato de artefato: quando o prompt pede um arquivo ("Write your full output to `path`" ou "Grave a saída completa em `path`"), o agente que termina sem gravá-lo não fez a fase. Técnica de Claude-Code-Game-Studios (hook SubagentStop). |
 | `assuntos.py` | 258 | Espaço de trabalho por assunto (tribo, squad, cada microsserviço, a migração Blip → Amazon Connect). |
 | `atividade.py` | 125 | O que o loop está fazendo para evoluir: linha do tempo única, giros com a duração de cada etapa e ritmo de decisões. |
 | `autonomia.py` | 162 | Autonomia: nas primeiras versões o loop não depende de humano para nada (Cássio, 31/10). |
@@ -31,10 +32,11 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `capacidade.py` | 230 | Escalador: quem está sobrecarregado na equipe, e quem pode ganhar mais um trabalhador em paralelo. |
 | `causas.py` | 25 | Alias causa raiz → node id: lição sem teste próprio herda a checagem determinística de outra lição da mesma causa. |
 | `changelog.py` | 25 | Changelog semanal: os PRs mergeados em 7 dias agrupados em produto e infra, cada um com o pedido de origem, e a fração de produto contra a meta do Norte. Usa os PRs de `digest_semanal.prs_da_semana`; PR sem origem sai marcado 'sem pedido', nunca omitido. |
+| `checkpoint.py` | 44 | Checkpoint de sessão: o Developer grava item, branch, próximo passo e arquivos tocados entre marcadores e a sessão seguinte retoma só desse bloco. Técnica de Claude-Code-Game-Studios (session-start.sh). |
 | `ci_causa.py` | 74 | Causa da falha de CI pelos sinais diretos da API de checks, não pela contagem de checks que caíram. |
-| `cli.py` | 302 | circulo doctor | run [--painel] | painel | demo | tick [-n N] | add "38,90 ifood almoço" | pedir "<frase>" | caminho [ref] | latencia | status | resumo | respostas |
+| `cli.py` | 316 | circulo doctor | run [--painel] | painel | demo | tick [-n N] | add "38,90 ifood almoço" | pedir "<frase>" | caminho [ref] | latencia | status | resumo | respostas |
 | `cofre.py` | 247 | Cofre de chaves: o cadastro das integrações sai do arquivo de texto e vai para o cofre do sistema. |
-| `condensador.py` | 124 | Condensador rolante do contexto do Developer, portado do LLMSummarizingCondenser do OpenHands (item #366). |
+| `condensador.py` | 158 | Condensador rolante do contexto do Developer, portado do LLMSummarizingCondenser do OpenHands (item #366). |
 | `conexoes.py` | 129 | Conexões ao vivo: o que o loop depende de fora — Jev, Claude Code, LLM, GitHub — e se cada uma responde agora. |
 | `confianca.py` | 427 | Central de confiança: a pergunta que o painel responde primeiro é "posso confiar no loop agora?". |
 | `configuracao.py` | 341 | Configuração única: o único momento em que o loop precisa de você. |
@@ -42,19 +44,20 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `conta.py` | 166 | Conta do Claude: o loop roda na assinatura (Max/Pro) em vez da API, e cuida sozinho da sessão. |
 | `contexto_cliente.py` | 71 | Fábrica: AGENTS.md/.cursor/rules no repositório do cliente (kit 'repo') só por PR e só quando muda. |
 | `contexto_cursor.py` | 161 | Contexto enxuto para o Cursor: AGENTS.md curto e regras .cursor/rules/*.mdc escopadas por glob. |
+| `contexto_por_etapa.py` | 85 | Carregamento mínimo de contexto por etapa (hallmark, Nutlope/hallmark `skills/hallmark/SKILL.md`): cada passo lista as referências que carrega, e carregar mais do que isso é o maior custo evitável. |
 | `controle.py` | 131 | Plano de controle em processo próprio: painel + SRE (travas) + Médico + Higiene + Escalador. |
 | `corpo.py` ⚖️ | 238 | Corpo: o loop passa a rodar o código que ele mesmo evoluiu, com evidência antes e depois. |
 | `corpo_caminho.py` | 65 | Caminho livre para o corpo trocar de código (lição #1). |
 | `corpo_pr.py` | 63 | Corpo do PR do Developer: template fixo de impacto e risco. |
 | `criterio_aceite.py` | 125 | Critério de aceite verificável por pedido: o Arquiteto define, o portão confere, o PR mostra ✓/✗. |
-| `curador_licoes.py` | 172 | Curador de lições (pergunta do conselho #190): a lição que cita um node id de pytest que não existe em tests/ não tem o que corrigir. Ela fecha (`obsoleta`) com a causa e reabre se o teste citado aparecer. |
+| `curador_licoes.py` | 214 | Curador de lições (pergunta do conselho #190): a lição que cita um node id de pytest que não existe em tests/ não tem o que corrigir. Ela fecha (`obsoleta`) com a causa e reabre se o teste citado aparecer. |
 | `custo.py` | 146 | Custo do Developer por desfecho do item: quanto do gasto virou PR e quanto foi para item sem PR. |
 | `daily.py` | 140 | Pauta da daily às 8h, por assunto: o que fiz ontem (das notas), o que farei hoje (pendências) e o que me bloqueia. |
 | `decision.py` | 1000 | DecisionLayer — Jev First: todo ponto do círculo que vai gastar recurso pergunta primeiro aqui. JevHttpClient (API da TypeSafe, POST /v1/systemone) e LocalJev (regra determinística) têm o MESMO contrato. |
 | `demo.py` | 119 | Demonstração: loop acelerado com pedidos simulados, para ver o painel vivo. Usa uma pasta de dados separada. |
 | `demo_video.py` | 171 | Demo de 30 s por produto (pedido #824): roteiro JSON versionado, mp4 fora do histórico do git. |
 | `desfecho.py` | 157 | Desfecho por decisão: o que cada "sim" do Jev rendeu — fecha o ciclo de aprendizado. |
-| `developer.py` | 305 | O id pytest conferido por `ast` antes de rodar (lição #26): o reparo copiava ou inventava um id, e o pytest só avisava depois de iniciar ('ERROR: file or directory not found', saída 4). |
+| `developer.py` | 308 | O id pytest conferido por `ast` antes de rodar (lição #26): o reparo copiava ou inventava um id, e o pytest só avisava depois de iniciar ('ERROR: file or directory not found', saída 4). |
 | `diff_size.py` | 97 | Tamanho de um diff a partir do texto de `git diff --numstat`: total de linhas e a causa dominante (categoria e arquivo que mais pesam). Só `numstat_contra_base` chama git; o resto é puro. |
 | `digest_semanal.py` | 150 | Digest semanal do que o time ganhou: os PRs de produto mergeados em 7 dias, cada um com o pedido ou a pergunta de origem e o antes/depois da métrica que a motivou. PR de produto sem origem sai marcado 'sem pedido', nunca omitido: o buraco no rastro é o que o time precisa ver. Cada leitura (`circulo digest`) fica em `digest_leituras`. O idle publica o digest uma vez por semana (`publicar`); com a fração de produto abaixo da meta, o próximo roteiro parte de uma pergunta de produto (`prioriza_produto`, lido pelo Indagador). `markdown` é a versão 'para o time' (o que entrou, quem pediu, tempo pedido→merge), servida em /api/digest?formato=md e copiada pelo botão de Meu trabalho. |
 | `disjuntor.py` | 126 | Disjuntor de LLM: a conta sem crédito ("credit balance is too low") não volta sozinha, e cada chamada repetida só gasta tentativa e enche o log de falhas do Developer. |
@@ -69,12 +72,13 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `estudo.py` | 284 | Neurônio de estudo: o pedido é uma hipótese, não uma ordem gravada em pedra. |
 | `evolution.py` | 403 | Meta-Learner (evolução nível 1 e 2), Shadow mode e Health Monitor (rollback automático). |
 | `experimentos.py` | 171 | Experimento universal: todo item do Planejador carrega hipótese, métrica, baseline, alvo, margem de não inferioridade, janela e n_min de eventos; ao fim da janela o Vigia mede e grava o veredito. |
-| `fabrica_developer.py` | 88 | Fábrica: o Developer trabalha os pedidos abertos dos repositórios cliente, na ordem da esteira (o mais antigo primeiro). |
-| `fabricante.py` | 502 | Fabricante (1.75): o trabalhador que ENTREGA os pedidos de repositório cliente (kit 'repo'), com as técnicas absorvidas. |
+| `fabrica_developer.py` | 105 | Fábrica: o Developer trabalha os pedidos abertos dos repositórios cliente, na ordem da esteira (o mais antigo primeiro). |
+| `fabricante.py` | 518 | Fabricante (1.75): o trabalhador que ENTREGA os pedidos de repositório cliente (kit 'repo'), com as técnicas absorvidas. |
 | `falhas.py` | 55 | Classe da falha do agente, por regra, antes de tentar de novo (Retry pattern: só a transitória se repete). |
 | `falhas_painel.py` | 71 | Funções puras do card de falhas do painel: agrupar por causa e por componente e o delta contra as 24 h anteriores. |
 | `fatiador.py` | 289 | Fatiador: item do roteiro que acumula falhas locais vira sub-itens validados um a um. |
 | `fazendo.py` | 76 | O que cada agente está fazendo agora — não só quem está trabalhando, mas em quê, e o passo em curso. |
+| `ferramentas.py` | 63 | Ciclo de chamada de ferramenta com liga/desliga por servidor, portado do MCP do NextChat (item #450). |
 | `finance.py` | 100 | Cálculos financeiros e invariantes. Só inteiros em centavos. Nenhum agente altera este arquivo sozinho. |
 | `financeiro.py` | 20 | Prontidão do cérebro financeiro: quantos lançamentos reais e meses cobertos faltam para a 1ª pergunta útil (gasto por categoria no mês). Sintético é o lançamento que veio de evento com origem 'demo'. |
 | `fluxo.py` | 388 | Fluxo dos agentes ao vivo: quem fez o quê em cada giro, na ordem, para a tela animar a passagem entre agentes. |
@@ -95,13 +99,13 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `insistencia.py` | 67 | Não insistir: a regra que o Cássio deu em 25/10 ("se não evoluiu, reescreva a solução"), aplicada ao que o loop repete sem resultado. Em 31/10 a lição #47 (estagnação) tinha 9 reincidências e 5 PRs no mesmo dia tentando fechá-la; 9 sub-itens esperavam na fila desde 22/10 sem ninguém pegar (e, por serem 9, mantinham o roteiro "cheio" e o Planejador descartando pergunta nova); 12 itens estavam 'bloqueado' pelo disjuntor de lint desde 25/10 sem sonda que os reabrisse. Tudo aqui é regra de tempo e contagem, sem LLM, e roda na higiene do SRE (uma vez por hora). |
 | `intencoes.py` | 104 | Trilha write-ahead das ações do loop: a intenção é gravada ANTES de a ação rodar. |
 | `jardineiro.py` | 96 | Jardineiro: vigia padrões ruins se espalhando pelo próprio código (Lauren Tan: "assign a gardener"). |
-| `jev_cobertura.py` | 101 | Cobertura do Jev: o loop confere, no próprio código, se cada pergunta ao Jev usa tudo o que a API oferece. |
+| `jev_cobertura.py` | 112 | Cobertura do Jev: o loop confere, no próprio código, se cada pergunta ao Jev usa tudo o que a API oferece. |
 | `jev_lab.py` | 464 | Laboratório do Jev: o loop testa, com evidência, formas melhores de perguntar ao Jev e adota sozinho a que vence. |
 | `jobs.py` | 244 | Job de cada pedido humano e antecipação dos que se repetem. |
 | `json_llm.py` | 73 | A única forma de ler o objeto JSON que uma LLM respondeu (lição #22). |
 | `jtbd.py` | 50 | O agrupador de jobs ligado ao loop: no idle, cada job com ≥3 pedidos em 7 dias vira a missão 'antecipar:<job>' e exatamente 1 proposta antecipada no roteiro, presa à última pergunta do entrevistador_jtbd (lição #15). Os pedidos vêm dos eventos (job gravado) e dos itens 'pedido_cassio' do roteiro (job pelas palavras-chave do texto). |
 | `kit.py` | 217 | `circulo init`: o motor do loop cuidando de QUALQUER repositório, não só deste. |
-| `lacunas.py` | 108 | Fecho 'Não verificado / pulado' (porte da regra de encerramento do ponytail, github.com/DietrichGebert/ponytail). |
+| `lacunas.py` | 114 | Fecho 'Não verificado / pulado' (porte da regra de encerramento do ponytail, github.com/DietrichGebert/ponytail). |
 | `lancamento_manual.py` | 131 | Entrada manual de uma linha ('mercado 45,90 ontem') → lançamento, sem LLM. |
 | `lancamentos_email.py` | 41 | E-mail de notificação do banco → lançamentos, sem rede e sem LLM (o texto chega pronto, nunca do Gmail aqui). |
 | `lancamentos_import.py` | 138 | Importa extrato bancário (OFX/CSV) para o ledger, sem rede e sem LLM. |
@@ -110,14 +114,17 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `latencia.py` | 55 | Latência até o merge (pergunta do conselho #695): só lê as decisões do gate (tabela `merges`). |
 | `licoes.py` | 898 | Lições: o loop aprende com os próprios erros como um humano, e o mesmo erro de estrutura só acontece uma vez. |
 | `licoes_confianca.py` | 113 | Confiança das lições como nos 'instintos' do ECC (skill continuous-learning-v2; ADR 0001, ECC-3), portada para SQLite. |
+| `licoes_patch.py` | 31 | Lições por 'patch' e gatilhos de criação, trazidos do `skill_manage` do hermes-agent. |
 | `limite_uso.py` | 100 | Limite de uso do Claude Code: até quando não chamar a LLM, lido da própria mensagem de erro. |
 | `links.py` | 130 | Catálogo de links da empresa por assunto: colo o link com um rótulo curto e acho em segundos. |
 | `lint_fix.py` | 79 | Autofix determinístico do lint do CI nos testes alterados, antes do commit do Developer: só o que sobra vai para a LLM. |
 | `llm.py` | 345 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
 | `llm_cache.py` | 83 | Cache exato das respostas da LLM, por (neurônio + modelo + prompt normalizado), com TTL curto. |
 | `loop.py` | 900 | O círculo: loop infinito, Jev First, retoma de onde parou, pausa só por orçamento. |
+| `mapa.py` | 154 | Mapa do repositório por AST (técnica do graphify, reimplementada com o `ast` da stdlib): imports, definições e chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vizinho dos arquivos-alvo do item. |
 | `medico.py` | 338 | O Médico do loop: plano de controle que diagnostica gargalos por PADRÃO medido e responde pela escada mais barata. |
 | `memoria.py` | 494 | Memória de trabalho do time: o que o círculo já viu, recuperado por relevância na hora em que um agente precisa. |
+| `memoria_sync.py` | 57 | Exportar/importar a memória do loop (lições) entre repositórios, com a mescla por data de atualização do NextChat. |
 | `memory.py` | 112 | Memória do círculo (RAG) e playbooks por tipo de pedido. |
 | `mercado.py` | 240 | Pesquisa de mercado semanal: o que as melhores fábricas de software com IA já fazem e o loop ainda não. |
 | `merge_gate.py` ⚖️ | 591 | QA e release (merge) do círculo. |
@@ -157,7 +164,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `rastro.py` | 451 | Rastreabilidade de ponta a ponta: de onde veio cada mudança do loop até a prova de que ela funciona rodando. |
 | `registro.py` | 105 | Registro estruturado das chamadas de LLM. |
 | `regras.py` | 256 | Regras promovidas do Jev (pergunta #533): o par (entrada normalizada → decisão) que o Jev repete vira regra determinística consultada ANTES dele. |
-| `reparo.py` | 770 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
+| `reparo.py` | 788 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
 | `repo_cliente.py` | 260 | Fábrica: o loop trabalhando no repositório de um cliente — kit 'repo'. |
 | `repo_stats.py` | 65 | Números do repositório do loop (commits), lidos do clone local. Cache curto: o painel atualiza a cada poucos segundos. |
 | `reproducao.py` | 317 | Reprodução primeiro: o teste novo de uma correção precisa FALHAR no código antigo e passar no novo. |
@@ -166,26 +173,28 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `revisao_dupla.py` | 97 | Revisão dupla independente (ECC-2 do ADR 0001, portado da skill `santa-method` do everything-claude-code, MIT). |
 | `revisao_uso.py` | 112 | Pedido de revisão por entrega de produto sem uso: um por PR, para sempre. A chave é `pr_numero UNIQUE` e a abertura é `INSERT ... ON CONFLICT DO NOTHING`, então repetição (seguida ou em paralelo, de qualquer conexão) não duplica e pedido fechado não reabre: a chave não expira nem é podada. O destino (usar, ajustar ou remover) segue a regra da chave de idempotência: o primeiro fica, e uma repetição com destino diferente vira divergência registrada. |
 | `revisor.py` | 454 | Revisor: o agente que valida cada PR do Developer DENTRO do ecossistema, para vários PRs andarem em paralelo. |
+| `rigor.py` | 33 | Níveis de rigor por item (portado de `modes.rigor` do Claude-Code-Game-Studios): quantas revisões o diff exige. |
 | `risco.py` | 140 | Confirmação por risco das ações do Developer (porte do SecurityAnalyzer + ConfirmRisky de OpenHands). |
-| `roadmap.py` | 254 | Roadmap: todo item nasce de uma pergunta do conselho; `Origem` só existe com um pergunta_id válido. |
+| `roadmap.py` | 256 | Roadmap: todo item nasce de uma pergunta do conselho; `Origem` só existe com um pergunta_id válido. |
 | `rodadas_revisao.py` | 76 | Rodadas de comentário de revisão até o merge (pergunta do conselho #446): só mede. |
+| `rotacao.py` | 22 | Rotação anti-repetição (técnica de hallmark, reimplementada pela descrição): o Fabricante não entrega duas vezes seguidas a mesma forma de página ao mesmo cliente. Log por cliente num kv; `sortear` exclui as últimas entregas (todas menos uma das opções) e escolhe por semente, de forma determinística. |
 | `saida_json.py` | 59 | Contrato de saída JSON de um papel (lição #22): as chaves obrigatórias do esquema chegam inteiras, ou um motivo tipado. |
 | `segredos.py` | 121 | Gate determinístico de segredos no diff do PR (pedido #827, fatia 1). |
 | `self_dev.py` ⚖️ | 899 | Developer do projeto zero: o círculo corrigindo o próprio código. |
 | `sentinela.py` | 94 | Sentinela da entrega: olha o RESULTADO (o que entrou na main), não os erros. |
 | `servidor.py` | 25 | Servidor HTTP do painel e da verificação das telas: threads daemon; aba fechada no meio da resposta não vira traceback; e `encerrando` avisa os fluxos SSE — que giram até o cliente sumir — para sair quando o servidor desliga (2/11: cada painel de teste deixava threads órfãs lendo um banco já apagado a cada 0,4 s). |
 | `silencio.py` | 39 | Silêncio suspeito (pergunta #619): zero incidente aberto só é verde se o loop também não estagnou nem tem lição de estrutura aberta nos últimos 7 dias; ausência de alerta não prova saúde. |
-| `skills.py` | 191 | Skills reutilizadas: catálogo de skills prontas em repositórios públicos, instalação por PR em `.claude/skills/` e a escolha, pelo Jev, de qual skill cada tarefa do Developer deve usar. |
-| `state.py` | 793 | Estado persistente do círculo (SQLite). Tudo que o loop precisa para retomar de onde parou. |
+| `skills.py` | 193 | Skills reutilizadas: catálogo de skills prontas em repositórios públicos, instalação por PR em `.claude/skills/` e a escolha, pelo Jev, de qual skill cada tarefa do Developer deve usar. |
+| `state.py` | 794 | Estado persistente do círculo (SQLite). Tudo que o loop precisa para retomar de onde parou. |
 | `status.py` | 106 | Estado do loop para humanos, derivado do batimento + controles + etapa. Usado pelo painel. |
-| `tecnicas.py` | 234 | Técnicas absorvidas das skills externas (1.75), como PORTÕES MEDIDOS — nunca só texto no prompt. |
+| `tecnicas.py` | 318 | Técnicas absorvidas das skills externas (1.75), como PORTÕES MEDIDOS — nunca só texto no prompt. |
 | `telemetria.py` | 422 | Trilha de eventos tipados do loop, no vocabulário OpenTelemetry GenAI, e o painel de timeline + grafo. |
 | `telemetria_sem_erro.py` | 51 | Lição #83: um dump de estatística (subagent_stats com completed/failed/killed/spawned) não é erro. |
 | `tema.py` | 210 | Tema único das telas do loop: as cores, os botões, os chips e a legenda são os mesmos em todas as páginas. |
 | `trabalho.py` | 315 | Meu trabalho: a tela que junta o dia a dia do engenheiro — assuntos, daily, links, orçamento de IA, contexto para o Cursor e o mapa do GAIA — e a semente de dados de exemplo que deixa o esqueleto inteiro funcionando antes do dado real. |
 | `trabalhos.py` | 71 | Catálogo de trabalhos candidatos a vender (missão Vender resultado, item E; ADR 0015). |
 | `uso_entregas.py` | 83 | Entregas de produto sem uso: os PRs de produto mergeados há 7 dias ou mais sem nenhum evento com o nome do `evento_esperado` gravado no merge depois do `merged_at`. Uso anterior ao merge não conta: é de antes da entrega. O evento esperado de cada entrega fica em `entrega_uso_esperado` (um por PR); o uso, em `entrega_uso` (gravado pela rota do painel chamada, com o último instante por nome) e nos `events` do loop (kind). |
-| `validador.py` | 254 | Validador: os agentes de validação que ficam entre o Developer e o PR (1.70). |
+| `validador.py` | 288 | Validador: os agentes de validação que ficam entre o Developer e o PR (1.70). |
 | `validador_telas.py` | 142 | Validador por tela: o PR que quebra uma tela do painel não passa (pedido #819, fatia 1: o gate antes da telemetria). |
 | `veredito_experimento.py` | 57 | Veredito de um experimento fechado: regra z-score local primeiro, o Jev (experimento_veredito) só na fronteira. |
 | `verificacao.py` | 154 | Verificação de ponta a ponta do painel, com um mapa de funcionalidades (Lauren Tan: "verification skills"). |
