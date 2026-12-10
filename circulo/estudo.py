@@ -21,12 +21,13 @@ estudo LEVE (1 busca); pedido seu tem estudo COMPLETO (4 buscas). O custo que o 
 from __future__ import annotations
 
 import json
+import re
 import time
 
 from . import alavancas
 from .agents import Ctx
 from .decision import Question, SN
-from .saida_json import Saida, ler
+from .saida_json import Motivo, Saida, ler
 
 MIN_FONTES = 2
 EST_TOKENS = 9000
@@ -266,7 +267,31 @@ class Estudo:
 
 
 def _parse(texto: str) -> Saida:
-    return ler(texto, ("veredito", "justificativa"), ("achados", "item"), _aceita)
+    saida = ler(texto, ("veredito", "justificativa"), ("achados", "item"), _aceita)
+    if saida.motivo is Motivo.OK or "{" not in texto:
+        return saida
+    reparada = ler(_aspas_soltas(texto[texto.index("{"):]), ("veredito", "justificativa"), ("achados", "item"), _aceita)
+    return reparada if reparada.motivo is Motivo.OK else saida
+
+
+_FECHA_STRING = re.compile(r"\s*(?:[,:}\]]|$)")
+
+
+def _aspas_soltas(s: str) -> str:
+    """Lição #22: a LLM cita entre aspas sem escape dentro de um valor (`"opcional "depende de ambiente". Assim"`). Só
+    fecha a string a aspa seguida de , : } ] ou do fim; as outras viram \\"."""
+    out, na_string, escape = [], False, False
+    for i, c in enumerate(s):
+        if na_string and escape:
+            escape = False
+        elif na_string and c == "\\":
+            escape = True
+        elif c == '"' and na_string and not _FECHA_STRING.match(s, i + 1):
+            c = '\\"'
+        elif c == '"':
+            na_string = not na_string
+        out.append(c)
+    return "".join(out)
 
 
 def _aceita(d: dict, cortado: bool) -> dict | None:
