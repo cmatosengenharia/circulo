@@ -397,15 +397,17 @@ class Licoes:
         if not ok and ponto == "gate:ci" and CI_INTEIRO.search(motivo or ""):
             assinatura, classe = "gate:ci:nao_rodou", "ambiente"
         sig = (assinatura_com_teste(assinatura, motivo) or assinatura_de(ponto, motivo)) if not ok else assinatura
+        from .falhas import DESCONHECIDA, classificar as veredito_de   # adiado: falhas importa licoes
+        v = None if ok or teste_que_falhou(motivo) else veredito_de(motivo)
         telemetria = not ok and licao and telemetria_sem_erro(motivo)
-        causa = CAUSA_TELEMETRIA if telemetria else causa
+        causa = CAUSA_TELEMETRIA if telemetria else causa or (v.categoria if v and v.categoria != DESCONHECIDA else None)
         item, item_titulo = item_de(self.s, sujeito, item_id)
         vid = self.s.x("INSERT INTO verificacoes(tick,ponto,sujeito,ok,assinatura,motivo,created_at,item_id,item_titulo,causa) "
                        "VALUES(?,?,?,?,?,?,?,?,?,?)", (tick, ponto, (sujeito or "")[:200], int(bool(ok)), sig,
                                                        (motivo or "")[:1000], agora, item, item_titulo, causa))
         if vid % 500 == 0:
             self.s.x("DELETE FROM verificacoes WHERE id <= ?", (vid - MAX_VERIFICACOES,))
-        if ok or not licao or telemetria:
+        if ok or not licao or telemetria or (v and v.retentavel):   # transitório: repetir resolve, não é lição
             return None
         return self._aprender(ponto, sig, classe or classificar(ponto, motivo), motivo, sujeito, detalhe_item, titulo)
 
