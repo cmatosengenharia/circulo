@@ -160,11 +160,27 @@ def classificar_mudanca(raiz: Path | str, commit_base: str, commit_atual: str, i
     return (FULL if len(mudados) > LIMITE_PARCIAL * len(impressoes) else PARTIAL), mudados
 
 
-def _extracoes_incrementais(raiz: Path, pacote: str) -> tuple[list[dict], list[str]]:
+def simbolos_perdidos(raiz: Path, commit_base: str, commit_atual: str, antes: list[dict],
+                      depois: dict[str, dict | None]) -> list[str]:
+    """`arquivo:nome` das definições do baseline que sumiram do mapa novo sem `def`/`class` removido no diff do
+    arquivo de `commit_base` a `commit_atual` (técnica do Understand-Anything: símbolo órfão barra a publicação)."""
+    novos = {(a, n) for a, e in depois.items() if e for n in e["defs"]}
+    orfaos = []
+    for e in antes:
+        if nomes := [n for n in e["defs"] if (e["arquivo"], n) not in novos]:
+            diff = _git(raiz, "diff", "-U0", commit_base, commit_atual, "--", e["arquivo"])
+            orfaos += [f"{e['arquivo']}:{n}" for n in nomes
+                       if not re.search(rf"^-(?:async def|def|class) {re.escape(n)}\b", diff, re.M)]
+    return orfaos
+
+
+def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], list[str]]:
     """As extrações do mapa (e os arquivos reanalisados) a partir das salvas no commit-base: SKIP reaproveita tudo sem
     gravar, PARTIAL reextrai só os arquivos mudados, FULL (sem mapa salvo ou base sumida) reextrai o pacote. O
     commit-base só avança junto com o mapa, numa troca atômica do arquivo; edições ainda não commitadas são lidas do
-    disco por cima, sem entrar no salvo. Fora de um repositório git, extrai tudo."""
+    disco por cima, sem entrar no salvo. Antes de gravar, símbolo do baseline sumido sem remoção no diff ganha uma
+    única reextração do commit; se continuar órfão, o mapa salvo não avança e o motivo vira lição. Fora de um
+    repositório git, extrai tudo."""
     try:
         atual = _git(raiz, "rev-parse", "HEAD").strip()
         arquivo = raiz / _git(raiz, "rev-parse", "--git-path", ARQUIVO).strip()
@@ -172,11 +188,12 @@ def _extracoes_incrementais(raiz: Path, pacote: str) -> tuple[list[dict], list[s
         extracoes = _extracoes(raiz, pacote)
         return extracoes, [e["arquivo"] for e in extracoes]
     salvo = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else None
+    base = salvo["commit"] if salvo else None
     try:
-        classe, mudados = (classificar_mudanca(raiz, salvo["commit"], atual, salvo["impressoes"], pacote)
+        classe, mudados = (classificar_mudanca(raiz, base, atual, salvo["impressoes"], pacote)
                            if salvo else (FULL, {}))
     except subprocess.CalledProcessError:
-        classe, mudados = FULL, {}
+        classe, mudados, base = FULL, {}, None     # base sumida: não há diff contra o que conferir perdas
     sujos = {a for a in _git(raiz, "diff", "--name-only", "-z", "HEAD", "--", pacote).split("\0")
              + _git(raiz, "ls-files", "-o", "--exclude-standard", "-z", "--", pacote).split("\0") if a.endswith(".py")}
     if classe == SKIP:
@@ -185,6 +202,14 @@ def _extracoes_incrementais(raiz: Path, pacote: str) -> tuple[list[dict], list[s
         por_arquivo = {e["arquivo"]: e for e in salvo["extracoes"]} | mudados
     else:                                   # o disco, menos o que ainda não foi commitado: o salvo é o do commit
         por_arquivo = {e["arquivo"]: e for e in _extracoes(raiz, pacote)} | {a: _no_commit(raiz, atual, a) for a in sujos}
+    if base and (orfaos := simbolos_perdidos(raiz, base, atual, salvo["extracoes"], por_arquivo)):
+        por_arquivo |= {a: _no_commit(raiz, atual, a) for a in {o.rsplit(":", 1)[0] for o in orfaos}}
+        if orfaos := simbolos_perdidos(raiz, base, atual, salvo["extracoes"], por_arquivo):
+            from .licoes import Licoes
+            Licoes(s).verificar("mapa:simbolos", False, sujeito=f"mapa {base[:7]}..{atual[:7]}",
+                                motivo="símbolo sumiu do mapa sem remoção no diff: " + ", ".join(orfaos[:10]),
+                                assinatura="mapa:simbolo_orfao")
+            return _no_disco(raiz, salvo["extracoes"], sujos, [])
     extracoes = [por_arquivo[a] for a in sorted(por_arquivo) if por_arquivo[a] is not None]
     temp = arquivo.with_suffix(".tmp")
     temp.write_text(json.dumps({"commit": atual, "impressoes": {e["arquivo"]: impressao(e) for e in extracoes},
@@ -214,7 +239,7 @@ def para_tarefa(s, raiz: Path | str, texto: str, pacote: str = "circulo") -> str
     alvos = sorted({a for a in re.findall(rf"{pacote}/[a-z_0-9]+\.py", texto) if (raiz / a).exists()})
     if not alvos:
         return ""
-    extracoes, reanalisados = _extracoes_incrementais(raiz, pacote)
+    extracoes, reanalisados = _extracoes_incrementais(raiz, pacote, s)
     sub = subgrafo(montar(extracoes), alvos)
     defs = {e["arquivo"]: e["defs"] for e in extracoes}
     linhas = []

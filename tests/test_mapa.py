@@ -207,3 +207,27 @@ def test_full_com_arquivo_sujo_salva_a_versao_do_commit(repo_git):
     assert "triplo" in mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
     gravado = {e["arquivo"]: e for e in json.loads(salvo.read_text())["extracoes"]}
     assert gravado["pkg/meio.py"]["defs"] == ["dobro"]
+
+
+def test_remover_funcao_com_a_remocao_no_diff_publica_o_mapa(repo_git):
+    raiz, s, _, salvo = repo_git
+    (raiz / "pkg" / "solta.py").write_text("import json\n")                  # `def nada` sai como linha removida
+    atual = _commit(raiz)
+    assert "nada" not in mapa.para_tarefa(s, raiz, "mudar pkg/solta.py", pacote="pkg")
+    assert json.loads(salvo.read_text())["commit"] == atual
+    assert s.one("SELECT COUNT(*) n FROM licoes WHERE ponto='mapa:simbolos'")["n"] == 0
+
+
+def test_simbolo_perdido_sem_remocao_no_diff_bloqueia_com_uma_so_nova_tentativa(repo_git, monkeypatch):
+    raiz, s, texto, salvo = repo_git
+    antes = salvo.read_text()
+    (raiz / "pkg" / "base.py").write_text("def soma(a, b):\n    return a + b\nx = (\n")   # `def soma` fica no diff
+    _commit(raiz)
+    chamadas = []
+    original = mapa.simbolos_perdidos
+    monkeypatch.setattr(mapa, "simbolos_perdidos", lambda *a: chamadas.append(1) or original(*a))
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto   # o mapa publicado continua o anterior
+    assert len(chamadas) == 2                                  # a 2ª falha não gera 3ª tentativa
+    assert salvo.read_text() == antes                          # baseline não avança
+    lic = s.one("SELECT descricao FROM licoes WHERE ponto='mapa:simbolos'")
+    assert lic and "pkg/base.py:soma" in lic["descricao"]
