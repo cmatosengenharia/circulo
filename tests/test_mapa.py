@@ -1,3 +1,5 @@
+import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -124,3 +126,84 @@ def test_pr_do_developer_traz_a_secao_impacto(circle):
     gh = _GH()
     GitHubComConvencoes(gh, circle.store, raiz).create_pr("circulo/fix-3-x", "main", "T", corpo)
     assert "## Impacto\nArestas do mapa tocadas pelo diff: EXTRAÍDO " in gh.corpos[0]
+
+
+def _git(raiz: Path, *args: str) -> str:
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=raiz, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def _commit(raiz: Path) -> str:
+    _git(raiz, "add", "-A")
+    _git(raiz, "commit", "-qm", "x")
+    return _git(raiz, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def repo_git(tmp_path):
+    raiz = _repo(tmp_path)
+    _git(raiz, "init", "-q")
+    _commit(raiz)
+    s = Store(":memory:")
+    texto = mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")     # 1ª vez: FULL, grava o mapa
+    salvo = Path(raiz, _git(raiz, "rev-parse", "--git-path", mapa.ARQUIVO))
+    return raiz, s, texto, salvo
+
+
+def test_so_comentario_ou_espaco_da_skip_e_reaproveita_o_mapa_sem_reanalisar(repo_git, monkeypatch):
+    raiz, s, texto, salvo = repo_git
+    antes = salvo.read_text()
+    (raiz / "pkg" / "base.py").write_text("# soma dois números\ndef soma(a,  b):\n\n    return a + b  # ok\n")
+    atual = _commit(raiz)
+    salvo_antes = json.loads(antes)
+    assert mapa.classificar_mudanca(raiz, salvo_antes["commit"], atual, salvo_antes["impressoes"], "pkg") == (mapa.SKIP, {})
+    monkeypatch.setattr(mapa, "_extracoes", lambda *a: pytest.fail("SKIP não reanalisa o pacote"))
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto
+    assert salvo.read_text() == antes
+    assert s.get("mapa_tokens")["reanalisado"] == 0          # nada do pacote foi lido de novo
+
+
+def test_renomear_funcao_da_partial_so_com_aquele_arquivo(repo_git, monkeypatch):
+    raiz, s, _, salvo = repo_git
+    salvo_antes = json.loads(salvo.read_text())
+    solta = raiz / "pkg" / "solta.py"
+    solta.write_text(solta.read_text().replace("def nada(", "def vazio("))      # renomeia a função, nada mais
+    atual = _commit(raiz)
+    classe, mudados = mapa.classificar_mudanca(raiz, salvo_antes["commit"], atual, salvo_antes["impressoes"], "pkg")
+    assert (classe, list(mudados)) == (mapa.PARTIAL, ["pkg/solta.py"])
+    monkeypatch.setattr(mapa, "_extracoes", lambda *a: pytest.fail("PARTIAL não reanalisa o pacote"))
+    assert "vazio" in mapa.para_tarefa(s, raiz, "mudar pkg/solta.py", pacote="pkg")
+    assert json.loads(salvo.read_text())["commit"] == atual
+    medida = s.get("mapa_tokens")
+    assert 0 < medida["reanalisado"] < 0.5 * medida["pacote"]   # só solta.py foi reanalisado
+
+
+def test_edicao_nao_commitada_entra_no_mapa_sem_mover_o_commit_base(repo_git):
+    raiz, s, _, salvo = repo_git
+    antes = salvo.read_text()
+    (raiz / "pkg" / "meio.py").write_text("from .base import soma\n\n\ndef triplo(x):\n    return soma(x, soma(x, x))\n")
+    (raiz / "pkg" / "nova.py").write_text("from .meio import triplo\n\n\ndef seis(x):\n    return triplo(x) * 2\n")
+    texto = mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
+    assert "triplo" in texto and "pkg/nova.py" in texto and "dobro" not in texto
+    assert salvo.read_text() == antes                          # o salvo continua sendo o do commit
+
+
+def test_mudar_so_docs_nao_move_o_commit_base(repo_git):
+    raiz, s, texto, salvo = repo_git
+    base = json.loads(salvo.read_text())["commit"]
+    (raiz / "docs").mkdir()
+    (raiz / "docs" / "agentes.md").write_text("# Agentes\n")
+    (raiz / "uv.lock").write_text("x\n")
+    atual = _commit(raiz)
+    assert mapa.classificar_mudanca(raiz, base, atual, {}, "pkg") == (mapa.SKIP, {})
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto
+    assert json.loads(salvo.read_text())["commit"] == base
+
+
+def test_full_com_arquivo_sujo_salva_a_versao_do_commit(repo_git):
+    raiz, s, _, salvo = repo_git
+    salvo.unlink()                                             # sem mapa salvo: FULL
+    (raiz / "pkg" / "meio.py").write_text("def triplo(x):\n    return 3 * x\n")
+    assert "triplo" in mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
+    gravado = {e["arquivo"]: e for e in json.loads(salvo.read_text())["extracoes"]}
+    assert gravado["pkg/meio.py"]["defs"] == ["dobro"]
