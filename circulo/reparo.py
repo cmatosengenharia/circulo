@@ -714,7 +714,8 @@ class DeveloperComReparo(SelfDeveloper):
         if adiado:
             return False, adiado
         self._base, self._item_id, self._repetida = base, item_id, False
-        texto, rodada = "", None          # rodada = {"sig", "tokens"} depois que o agente reparou
+        # rodada = {"sig", "tokens"} depois que o agente reparou; declarada: o fecho do Developer, que o reparo não apaga (lição #115)
+        texto, rodada, declarada = "", None, (getattr(self, "ultima_saida", None) or {}).get("resposta", "")
         try:
             for tentativa in range(1 + MAX_RODADAS_REPARO):
                 arquivos, adicionadas = diff_do_worktree(wt, base, _git)
@@ -735,8 +736,8 @@ class DeveloperComReparo(SelfDeveloper):
                     falhas = registrar(self.ctx, ABRIR_PR, avaliar_aprendidos(self.s, ABRIR_PR, wt, adicionadas,
                                                                               _ambiente(), item_id), titulo)
                 if not falhas:
-                    resposta = (getattr(self, "ultima_saida", None) or {}).get("resposta", "")
-                    ok, det = lacunas.checar(resposta)
+                    atual = (getattr(self, "ultima_saida", None) or {}).get("resposta", "")
+                    ok, det = lacunas.checar(resposta := atual if lacunas.extrair(atual) is not None else declarada)
                     falhas = [] if ok else registrar(self.ctx, ABRIR_PR, [Resultado(
                         f"fecho '{lacunas.SECAO}'", False,
                         f"{det}: a resposta final termina com '{lacunas.SECAO}: <o que ficou sem checar e o risco>'")], titulo)
