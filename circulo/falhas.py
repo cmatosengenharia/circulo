@@ -17,6 +17,8 @@ import hashlib
 import os
 import re
 import shutil
+import subprocess
+from dataclasses import dataclass
 from typing import Mapping
 
 from .configuracao import CHAVES
@@ -25,8 +27,59 @@ from .licoes import causa_de_json
 CONFIGURACAO, TRANSITORIA, FALHA = "configuracao", "transitoria", "falha"
 PAUSA = "pausa_configuracao"
 SEM_CAUSA = (None, "log_cortado", "agente_falhou")
-TRANSITORIAS = re.compile(r"overloaded|rate[ _]limit|too many requests|\b(?:429|5\d\d)\b|timed? ?out|ECONNRESET|"
-                          r"ECONNREFUSED|connection (?:reset|refused|error)|temporarily unavailable", re.I)
+
+# `classificar(exc_ou_saida)`: o veredito de qualquer erro do Claude Code ou do gh. O status explícito decide; o texto
+# só decide sem status, ou refina um 4xx para a causa definitiva (cota esgotada, contexto estourado, chave inválida).
+SOBRECARGA, TAXA, SERVIDOR, REDE = "sobrecarga", "limite_de_taxa", "servidor", "rede"
+AUTENTICACAO, PERMISSAO, COBRANCA = "autenticacao", "permissao", "cobranca"
+REQUISICAO, CONTEXTO, DESCONHECIDA = "requisicao_invalida", "contexto_estourado", "desconhecida"
+RETENTAVEIS = {SOBRECARGA, TAXA, SERVIDOR, REDE}
+POR_STATUS = {400: REQUISICAO, 401: AUTENTICACAO, 402: COBRANCA, 403: PERMISSAO, 413: CONTEXTO, 429: TAXA, 529: SOBRECARGA}
+STATUS = re.compile(r"(?:api_error_status|status_code|status|code|API Error|HTTP(?: Error)?)[\"':=\s]*([45]\d\d)(?!\d)", re.I)
+MARCADORES = (   # (categoria, texto); a ordem importa: o definitivo antes do transitório
+    (COBRANCA, re.compile(r"usage limit|session limit|reached your [\w ]{0,20}limit|usage_credits|credit balance|"
+                          r"insufficient (?:credits|quota)|insufficient_quota|payment required", re.I)),
+    (CONTEXTO, re.compile(r"prompt is too long|context (?:length|window)|maximum context|request_too_large", re.I)),
+    (AUTENTICACAO, re.compile(r"invalid[ _-]?(?:x-)?api[ _-]?key|authentication_error|failed to authenticate|"
+                              r"not logged in", re.I)),
+    (SOBRECARGA, re.compile(r"overloaded", re.I)),
+    (TAXA, re.compile(r"rate[ _]limit|too many requests", re.I)),
+    (REDE, re.compile(r"timed? ?out|ECONNRESET|ECONNREFUSED|connection (?:reset|refused|error)|"
+                      r"temporarily unavailable", re.I)),
+)
+DEFINITIVOS = {COBRANCA, CONTEXTO, AUTENTICACAO}
+
+
+@dataclass(frozen=True)
+class Veredito:
+    categoria: str
+    status: int | None
+    retentavel: bool
+
+
+def status_de(evidencia) -> int | None:
+    for nome in ("status_code", "status", "code"):
+        valor = getattr(evidencia, nome, None)
+        if isinstance(valor, int) and 400 <= valor < 600:
+            return valor
+    m = STATUS.search(str(evidencia or ""))
+    return int(m.group(1)) if m else None
+
+
+def marcador_de(texto: str) -> str | None:
+    return next((categoria for categoria, regra in MARCADORES if regra.search(texto or "")), None)
+
+
+def classificar(evidencia) -> Veredito:
+    status, marcador = status_de(evidencia), marcador_de(str(evidencia or ""))
+    if status is None:
+        rede = isinstance(evidencia, (TimeoutError, ConnectionError, subprocess.TimeoutExpired))
+        categoria = marcador or (REDE if rede else DESCONHECIDA)
+    elif status < 500:
+        categoria = marcador if marcador in DEFINITIVOS else POR_STATUS.get(status, REQUISICAO)
+    else:
+        categoria = POR_STATUS.get(status, SERVIDOR)
+    return Veredito(categoria, status, categoria in RETENTAVEIS)
 # (nome, todas as assinaturas que precisam aparecer)
 NAO_REPETIVEIS = (
     ("sdk_opt_in_required", (re.compile(r'fast_mode_disabled_reason"?:\s*"?sdk_opt_in_required|d_reason"?:\s*"sdk_opt_in_required'),
@@ -40,7 +93,7 @@ def assinatura_nao_repetivel(texto: str) -> str | None:
 
 def classificar_saida_agente(texto: str) -> str:
     texto = texto or ""
-    if TRANSITORIAS.search(texto):
+    if classificar(texto).retentavel:
         return TRANSITORIA
     if assinatura_nao_repetivel(texto) and causa_de_json(texto) in SEM_CAUSA:
         return CONFIGURACAO
