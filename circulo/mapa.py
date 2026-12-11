@@ -160,6 +160,19 @@ def classificar_mudanca(raiz: Path | str, commit_base: str, commit_atual: str, i
     return (FULL if len(mudados) > LIMITE_PARCIAL * len(impressoes) else PARTIAL), mudados
 
 
+def mapa_defasado(raiz: Path | str, pacote: str = "circulo") -> int:
+    """Commits do pacote entre o commit do mapa salvo e o HEAD (técnica do Understand-Anything: o aviso de mapa
+    velho na abertura da sessão); 0 se o mapa está no HEAD, se a mudança é SKIP (docs, comentário) ou sem mapa salvo."""
+    raiz = Path(raiz)
+    try:
+        salvo = json.loads((raiz / _git(raiz, "rev-parse", "--git-path", ARQUIVO).strip()).read_text(encoding="utf-8"))
+        if classificar_mudanca(raiz, salvo["commit"], "HEAD", salvo["impressoes"], pacote)[0] == SKIP:
+            return 0
+        return int(_git(raiz, "rev-list", "--count", f"{salvo['commit']}..HEAD", "--", pacote))
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError):   # salvo corrompido: o próximo FULL refaz
+        return 0
+
+
 def simbolos_perdidos(raiz: Path, commit_base: str, commit_atual: str, antes: list[dict],
                       depois: dict[str, dict | None]) -> list[str]:
     """`arquivo:nome` das definições do baseline que sumiram do mapa novo sem `def`/`class` removido no diff do

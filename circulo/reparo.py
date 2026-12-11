@@ -262,6 +262,9 @@ class DeveloperComReparo(SelfDeveloper):
         if escolhidas:
             self.s.set("skills_uso", {**(self.s.get("skills_uso") or {}), item["titulo"][:120]: [s["nome"] for s in escolhidas]})
         vizinhos = mapa.para_tarefa(self.s, self.repo, f"{item['titulo']} {item['detalhe'] or ''}")
+        self.s.set("mapa_defasado", atras := mapa.mapa_defasado(self.repo))
+        if atras:
+            vizinhos = f"Aviso: mapa {atras} commits atrás do HEAD: rode classificar_mudanca\n" + vizinhos
         return txt + vizinhos + conv["texto"] + skills.texto_para_prompt(escolhidas) + "".join(
             contexto_por_etapa.texto(self.repo, e) for e in (("validar",) if self._rodada else ("planejar", "editar")))
 

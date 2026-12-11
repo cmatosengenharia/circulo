@@ -410,7 +410,7 @@ def retrato(store: Store, pedido: str | None = None) -> dict[str, Any]:
     motivo.alertar_sem_motivo(store, sorted({k["id"] for col in q for k in col["cards"] if (k.get("motivo") or {}).get("codigo") == "sem_motivo"}))
     r = {"em": time.time(), "rodando": rodando, "ritmo": ritmo.get("modo"), "ativo": ativo, "grupos": GRUPOS, "membros": membros,
          "gargalo": cap.get("gargalo"), "paralelo": cap.get("paralelo") or {},
-         "quadro": q, "por_pessoa": por_pessoa(store), "tick": store.tick}
+         "quadro": q, "por_pessoa": por_pessoa(store), "tick": store.tick, "mapa_atras": store.get("mapa_defasado")}
     if pedido:
         from .caminho import caminho
         r["pedido"] = caminho(store, pedido)
