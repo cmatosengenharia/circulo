@@ -39,8 +39,9 @@ def env_file_isolado(monkeypatch, tmp_path):
 @pytest.fixture(autouse=True)
 def sem_espera_do_retry(monkeypatch):
     # a única nova tentativa do Planejador espera segundos com jitter; nos testes, a espera é instantânea
-    from circulo import planejador
+    from circulo import planejador, reparo
     monkeypatch.setattr(planejador, "dormir", lambda s: None, raising=False)
+    monkeypatch.setattr(reparo, "dormir", lambda s: None, raising=False)
 
 
 @pytest.fixture
