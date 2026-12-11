@@ -50,10 +50,14 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 83 · **documentacao** 39 · **correcao** 36 · **observabilidade** 19 · **seguranca** 17 · **velocidade** 6.
+Por tipo: **funcionalidade** 86 · **documentacao** 39 · **correcao** 36 · **seguranca** 18 · **observabilidade** 15 · **velocidade** 6.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #436 | 10/12/2026 | funcionalidade (99%) | sim | Portar o 'congelar código repetido em script' de awesome-claude-skills: o loop salva em scripts/ o… | item #453 (referencia) |
+| #435 | 10/12/2026 | funcionalidade (98%) | sim | Portar a divulgação progressiva em 3 níveis de awesome-claude-skills: o Developer vê só nome e… | item #452 (referencia) |
+| #434 | 10/12/2026 | funcionalidade (95%) | sim | Portar o validador de skill como portão de saída de awesome-claude-skills: o loop só marca uma skill instalada | item #451 (referencia) |
+| #433 | 10/12/2026 | seguranca (65%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #432 | 10/12/2026 | correcao (87%) | — | Lição #50: teste de regressão para gate:main: CI da main falhou no 93fe8ef: algo entrou quebrado | pergunta do licoes: “Lição #50: teste de regressão para gate:main: CI da main falhou no 93fe8ef: algo” |
 | #431 | 10/12/2026 | correcao (92%) | — | Lição #22: teste de regressão para estudo:pedido: resposta sem JSON válido… | pergunta do licoes: “Lição #22: teste de regressão para estudo:pedido: resposta sem JSON válido…” |
 | #430 | 10/12/2026 | correcao (56%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
@@ -250,7 +254,3 @@ Por tipo: **funcionalidade** 83 · **documentacao** 39 · **correcao** 36 · **o
 | #230 | 28/10/2026 | funcionalidade (84%) | sim | Entrada manual de uma linha ('mercado 45,90 ontem') → lançamento, com dedupe por hash e pergunta se… | pergunta do financeiro: “Hoje há zero lançamentos reais. Dá para criar uma entrada manual de uma linha (p” |
 | #229 | 28/10/2026 | observabilidade (100%) | sim | Medir rodadas de comentário de revisão por PR até o merge e expor a mediana na evidência | pergunta do mercado: “Como revisor do time, posso comentar num PR do loop e ver o agente iterar naquel” |
 | #228 | 28/10/2026 | observabilidade (100%) | sim | Registrar o canal de origem de cada pedido e contar os pedidos da semana por canal | pergunta do mercado: “Como engenheiro do time, posso abrir um pedido direto de um issue, de um comentá” |
-| #227 | 28/10/2026 | observabilidade (99%) | sim | Painel: fração de pedidos com plano registrado e aprovado antes do primeiro commit | pergunta do mercado: “Como membro da equipe, consigo ver e aprovar (ou corrigir) um plano curto do loo” |
-| #226 | 28/10/2026 | observabilidade (98%) | sim | Registrar cada disparo da ação de recuperação por estagnação e expor a contagem dos últimos 30 dias | pergunta do auditor: “A métrica 'estagnacao' já chegou a disparar algum alerta ou ação (escalar, pausa” |
-| #225 | 28/10/2026 | observabilidade (90%) | sim | Painel: mostrar motivo e fontes de cada pedido contestado, com alerta se faltar fonte | pergunta do usuario: “Como usuário, o loop me explica bem por que contestou meus pedidos, com as fonte” |
-| #224 | 28/10/2026 | observabilidade (89%) | sim | Veredito de eficácia por PR com banda de ruído da linha de base (circulo/eficacia.py) | pergunta do cientista: “Das mudanças entregues, quais têm prova medida de que melhoraram algo, e como me” |
