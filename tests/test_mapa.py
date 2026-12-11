@@ -231,3 +231,56 @@ def test_simbolo_perdido_sem_remocao_no_diff_bloqueia_com_uma_so_nova_tentativa(
     assert salvo.read_text() == antes                          # baseline não avança
     lic = s.one("SELECT descricao FROM licoes WHERE ponto='mapa:simbolos'")
     assert lic and "pkg/base.py:soma" in lic["descricao"]
+
+
+def test_mapa_tres_commits_atras_do_head(repo_git):
+    raiz, *_ = repo_git
+    solta = raiz / "pkg" / "solta.py"
+    for n in range(3):
+        solta.write_text(solta.read_text() + f"\n\ndef f{n}():\n    return {n}\n")
+        _commit(raiz)
+    assert mapa.mapa_defasado(raiz, "pkg") == 3
+
+
+def test_head_igual_ao_mapa_ou_commit_so_de_docs_nao_avisa(repo_git):
+    raiz, s, texto, _ = repo_git
+    assert mapa.mapa_defasado(raiz, "pkg") == 0 and "commits atrás" not in texto
+    (raiz / "docs").mkdir()
+    (raiz / "docs" / "agentes.md").write_text("# Agentes\n")
+    _commit(raiz)
+    (raiz / "pkg" / "base.py").write_text("# só comentário\ndef soma(a, b):\n    return a + b\n")
+    _commit(raiz)
+    assert mapa.mapa_defasado(raiz, "pkg") == 0
+    assert "commits atrás" not in mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
+
+
+def test_prompt_do_developer_avisa_quando_o_mapa_lido_ficou_atras_do_head(circle, tmp_path):
+    from circulo.reparo import DeveloperComReparo
+    pkg = tmp_path / "circulo"
+    pkg.mkdir()
+    (pkg / "base.py").write_text("def soma(a, b):\n    return a + b\n")
+    (pkg / "vigia.py").write_text("from .base import soma\n\n\ndef dobro(x):\n    return soma(x, x)\n")
+    _git(tmp_path, "init", "-q")
+    _commit(tmp_path)
+    iid = circle.store.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,created_at,updated_at) "
+                         "VALUES('mudar circulo/vigia.py','d','loop','pendente','',1,0,0)")
+    dev = DeveloperComReparo(circle.ctx, tmp_path, None, None, lint_cmd=[], fix_cmds=[])
+    assert "commits atrás" not in dev._licoes_txt(iid)               # 1ª tarefa grava o mapa no HEAD
+    for n in range(2):
+        (pkg / "vigia.py").write_text((pkg / "vigia.py").read_text() + f"\n\ndef f{n}():\n    return {n}\n")
+        _commit(tmp_path)
+    (pkg / "base.py").write_text("def soma(a, b):\n    return a + b\nx = (\n")   # símbolo órfão: o mapa não avança
+    _commit(tmp_path)
+    assert "mapa 3 commits atrás do HEAD: rode classificar_mudanca" in dev._licoes_txt(iid)
+    sem_alvo = circle.store.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,created_at,updated_at) "
+                              "VALUES('sem arquivo-alvo','d','loop','pendente','',2,0,0)")
+    assert "mapa 3 commits atrás do HEAD" in dev._licoes_txt(sem_alvo)  # sem subgrafo, o aviso continua
+    from circulo.equipe import retrato
+    assert retrato(circle.store)["mapa_atras"] == 3                     # a Equipe ao vivo mostra o estado do mapa
+
+
+@pytest.mark.parametrize("conteudo", ["{corrompido", '{"impressoes": {}}', "[]"])
+def test_mapa_salvo_corrompido_nao_derruba_o_prompt(repo_git, conteudo):
+    raiz, _, _, salvo = repo_git
+    salvo.write_text(conteudo)
+    assert mapa.mapa_defasado(raiz, "pkg") == 0

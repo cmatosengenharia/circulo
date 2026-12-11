@@ -227,7 +227,7 @@ function desenharMembros(r) {
   }
   r.membros.forEach(atualizarMembro);
   const par = Object.entries(r.paralelo || {}).map(([k, n]) => `${(EQUIPE[membro(k)] || {}).nome || k} ×${n}`).join(", ");
-  $("#salaMeta").textContent = (r.rodando ? `· giro ${r.tick} · ritmo ${r.ritmo || "—"}` : "· o loop não está rodando") + (r.gargalo ? ` · gargalo: ${(EQUIPE[membro(r.gargalo)] || {}).nome || r.gargalo}` : "") + (par ? ` · em paralelo: ${par}` : "");
+  $("#salaMeta").textContent = (r.rodando ? `· giro ${r.tick} · ritmo ${r.ritmo || "—"}` : "· o loop não está rodando") + (r.gargalo ? ` · gargalo: ${(EQUIPE[membro(r.gargalo)] || {}).nome || r.gargalo}` : "") + (par ? ` · em paralelo: ${par}` : "") + (r.mapa_atras == null ? "" : r.mapa_atras ? ` · mapa ${r.mapa_atras} commits atrás do HEAD` : " · mapa atual");
 }
 function atualizarMembro(m) {
   const el = $(`#m-${m.id}`); if (!el) return;
