@@ -277,6 +277,9 @@ class GitHubComConvencoes:
             body = f"{body}\n\n{secao}"
         pr = self._gh.create_pr(head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}")
         lacunas.gravar(self._s, pr, int(m.group(1)) if m else None, texto)
+        if self._s.path != ":memory:":
+            from . import decisoes
+            decisoes.gravar_do_pr(Path(self._s.path).parent, int(m.group(1)) if m else None, pr, title, body)
         return pr
 
 
