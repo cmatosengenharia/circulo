@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> None:
     cm = sub.add_parser("caminho", help="o caminho de um pedido até o merge, com o tempo de cada etapa e o que espera agora")
     cm.add_argument("ref", nargs="?", default=None, help="arquivo do pedido ou ev<N> (padrão: o último pedido do console)")
     cm.add_argument("--json", action="store_true")
-    sub.add_parser("latencia", help="os 5 PRs mais lentos da semana até o merge, com a etapa dominante (CI, rebase, merge)")
+    sub.add_parser("latencia", help="mediana do lead time por etapa (fila, developer, CI/gate) e os 5 PRs mais lentos da semana até o merge")
     sub.add_parser("status")
     sub.add_parser("tecnicas", help="prova que as técnicas absorvidas (plano/teste antes, cirúrgica, simplicidade, resposta direta, revisão cruzada) estão ativas: medições por entrega")
     sub.add_parser("resumo")
@@ -176,7 +176,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "latencia":
         from . import latencia
         from .state import Store
-        print(latencia.texto(latencia.mais_lentos(Store(os.path.join(args.data, "circulo.db")))))
+        store = Store(os.path.join(args.data, "circulo.db"))
+        print(latencia.texto_lead_time(latencia.etapas_lead_time(store)))
+        print(latencia.texto(latencia.mais_lentos(store)))
         return
     if args.cmd == "digest":
         from . import digest_semanal
