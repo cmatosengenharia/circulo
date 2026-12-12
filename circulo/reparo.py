@@ -57,7 +57,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import contexto_por_etapa, disjuntor, espera, falhas, mapa, pedido_claro
+from . import contexto_por_etapa, disjuntor, espera, falhas, limite, mapa, pedido_claro
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, convencoes, passos_usados, registrar_convencoes,
                         registrar_passos_usados)
@@ -590,7 +590,8 @@ class DeveloperComReparo(SelfDeveloper):
         self._rodada += 1
         modos = self._travar(wt)
         try:
-            out = super()._agente(task, wt, titulo, papel, item_id=item_id)
+            with limite.MODELO:
+                out = super()._agente(task, wt, titulo, papel, item_id=item_id)
             log = str(out.get("log", ""))
             if not out.get("ok") and falhas.classificar_saida_agente(log) == falhas.TRANSITORIA:
                 pedido = espera.RETRY_AFTER.search(log)
@@ -598,7 +599,8 @@ class DeveloperComReparo(SelfDeveloper):
                                            ESPERA_TRANSITORIA, random.random())
                 print(f"tentando de novo em {s:.0f}s")
                 dormir(s)
-                out = super()._agente(task, wt, titulo, papel, item_id=item_id)
+                with limite.MODELO:
+                    out = super()._agente(task, wt, titulo, papel, item_id=item_id)
             if not out.get("ok") and falhas.classificar_saida_agente(str(out.get("log", ""))) == falhas.CONFIGURACAO:
                 self._abrir_configuracao(str(out["log"]))
             if (usados := passos_usados(out)) is not None:

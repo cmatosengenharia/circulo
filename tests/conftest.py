@@ -44,6 +44,13 @@ def sem_espera_do_retry(monkeypatch):
     monkeypatch.setattr(reparo, "dormir", lambda s: None, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def sem_limite_de_chamadas(monkeypatch):
+    # o limitador do modelo é global ao processo: a suíte inteira passaria do teto e dormiria de verdade
+    from circulo import limite
+    monkeypatch.setattr(limite, "MODELO", limite.Limitador(limite.Limites(10**9, 1)))
+
+
 @pytest.fixture
 def clock():
     return Clock(NOON)
