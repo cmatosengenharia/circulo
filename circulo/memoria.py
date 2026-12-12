@@ -21,6 +21,7 @@ import unicodedata
 from typing import Any
 
 from . import graft, nomes
+from .condensador import comprimir_prosa
 from .state import Store
 
 DIA = 86400.0
@@ -348,7 +349,7 @@ class Memoria:
                  "pergunta": "pergunta", "diagnostico": "diagnóstico"}
         linhas, total = [], 0
         for h in hits:
-            linha = f"- [{nomes.get(h['tipo'], h['tipo'])} #{h['ref'].split(':')[0]}{' · ' + h['resultado'] if h['resultado'] else ''}] {h['titulo']}: {h['trecho'][:160]}"
+            linha = f"- [{nomes.get(h['tipo'], h['tipo'])} #{h['ref'].split(':')[0]}{' · ' + h['resultado'] if h['resultado'] else ''}] {h['titulo']}:{comprimir_prosa(h['trecho'])[:160]}"
             if total + len(linha) > limite:
                 break
             linhas.append(linha)

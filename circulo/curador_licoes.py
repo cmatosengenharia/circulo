@@ -13,6 +13,8 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from .condensador import comprimir_prosa
+
 NODE = re.compile(r"(tests/[\w./-]+?\.py)((?:::\w+)+)")
 CAUSA = "Fechada: referência a teste inexistente"
 FECHAVEIS = ("aberta", "em_correcao", "reincidente")
@@ -32,7 +34,7 @@ CABECALHO = "Erros que o círculo já cometeu (lições). Não repita nenhum del
 
 def linha_licao(r) -> str:
     return (f"- #{r['id']} [{r['status']}{', reincidiu ' + str(r['reincidencias']) + 'x' if r['reincidencias'] else ''}] "
-            f"{r['assinatura']}" + ("" if r["resolvida"] else f": {r['prevencao']}"))
+            f"{r['assinatura']}" +("" if r["resolvida"] else f": {comprimir_prosa(str(r['prevencao']))}"))
 
 
 def no_orcamento(linhas: list[str]) -> list[str]:
