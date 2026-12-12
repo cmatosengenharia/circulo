@@ -42,6 +42,11 @@ def sessao(clone: Path) -> Path:
     return clone.parent / f"{clone.name}.sessao.md"
 
 
+def estado(clone: Path) -> Path:
+    """Os checkpoints por etapa do pedido (fila, developer, CI, gate), ao lado do clone."""
+    return clone.parent / f"{clone.name}.estado"
+
+
 def tarefa(pedido: dict, clone: Path, retorno: str = "") -> str:
     retomada = checkpoint.trecho(sessao(clone), _git(clone, "branch", "--show-current"))
     t = (f"Você é o Developer da fábrica no repositório do cliente (branch {pedido['branch']}).\n"
@@ -62,9 +67,14 @@ def _retorno(r: dict) -> str:
 def trabalhar(store, pedido_id: int, agente, rodadas: int = RODADAS) -> dict:
     p = next(x for x in abertos(store) if x["id"] == pedido_id)
     clone, retorno = Path(p["pasta"]), ""
+    if (inicio := checkpoint.proxima_etapa(estado(clone))) == "fila":
+        checkpoint.gravar_etapa(estado(clone), "fila", "completo", f"pedido {pedido_id}")
     for rodada in range(1, rodadas + 1):
-        agente.run(tarefa(p, clone, retorno), str(clone))
+        if desenvolver := rodada > 1 or inicio in ("fila", "developer"):
+            agente.run(tarefa(p, clone, retorno), str(clone))
         tocados = [linha[3:] for linha in _git(clone, "status", "--porcelain").splitlines()]
+        if desenvolver:
+            checkpoint.gravar_etapa(estado(clone), "developer", "completo", ", ".join(tocados) or "-")
         if (falta := artefato.faltando(p["texto"], clone)) is not None:
             retorno = f"fase não feita: o pedido manda gravar `{falta}` e o arquivo não existe no clone"
         else:
@@ -74,8 +84,12 @@ def trabalhar(store, pedido_id: int, agente, rodadas: int = RODADAS) -> dict:
                 retorno = str(exc)
             else:
                 if r["ok"]:
+                    checkpoint.gravar_etapa(estado(clone), "ci", "completo", r["commit"] or "-")
+                    checkpoint.gravar_etapa(estado(clone), "gate", "completo", r["commit"] or "-")
                     return {"pedido": pedido_id, "status": "entregue", "rodadas": rodada, "commit": r["commit"], "retorno": ""}
+                checkpoint.gravar_etapa(estado(clone), "ci", "falhou", "testes do cliente")
                 retorno = _retorno(r)
+        checkpoint.gravar_etapa(estado(clone), "developer", "falhou", retorno.partition("\n")[0][:200] or "-")
         checkpoint.gravar(sessao(clone), f"pedido {pedido_id}", p["branch"], retorno.partition("\n")[0][:200], tocados)
     repo_cliente.vermelho(store, pedido_id)
     return {"pedido": pedido_id, "status": "vermelho", "rodadas": rodadas, "commit": None, "retorno": retorno}
