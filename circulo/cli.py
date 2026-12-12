@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> None:
     cm.add_argument("ref", nargs="?", default=None, help="arquivo do pedido ou ev<N> (padrão: o último pedido do console)")
     cm.add_argument("--json", action="store_true")
     sub.add_parser("latencia", help="mediana do lead time por etapa (fila, developer, CI/gate) e os 5 PRs mais lentos da semana até o merge")
+    sub.add_parser("orcamento", help="tokens gastos por etapa e o que está reservado (estimar → reservar → reconciliar)")
     sub.add_parser("status")
     sub.add_parser("tecnicas", help="prova que as técnicas absorvidas (plano/teste antes, cirúrgica, simplicidade, resposta direta, revisão cruzada) estão ativas: medições por entrega")
     sub.add_parser("resumo")
@@ -172,6 +173,12 @@ def main(argv: list[str] | None = None) -> None:
         if c is None:
             raise SystemExit("pedido não encontrado (use o nome do arquivo que o `circulo pedir` mostrou ou ev<N>)")
         print(json.dumps(c, ensure_ascii=False, indent=2) if args.json else caminho.texto(c))
+        return
+    if args.cmd == "orcamento":
+        from pathlib import Path
+
+        from . import reserva
+        print(reserva.Orcamento(Path(args.data) / reserva.ARQUIVO, reserva.ler(os.environ)).texto())
         return
     if args.cmd == "latencia":
         from . import latencia
