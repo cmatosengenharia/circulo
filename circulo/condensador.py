@@ -12,6 +12,7 @@ Eventos: dicts com 'id', 'tipo' ('erro' | 'arquivo' | 'gate' | outro), 'texto' e
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -93,6 +94,31 @@ def comprimir_historico(msgs: list[dict], limite: int, llm, store, n_protegidos:
     store.set("compressao_historico", {"original": msgs, "resumo": resumo})
     return [*msgs[:n_protegidos], {"role": "user", "content": f"[resumo de {len(meio)} mensagens]\n{resumo}"},
             *msgs[len(msgs) - n_protegidos:]]
+
+
+PROTEGIDO = re.compile(r"```.*?```|`[^`\n]+`|https?://\S+|^#[^\n]*|[\w.~-]*/[\w./<>~-]*|\b[\w-]+\.(?:py|md|toml|json|ya?ml|txt|html|sh|sql)\b"
+                       r"|\bv?\d+(?:\.\d+)+\b", re.S | re.M)
+CORTE = re.compile(r"\b(?:na\s+verdade|na\s+prática|de\s+fato|é\s+importante\s+(?:lembrar|notar)\s+que|é\s+provável\s+que|pode\s+ser\s+que"
+                   r"|parece\s+que|acho\s+que|e\s+com\s+isso|e\s+então|basicamente|simplesmente|realmente|justamente|obviamente"
+                   r"|claramente|certamente|talvez|muito|bem|então|também|just|really|basically|actually|simply|very|quite"
+                   r"|os?|as?|umas?|uns|um|the|an)(?![\w-])[ \t]*", re.I)
+
+
+def protegidas(texto: str) -> list[str]:
+    """Bloco cercado, código inline, URL, cabeçalho, caminho, arquivo e versão: o que a compressão nunca toca."""
+    return PROTEGIDO.findall(texto)
+
+
+def comprimir_prosa(texto: str) -> str:
+    """caveman-compress (JuliusBrussee/caveman), reimplementado sem LLM: as regiões protegidas viram marcadores, a
+    prosa perde artigos, enchimento e hesitações (nunca sujeito nem verbo), os marcadores voltam. Se as regiões não
+    saírem idênticas, devolve o original."""
+    regioes = protegidas(texto)
+    it = iter(range(len(regioes)))
+    prosa = CORTE.sub("", PROTEGIDO.sub(lambda m: f"\0{next(it)}\0", texto))
+    prosa = re.sub(r"[ \t]+([,.;:!?\n])", r"\1", re.sub(r"(?<=\S)[ \t]{2,}", " ", prosa))
+    saida = re.sub(r"\0(\d+)\0", lambda m: regioes[int(m[1])], prosa)
+    return saida if protegidas(saida) == regioes else texto
 
 
 def resumir_incremental(turnos: list[dict], estado: dict, limiar: int, resumir: Callable[[list[dict]], str],
