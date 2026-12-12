@@ -34,7 +34,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `changelog.py` | 25 | Changelog semanal: os PRs mergeados em 7 dias agrupados em produto e infra, cada um com o pedido de origem, e a fração de produto contra a meta do Norte. Usa os PRs de `digest_semanal.prs_da_semana`; PR sem origem sai marcado 'sem pedido', nunca omitido. |
 | `checkpoint.py` | 44 | Checkpoint de sessão: o Developer grava item, branch, próximo passo e arquivos tocados entre marcadores e a sessão seguinte retoma só desse bloco. Técnica de Claude-Code-Game-Studios (session-start.sh). |
 | `ci_causa.py` | 74 | Causa da falha de CI pelos sinais diretos da API de checks, não pela contagem de checks que caíram. |
-| `cli.py` | 316 | circulo doctor | run [--painel] | painel | demo | tick [-n N] | add "38,90 ifood almoço" | pedir "<frase>" | caminho [ref] | latencia | status | resumo | respostas |
+| `cli.py` | 318 | circulo doctor | run [--painel] | painel | demo | tick [-n N] | add "38,90 ifood almoço" | pedir "<frase>" | caminho [ref] | latencia | status | resumo | respostas |
 | `cofre.py` | 247 | Cofre de chaves: o cadastro das integrações sai do arquivo de texto e vai para o cofre do sistema. |
 | `condensador.py` | 184 | Condensador rolante do contexto do Developer, portado do LLMSummarizingCondenser do OpenHands (item #366). |
 | `conexoes.py` | 129 | Conexões ao vivo: o que o loop depende de fora — Jev, Claude Code, LLM, GitHub — e se cada uma responde agora. |
@@ -81,6 +81,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `fatiador.py` | 289 | Fatiador: item do roteiro que acumula falhas locais vira sub-itens validados um a um. |
 | `fazendo.py` | 76 | O que cada agente está fazendo agora — não só quem está trabalhando, mas em quê, e o passo em curso. |
 | `ferramentas.py` | 63 | Ciclo de chamada de ferramenta com liga/desliga por servidor, portado do MCP do NextChat (item #450). |
+| `fidelidade.py` | 39 | Eval de fidelidade dos checks de saída (porte de evals/score_fidelity.py do caveman, github.com/JuliusBrussee/caveman). |
 | `finance.py` | 100 | Cálculos financeiros e invariantes. Só inteiros em centavos. Nenhum agente altera este arquivo sozinho. |
 | `financeiro.py` | 20 | Prontidão do cérebro financeiro: quantos lançamentos reais e meses cobertos faltam para a 1ª pergunta útil (gasto por categoria no mês). Sintético é o lançamento que veio de evento com origem 'demo'. |
 | `fluxo.py` | 388 | Fluxo dos agentes ao vivo: quem fez o quê em cada giro, na ordem, para a tela animar a passagem entre agentes. |
@@ -113,7 +114,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `lancamentos_import.py` | 138 | Importa extrato bancário (OFX/CSV) para o ledger, sem rede e sem LLM. |
 | `lancamentos_pasta.py` | 131 | Pasta monitorada de extratos: cada .ofx/.csv/.eml novo vai para o ledger e sai da pasta. |
 | `landing.py` | 147 | Landing de cada produto criado: uma página em `docs/index.html` do próprio produto (o GitHub Pages serve a pasta docs/ com o index.html como home), com nome, proposta de valor, 3 telas e o link do repositório (pedido #823). |
-| `latencia.py` | 55 | Latência até o merge (pergunta do conselho #695): só lê as decisões do gate (tabela `merges`). |
+| `latencia.py` | 84 | Latência até o merge (pergunta do conselho #695): só lê as decisões do gate (tabela `merges`). |
 | `licoes.py` | 900 | Lições: o loop aprende com os próprios erros como um humano, e o mesmo erro de estrutura só acontece uma vez. |
 | `licoes_confianca.py` | 113 | Confiança das lições como nos 'instintos' do ECC (skill continuous-learning-v2; ADR 0001, ECC-3), portada para SQLite. |
 | `licoes_patch.py` | 31 | Lições por 'patch' e gatilhos de criação, trazidos do `skill_manage` do hermes-agent. |
@@ -188,7 +189,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `sentinela.py` | 94 | Sentinela da entrega: olha o RESULTADO (o que entrou na main), não os erros. |
 | `servidor.py` | 25 | Servidor HTTP do painel e da verificação das telas: threads daemon; aba fechada no meio da resposta não vira traceback; e `encerrando` avisa os fluxos SSE — que giram até o cliente sumir — para sair quando o servidor desliga (2/11: cada painel de teste deixava threads órfãs lendo um banco já apagado a cada 0,4 s). |
 | `silencio.py` | 39 | Silêncio suspeito (pergunta #619): zero incidente aberto só é verde se o loop também não estagnou nem tem lição de estrutura aberta nos últimos 7 dias; ausência de alerta não prova saúde. |
-| `skills.py` | 235 | Skills reutilizadas: catálogo de skills prontas em repositórios públicos, instalação por PR em `.claude/skills/` e a escolha, pelo Jev, de qual skill cada tarefa do Developer deve usar. |
+| `skills.py` | 269 | Skills reutilizadas: catálogo de skills prontas em repositórios públicos, instalação por PR em `.claude/skills/` e a escolha, pelo Jev, de qual skill cada tarefa do Developer deve usar. |
 | `state.py` | 794 | Estado persistente do círculo (SQLite). Tudo que o loop precisa para retomar de onde parou. |
 | `status.py` | 106 | Estado do loop para humanos, derivado do batimento + controles + etapa. Usado pelo painel. |
 | `tecnicas.py` | 318 | Técnicas absorvidas das skills externas (1.75), como PORTÕES MEDIDOS — nunca só texto no prompt. |

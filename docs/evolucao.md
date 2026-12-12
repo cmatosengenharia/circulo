@@ -50,10 +50,14 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 91 · **documentacao** 36 · **correcao** 35 · **seguranca** 21 · **observabilidade** 11 · **velocidade** 6.
+Por tipo: **funcionalidade** 92 · **correcao** 36 · **documentacao** 34 · **seguranca** 19 · **observabilidade** 13 · **velocidade** 6.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #450 | 12/12/2026 | observabilidade (100%) | sim | Decompor o lead time por etapa (fila, developer, CI, gate) e mostrar a etapa dominante no console | pergunta do tech_lead: “Como tech lead, o que falta para um pedido virar PR revisado e mergeado em menos” |
+| #449 | 12/12/2026 | observabilidade (100%) | sim | Item de instalar skill lista os arquivos exatos do upstream e rejeita citar arquivo que não existe | pergunta do arquiteto: “Qual parte do código mais faz o Developer errar e refazer, e como simplificá-la?” |
+| #448 | 12/12/2026 | correcao (39%) | sim | Portar o eval de fidelidade por regex com casos de controle de caveman: o loop testa seus checks de… | item #463 (referencia) |
+| #447 | 12/12/2026 | funcionalidade (56%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #446 | 11/12/2026 | seguranca (70%) | sim | Portar a escrita só após validação, com backup fora da árvore, de caveman: o loop só sobrescreve… | item #462 (referencia) |
 | #445 | 12/12/2026 | seguranca (62%) | sim | Portar a compressão que preserva regiões de código de caveman: o loop comprime a prosa das memórias… | item #461 (referencia) |
 | #444 | 11/12/2026 | funcionalidade (77%) | sim | Portar o limitador de janela deslizante estrita de free-claude-code: o loop não passa de N chamadas… | item #459 (referencia) |
@@ -250,7 +254,3 @@ Por tipo: **funcionalidade** 91 · **documentacao** 36 · **correcao** 35 · **s
 | #244 | 30/10/2026 | correcao (90%) | — | Lição #47: teste de regressão para loop:progresso: havia trabalho pendente e nada avançou em 10… | pergunta do licoes: “Lição #47: teste de regressão para loop:progresso: havia trabalho pendente e nad” |
 | #243 | 29/10/2026 | correcao (83%) | — | PR #243 | — |
 | #242 | 29/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #241 | 29/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #240 | 29/10/2026 | documentacao (100%) | — | Developer: registrar hash e seções do AGENTS.md por tarefa e comparar falha e custo com/sem | pergunta do mercado: “Como líder de equipe, posso registrar convenções e conhecimento do repositório (” |
-| #239 | 29/10/2026 | seguranca (66%) | sim | Canário para o único portão aprendido que nunca barrou: caso sintético que ele deve barrar | pergunta do auditor: “Qual guardrail nunca barrou nada, e como provar com um teste que ele ainda funci” |
-| #238 | 29/10/2026 | seguranca (42%) | sim | Reparo: alvo de teste inexistente vira causa própria 'alvo_inexistente' e cai para o arquivo… | pergunta do operador: “As lições #31 e #35 registram 'ERROR: file or directory not found' ao rodar test” |
