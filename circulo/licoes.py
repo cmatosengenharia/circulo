@@ -72,7 +72,7 @@ CI_INTEIRO = re.compile(r"^checks falhando:.*\bConstitui")   # lição #53: "Con
 ALVO_SUMIDO = re.compile(r"file or directory not found: (tests/[\w./-]+\.py)")   # lição #27: exit 4 é uso; só o caminho citado diz "alvo sumiu"
 ALVO_PYTEST = re.compile(r"ERROR: (?:file or directory )?not found:")
 FALHOU_RESUMO = re.compile(r"FAILED (tests/[\w/]+\.py::\w+)")   # lição #19: o resumo FAILED dá o nó; `timeout=10` no código impresso não é timeout
-FALHOU_CABECALHO = re.compile(r"^_{3,} ([\w.]*test\w*(?:\[[^\]]*\])?) _{3,}$", re.M)
+FALHOU_CABECALHO = re.compile(r"^_+ ([\w.]*test\w*(?:\[[^\]]*\])?) _+$", re.M)   # lição #19: nome longo = `_ nome _`
 
 
 def teste_que_falhou(motivo: str) -> str | None:
