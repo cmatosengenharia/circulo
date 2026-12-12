@@ -43,3 +43,54 @@ def test_jev_escolhe_a_skill_da_tarefa_pela_regra_local(circle, tmp_path):
     assert "/pytest-skill" in txt and "SKILL.md" in txt and skills.texto_para_prompt([]) == ""
     q = Question("choice", "?", {"a": "nada a ver", "nenhuma": "n"})
     assert skills.regra(circle.ctx.dl.jev, "skills_para_tarefa", q, {"tarefa": "zzz"}).value == "nenhuma"
+
+
+def test_item_de_instalar_skill_lista_os_arquivos_do_upstream_e_rejeita_citacao_fora_dela(circle, tmp_path):
+    """Lição #109, item 404 (sharp-edges): o texto pedia 'SKILL.md e os scripts que ele cita' e o diff trazia só
+    SKILL.md e LICENSE.txt; 48 falhas locais. O item diz os arquivos exatos do diretório no upstream."""
+    s = circle.store
+    s.x("UPDATE roadmap SET status='feito'")
+    s.set("skills_catalogo", [{"nome": "sharp-edges", "repo": "https://github.com/trailofbits/skills",
+                               "caminho": "skills/sharp-edges", "area": "seguranca", "para": "x", "licenca": "MIT"}])
+    (iid,) = skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
+    detalhe = s.one("SELECT detalhe FROM roadmap WHERE id=?", (iid,))["detalhe"]
+    assert "`LICENSE.txt`, `SKILL.md`" in detalhe
+    assert "scripts" not in detalhe and "referências" not in detalhe
+    s.set(skills.KV_PEDIDOS, {})
+    s.set("skills_catalogo", [{"nome": "y", "repo": "https://github.com/x/y", "caminho": "skills/y", "area": "seguranca",
+                               "para": "roda os scripts/check.py da pasta", "licenca": "MIT"}])
+    assert skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: ["SKILL.md"]) == []        # cita o que não existe
+    assert skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: ["SKILL.md", "scripts/"]) != []
+    s.set(skills.KV_PEDIDOS, {})
+    assert skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: []) == []                   # sem a lista, não cria
+
+
+def test_licao_109_item_aberto_com_o_texto_antigo_ganha_a_lista_exata_do_upstream(circle, tmp_path):
+    """Lição #109: o item 404 (sharp-edges) já estava na fila com 'SKILL.md e os scripts que ele cita'; só itens novos
+    não bastam. O item aberto com o texto antigo é reescrito com os arquivos do upstream."""
+    s = circle.store
+    s.x("UPDATE roadmap SET status='feito'")
+    s.set("skills_catalogo", [{"nome": "sharp-edges", "repo": "https://github.com/trailofbits/skills",
+                               "caminho": "skills/sharp-edges", "area": "seguranca", "para": "x", "licenca": "MIT"}])
+    iid = s.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+              ("Instalar a skill sharp-edges", "Copiar a pasta (SKILL.md e os scripts que ele cita), sem alterar.",
+               "referencia", "bloqueado", "skill do catálogo", 1, 0, 0))
+    s.set(skills.KV_PEDIDOS, {"sharp-edges": {"item": iid, "em": 0}})
+    assert skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"]) == []
+    detalhe = s.one("SELECT detalhe FROM roadmap WHERE id=?", (iid,))["detalhe"]
+    assert "scripts" not in detalhe and "`LICENSE.txt`, `SKILL.md`" in detalhe
+
+
+def test_arquivos_upstream_le_o_diretorio_pela_api_do_github(monkeypatch, sem_listagem_do_github):
+    import io
+    import json
+
+    pedidos = []
+
+    def abrir(req, timeout):
+        pedidos.append(req.full_url)
+        return io.BytesIO(json.dumps([{"name": "SKILL.md", "type": "file"}, {"name": "references", "type": "dir"}]).encode())
+
+    monkeypatch.setattr(skills.urllib.request, "urlopen", abrir)
+    assert sem_listagem_do_github("https://github.com/trailofbits/skills", "skills/sharp-edges") == ["SKILL.md", "references/"]
+    assert pedidos == ["https://api.github.com/repos/trailofbits/skills/contents/skills/sharp-edges"]
