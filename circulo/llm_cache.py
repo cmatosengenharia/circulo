@@ -15,7 +15,7 @@ import hashlib
 import json
 import time
 
-from . import limite
+from . import limite, reserva
 from .llm import LLMResult, pode_repetir
 from .registro import registrar
 from .state import Store
@@ -68,8 +68,9 @@ def gerar(store: Store, llm, *, papel: str, project_id: int | None, system: str,
     while True:
         t0 = time.time()
         try:
-            with limite.MODELO:
+            with limite.MODELO, reserva.de(store).etapa(papel, max_tokens + (len(system) + len(prompt)) // 4) as e:
                 out = llm.generate(system=system, prompt=prompt, model=model, max_tokens=max_tokens, web_search=web_search)
+                e.real = out.tokens
             break
         except Exception as exc:
             cid = registrar(store, tick=store.tick, project_id=project_id, papel=papel, modelo=model, escolha=escolha,
