@@ -54,7 +54,7 @@ def test_licao_109_item_de_instalacao_exige_nomear_no_origem_o_que_nao_veio(circ
     s.set("skills_catalogo", [{"nome": "sharp-edges", "repo": "https://github.com/trailofbits/skills",
                                "caminho": "plugins/sharp-edges/skills/sharp-edges", "area": "seguranca", "para": "x",
                                "licenca": "CC-BY-SA-4.0"}])
-    (iid,) = skills.pedir_instalacao(s, tmp_path)
+    (iid,) = skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
     detalhe = s.one("SELECT detalhe FROM roadmap WHERE id=?", (iid,))["detalhe"]
     assert "nomeado no `ORIGEM.md`" in detalhe and "test_licao_109_regressao" in detalhe
     assert "Com qualquer licença" not in detalhe                    # a regra de licença do item não muda

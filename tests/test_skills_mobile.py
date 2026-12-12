@@ -27,12 +27,12 @@ def test_expo_esta_no_catalogo_com_area_mobile_e_licenca_mit(circle):
 def test_expo_so_e_pedida_quando_um_produto_pendente_pede_app_movel(circle, tmp_path):
     s = circle.store
     s.x("UPDATE roadmap SET status='feito'")
-    ids = skills.pedir_instalacao(s, tmp_path, maximo=100)
+    ids = skills.pedir_instalacao(s, tmp_path, maximo=100, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
     assert len(ids) == len(skills.CATALOGO) - len(EXPO) and not any("expo-" in t for t in _titulos(s, ids))
-    assert not any("expo-" in t for t in _titulos(s, skills.pedir_instalacao(s, tmp_path, maximo=100)))   # itens de referência não contam
+    assert not any("expo-" in t for t in _titulos(s, skills.pedir_instalacao(s, tmp_path, maximo=100, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])))   # itens de referência não contam
     s.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,estudo,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
         ("Aprovar o vídeo pelo celular: app iOS e Android da esteira", "casca nativa", "pedido_cassio", "pendente", "", 1, "", 1.0, 1.0))
-    ids2 = skills.pedir_instalacao(s, tmp_path, maximo=100)
+    ids2 = skills.pedir_instalacao(s, tmp_path, maximo=100, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
     assert sorted(t.split()[3] for t in _titulos(s, ids2)) == sorted(EXPO)
     assert all("app móvel" in t and "expo/skills" in t for t in _titulos(s, ids2))
 
