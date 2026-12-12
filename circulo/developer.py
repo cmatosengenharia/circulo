@@ -233,6 +233,22 @@ def linha_pr(ev: dict | None) -> str:
             f"(com_convencoes={int(ev['com_convencoes'])}).")
 
 
+FECHO_CORRECAO = """Sua resposta final foi barrada antes de abrir o PR: {motivo}. Não mude código. Responda só com a
+mensagem final completa, terminando com a linha "{secao}: <o que ficou sem checar e o risco>" (ou "nada: <por quê>")."""
+
+
+def corrigir_fecho(resposta: str, pedir) -> tuple[bool, str, str]:
+    """Lição #112: a resposta sem o fecho 'Não verificado / pulado' só caía no portão de abrir PR, e a rodada de reparo
+    nem era tentada com a lição reincidente. Aqui ela ganha 1 turno barato (`pedir`, na mesma sessão) com o motivo exato;
+    um turno só, como o stop_hook_active do Claude Code. Devolve (ok, texto da seção ou motivo, resposta)."""
+    from . import lacunas
+    ok, motivo = lacunas.checar(resposta)
+    if not ok:
+        resposta = pedir(FECHO_CORRECAO.format(motivo=motivo, secao=lacunas.SECAO))
+        ok, motivo = lacunas.checar(resposta)
+    return ok, motivo, resposta
+
+
 class GitHubComConvencoes:
     """O GitHub do Developer: cada PR aberto leva no corpo o evento de convenções da tarefa."""
 
