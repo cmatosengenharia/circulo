@@ -6,6 +6,7 @@ andamento'/'checks ausentes' = CI, 'atrás da main' = rebase, 'todos os gates pa
 com a etapa dominante e o percentual dela; `texto` é o que o console (`circulo latencia`) mostra."""
 from __future__ import annotations
 
+import statistics
 import time
 
 from .caminho import CI_EM_CURSO, _dur
@@ -13,6 +14,7 @@ from .caminho import CI_EM_CURSO, _dur
 JANELA = 7 * 86400
 QUANTOS = 5
 NOMES = {"ci": "CI", "rebase": "rebase", "merge": "merge", "outra": "outra"}
+ETAPAS_LEAD = {"fila": "fila", "developer": "developer", "ci_gate": "CI/gate"}
 
 
 def etapa(motivo: str) -> str:
@@ -44,6 +46,33 @@ def mais_lentos(store, agora: float | None = None, n: int = QUANTOS) -> list[dic
         prs.append({"pr": m["pr"], "decisoes": len(decisoes), "total_s": total, "por_etapa": soma, "etapa": dominante,
                     "pct": round(100 * soma[dominante] / total) if total > 0 else 100})
     return sorted(prs, key=lambda p: -p["total_s"])[:n]
+
+
+def etapas_lead_time(store, agora: float | None = None) -> dict:
+    """Pergunta do conselho #1267: o lead time de norte.medir (item criado → merge) dos PRs mergeados em 7 dias, em etapas
+    contíguas — a soma de cada PR é o total: fila (item → 1ª sessão do Developer), developer (→ PR aberto), ci_gate
+    (→ merge). Sem sessão registrada no rastro, a sessão conta como a abertura do PR e `sem_sessao` conta esses PRs."""
+    agora = time.time() if agora is None else agora
+    prs, sem_sessao = [], 0
+    for p in store.q("SELECT p.number, p.created_at aberto, p.updated_at mergeado, r.created_at criado, (SELECT MIN(em) FROM elos "
+                     "WHERE de='item:'||r.id AND relacao='developer' AND para LIKE 'giro:%') sessao FROM prs p "
+                     "JOIN roadmap r ON r.id=p.item_id WHERE p.status='mergeado' AND p.updated_at>=?", (agora - JANELA,)):
+        sem_sessao += p["sessao"] is None
+        sessao = min(max(p["sessao"] or p["aberto"], p["criado"]), p["aberto"])
+        prs.append({"pr": p["number"], "fila_h": (sessao - p["criado"]) / 3600, "developer_h": (p["aberto"] - sessao) / 3600,
+                    "ci_gate_h": (p["mergeado"] - p["aberto"]) / 3600, "total_h": (p["mergeado"] - p["criado"]) / 3600})
+    mediana = {e: round(statistics.median(p[f"{e}_h"] for p in prs), 1) for e in ETAPAS_LEAD} if prs else {}
+    return {"prs": prs, "mediana_h": mediana, "dominante": max(mediana, key=mediana.get) if mediana else None,
+            "sem_sessao": sem_sessao}
+
+
+def texto_lead_time(d: dict) -> str:
+    if not d["prs"]:
+        return "Lead time por etapa: nenhum PR mergeado nos últimos 7 dias."
+    partes = [f"{ETAPAS_LEAD[e]} {v:g} h" + (" ◀ dominante" if e == d["dominante"] else "") for e, v in d["mediana_h"].items()]
+    aviso = (f"\n  {d['sem_sessao']} PR sem sessão do Developer no rastro: a espera dele conta como fila"
+             if d["sem_sessao"] else "")
+    return f"Lead time (pedido → merge) de {len(d['prs'])} PRs, mediana por etapa: " + " · ".join(partes) + aviso
 
 
 def texto(lentos: list[dict]) -> str:
