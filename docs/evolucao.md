@@ -50,10 +50,20 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 86 · **documentacao** 39 · **correcao** 36 · **seguranca** 18 · **observabilidade** 15 · **velocidade** 6.
+Por tipo: **funcionalidade** 91 · **documentacao** 36 · **correcao** 35 · **seguranca** 21 · **observabilidade** 11 · **velocidade** 6.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #446 | 11/12/2026 | seguranca (70%) | sim | Portar a escrita só após validação, com backup fora da árvore, de caveman: o loop só sobrescreve… | item #462 (referencia) |
+| #445 | 12/12/2026 | seguranca (62%) | sim | Portar a compressão que preserva regiões de código de caveman: o loop comprime a prosa das memórias… | item #461 (referencia) |
+| #444 | 11/12/2026 | funcionalidade (77%) | sim | Portar o limitador de janela deslizante estrita de free-claude-code: o loop não passa de N chamadas… | item #459 (referencia) |
+| #443 | 11/12/2026 | seguranca (87%) | sim | Portar o backoff exponencial com jitter e Retry-After de free-claude-code: o loop espera o tempo… | item #458 (referencia) |
+| #442 | 11/12/2026 | funcionalidade (87%) | sim | Portar o veredito de falha classificado (retentável ou não) de free-claude-code: o loop decide… | item #457 (referencia) |
+| #441 | 11/12/2026 | funcionalidade (48%) | sim | Lição #115: developer:reparo: rodada 1/1 não resolveu; 531 tokens | item #460 (erro) |
+| #440 | 11/12/2026 | correcao (96%) | — | Portar o aviso de mapa desatualizado na abertura da sessão de Understand-Anything: o Developer… | item #456 (referencia) |
+| #439 | 11/12/2026 | funcionalidade (68%) | sim | Portar a validação de perda de símbolos antes de publicar de Understand-Anything: o loop bloqueia o… | item #455 (referencia) |
+| #438 | 11/12/2026 | funcionalidade (69%) | sim | Portar a decisão incremental SKIP/PARTIAL/ARCHITECTURE/FULL por impressão digital estrutural de Understand-Any | item #454 (referencia) |
+| #437 | 11/12/2026 | funcionalidade (86%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #436 | 10/12/2026 | funcionalidade (99%) | sim | Portar o 'congelar código repetido em script' de awesome-claude-skills: o loop salva em scripts/ o… | item #453 (referencia) |
 | #435 | 10/12/2026 | funcionalidade (98%) | sim | Portar a divulgação progressiva em 3 níveis de awesome-claude-skills: o Developer vê só nome e… | item #452 (referencia) |
 | #434 | 10/12/2026 | funcionalidade (95%) | sim | Portar o validador de skill como portão de saída de awesome-claude-skills: o loop só marca uma skill instalada | item #451 (referencia) |
@@ -244,13 +254,3 @@ Por tipo: **funcionalidade** 86 · **documentacao** 39 · **correcao** 36 · **s
 | #240 | 29/10/2026 | documentacao (100%) | — | Developer: registrar hash e seções do AGENTS.md por tarefa e comparar falha e custo com/sem | pergunta do mercado: “Como líder de equipe, posso registrar convenções e conhecimento do repositório (” |
 | #239 | 29/10/2026 | seguranca (66%) | sim | Canário para o único portão aprendido que nunca barrou: caso sintético que ele deve barrar | pergunta do auditor: “Qual guardrail nunca barrou nada, e como provar com um teste que ele ainda funci” |
 | #238 | 29/10/2026 | seguranca (42%) | sim | Reparo: alvo de teste inexistente vira causa própria 'alvo_inexistente' e cai para o arquivo… | pergunta do operador: “As lições #31 e #35 registram 'ERROR: file or directory not found' ao rodar test” |
-| #237 | 29/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #236 | 28/10/2026 | observabilidade (82%) | sim | Painel: estado único derivado de cada pedido do humano (recebido/andamento/bloqueado/entregue) e há… | pergunta do usuario: “Para cada pedido do humano, o painel mostra hoje um estado único e atual (recebi” |
-| #235 | 28/10/2026 | observabilidade (75%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #234 | 28/10/2026 | documentacao (98%) | — | Lição #59: teste de regressão para developer:agente: maximo de passos | pergunta do licoes: “Lição #59: teste de regressão para developer:agente: maximo de passos” |
-| #233 | 28/10/2026 | correcao (77%) | sim | Lição #15: teste de regressão para rastro:cadeia: item planejado pelo loop sem a pergunta do… | pergunta do licoes: “Lição #15: teste de regressão para rastro:cadeia: item planejado pelo loop sem a” |
-| #232 | 28/10/2026 | correcao (70%) | — | PR #232 | — |
-| #231 | 28/10/2026 | documentacao (0%) | — | Lição sem_prevencao com reincidência ≥3 vira item de roteiro 'escrever teste de regressão' (uma vez… | pergunta do cetico: “As lições #70 e #71 estão 'validada', mas os mesmos erros voltaram nas lições #7” |
-| #230 | 28/10/2026 | funcionalidade (84%) | sim | Entrada manual de uma linha ('mercado 45,90 ontem') → lançamento, com dedupe por hash e pergunta se… | pergunta do financeiro: “Hoje há zero lançamentos reais. Dá para criar uma entrada manual de uma linha (p” |
-| #229 | 28/10/2026 | observabilidade (100%) | sim | Medir rodadas de comentário de revisão por PR até o merge e expor a mediana na evidência | pergunta do mercado: “Como revisor do time, posso comentar num PR do loop e ver o agente iterar naquel” |
-| #228 | 28/10/2026 | observabilidade (100%) | sim | Registrar o canal de origem de cada pedido e contar os pedidos da semana por canal | pergunta do mercado: “Como engenheiro do time, posso abrir um pedido direto de um issue, de um comentá” |
