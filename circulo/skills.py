@@ -16,8 +16,10 @@ cada uma é conferida pelo Developer no PR (o item diz isso); "desconhecida" sig
 """
 from __future__ import annotations
 
+import json
 import re
 import time
+import urllib.request
 from pathlib import Path
 
 from .decision import Decision, Question
@@ -89,6 +91,7 @@ AREAS = {"documentos": "documentos", "frontend": "frontend", "testes": "testes",
          "seguranca": "segurança", "video": "vídeo", "mobile": "app móvel", "mcp": "MCP", "meta": "meta"}
 _FRONT = re.compile(r"(?i)\.html|painel|tela|css|frontend|console|card|layout|tema\.py")
 _MOBILE = re.compile(r"(?i)\b(app|ios|android|expo)\b")
+_CITA = {"scripts/": re.compile(r"(?i)\bscripts\b"), "references/": re.compile(r"(?i)\b(references?|referências)\b")}
 REGRA_APP = ("Regra do app da esteira: strangler fig — começar pela casca nativa (Expo) e trocar as telas web por nativas "
              "uma a uma, nunca reescrever tudo de uma vez.")
 
@@ -156,25 +159,56 @@ def instaladas(repo_dir: Path | str) -> list[dict]:
     return out
 
 
-def pedir_instalacao(store, repo_dir: Path | str, agora: float | None = None, maximo: int = MAX_ITENS_POR_DIA) -> list[int]:
-    """Item de origem `referencia` por skill do catálogo ainda não instalada nem pedida, até `maximo` por passagem (1×/dia)."""
+def arquivos_upstream(repo: str, caminho: str, timeout: float = 15.0) -> list[str]:
+    """Os nomes no diretório da skill no upstream (pasta com `/` no fim), pela API de conteúdo do GitHub."""
+    url = f"https://api.github.com/repos/{repo.split('github.com/')[-1].strip('/')}/contents/{caminho.strip('/')}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "circulo"}), timeout=timeout) as r:
+        return [e["name"] + ("/" if e.get("type") == "dir" else "") for e in json.load(r)]
+
+
+def _detalhe(c: dict, listar) -> str | None:
+    """O texto do item com os arquivos exatos do diretório no upstream; None sem a lista ou citando scripts/references
+    que ela não tem (lição #109: o item 404 pedia scripts que o diff não trazia)."""
+    try:
+        arquivos = listar(c["repo"], c.get("caminho", ""))
+    except (OSError, ValueError, KeyError, TypeError):
+        arquivos = []
+    detalhe = (f"Copiar a pasta `{c['caminho']}` de {c['repo']} para `.claude/skills/{c['nome']}/` — arquivos no upstream, "
+               f"exatamente: {', '.join(f'`{a}`' for a in arquivos)} — sem alterar o conteúdo. Para que serve: {c['para']}. Licença conhecida: {c['licenca']} — confira a licença no repositório; "
+               "source-available ou sem licença: traga só o SKILL.md com a atribuição e a URL, e registre no PR. "
+               "Todo arquivo citado pelo SKILL.md que não vier na pasta fica nomeado no `ORIGEM.md` da pasta, um a um, com a URL "
+               "e o motivo (tests/test_licao_109_regressao.py confere). "
+               "Sucesso: `circulo/skills.validar_skill` não acha erro no frontmatter e `circulo/skills.instaladas(repo)` "
+               "lista a skill com a descrição do cabeçalho; nenhum teste quebra.")
+    if not arquivos or any(p.search(detalhe) and d not in arquivos for d, p in _CITA.items()):
+        return None
+    return detalhe
+
+
+def pedir_instalacao(store, repo_dir: Path | str, agora: float | None = None, maximo: int = MAX_ITENS_POR_DIA,
+                     listar=None) -> list[int]:
+    """Item de origem `referencia` por skill do catálogo ainda não instalada nem pedida, até `maximo` por passagem (1×/dia).
+    O item diz os arquivos exatos do diretório no upstream (`_detalhe`); o item aberto com o texto antigo ("SKILL.md e
+    os scripts que ele cita", como o 404) é reescrito."""
     agora = agora or time.time()
+    listar = listar or arquivos_upstream
     pedidas = store.get(KV_PEDIDOS) or {}
+    por_nome = {c["nome"]: c for c in catalogo(store)}
+    for nome, p in pedidas.items():
+        r = store.one("SELECT detalhe FROM roadmap WHERE id=? AND status NOT IN ('feito','descartado')", (p.get("item"),))
+        if r and "scripts que ele cita" in (r["detalhe"] or "") and nome in por_nome and (novo := _detalhe(por_nome[nome], listar)):
+            store.x("UPDATE roadmap SET detalhe=?, updated_at=? WHERE id=?", (novo, agora, p["item"]))
     ja = {s["nome"] for s in instaladas(repo_dir)} | set(pedidas)
     produto_mobile = any(_MOBILE.search(f"{r['titulo']}\n{r['detalhe'] or ''}") for r in store.q(
         "SELECT titulo, detalhe FROM roadmap WHERE status IN ('pendente','em_andamento') AND origem!='referencia'"))
     ids = []
-    for c in catalogo(store):
+    for c in por_nome.values():
         if c["nome"] in ja or (c.get("area") == "mobile" and not produto_mobile):
             continue
         titulo = f"Instalar a skill {c['nome']} ({AREAS.get(c['area'], c['area'])}) em .claude/skills a partir de {c['repo'].split('github.com/')[-1]}"
-        detalhe = (f"Copiar a pasta `{c['caminho']}` de {c['repo']} para `.claude/skills/{c['nome']}/` (SKILL.md e os scripts que ele cita), "
-                   f"sem alterar o conteúdo. Para que serve: {c['para']}. Licença conhecida: {c['licenca']} — confira a licença no repositório; "
-                   "source-available ou sem licença: traga só o SKILL.md com a atribuição e a URL, e registre no PR. "
-                   "Todo arquivo citado pelo SKILL.md que não vier na pasta fica nomeado no `ORIGEM.md` da pasta, um a um, com a URL "
-                   "e o motivo (tests/test_licao_109_regressao.py confere). "
-                   "Sucesso: `circulo/skills.validar_skill` não acha erro no frontmatter e `circulo/skills.instaladas(repo)` "
-                   "lista a skill com a descrição do cabeçalho; nenhum teste quebra.")
+        detalhe = _detalhe(c, listar)
+        if detalhe is None:
+            continue
         ordem = (store.one("SELECT COALESCE(MAX(ordem),0) m FROM roadmap")["m"] or 0) + 1
         iid = store.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,estudo,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
                       (titulo[:160], detalhe, "referencia", "pendente", f"skill do catálogo: {c['repo']}/{c['caminho']}", ordem,
