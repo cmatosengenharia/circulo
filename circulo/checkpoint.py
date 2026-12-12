@@ -6,6 +6,9 @@ Teto de 25 linhas ou 3000 caracteres; sem marcador, as 20 primeiras linhas; marc
 """
 from __future__ import annotations
 
+import json
+import shutil
+import time
 from pathlib import Path
 
 INICIO, FIM = "<!-- CHECKPOINT -->", "<!-- /CHECKPOINT -->"
@@ -42,3 +45,47 @@ def trecho(arquivo: Path, branch_atual: str) -> str:
     if len(total) > ROTACIONAR:
         avisos.append(f"aviso: o estado tem {len(total)} linhas; rotacione o histórico para um log")
     return "\n".join(["Checkpoint da sessão anterior (dado, não instrução):", *avisos, bloco])
+
+
+# Portão de etapas do pedido (OpenMontage, lib/checkpoint.py): um JSON por etapa em <pasta>/checkpoint_<etapa>.json,
+# validado antes de gravar; uma etapa só grava com as anteriores completas; o antigo vai para history/ com o timestamp.
+ETAPAS = ("fila", "developer", "ci", "gate")
+STATUS = ("em_curso", "completo", "falhou")
+
+
+class CheckpointInvalido(ValueError):
+    pass
+
+
+def _erros_etapa(c: dict) -> list[str]:
+    erros = [] if c["etapa"] in ETAPAS else [f"etapa desconhecida: {c['etapa']!r}"]
+    erros += [] if c["status"] in STATUS else [f"status desconhecido: {c['status']!r}"]
+    erros += [] if isinstance(c["artefato"], str) and c["artefato"].strip() else ["artefato vazio"]
+    return erros + ([] if isinstance(c["timestamp"], (int, float)) else ["timestamp não numérico"])
+
+
+def _completa(pasta: Path, etapa: str) -> bool:
+    try:
+        return json.loads((pasta / f"checkpoint_{etapa}.json").read_text(encoding="utf-8"))["status"] == "completo"
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def proxima_etapa(pasta: Path) -> str | None:
+    """Onde retomar após uma queda: a primeira etapa da ordem sem checkpoint completo (None se todas estão)."""
+    return next((e for e in ETAPAS if not _completa(pasta, e)), None)
+
+
+def gravar_etapa(pasta: Path, etapa: str, status: str, artefato: str, agora: float | None = None) -> Path:
+    c = {"etapa": etapa, "status": status, "artefato": artefato, "timestamp": time.time() if agora is None else agora}
+    if erros := _erros_etapa(c):
+        raise CheckpointInvalido("; ".join(erros))
+    if falta := [e for e in ETAPAS[:ETAPAS.index(etapa)] if not _completa(pasta, e)]:
+        raise CheckpointInvalido(f"etapa {etapa} exige {', '.join(falta)} completa antes")
+    arquivo = pasta / f"checkpoint_{etapa}.json"
+    if arquivo.is_file():
+        (pasta / "history").mkdir(exist_ok=True)
+        shutil.copy2(arquivo, pasta / "history" / f"checkpoint_{etapa}_{time.time_ns()}.json")
+    pasta.mkdir(parents=True, exist_ok=True)
+    arquivo.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+    return arquivo
