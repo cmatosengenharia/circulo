@@ -16,6 +16,7 @@ from circulo.registro import registrar as registrar_llm
 from circulo.reparo import REPARO, DeveloperComReparo
 
 from test_fatiador import preparar, subs
+from test_reparo import SemFechoAgent, dev_de
 from test_self_dev import TEST_CMD, FakeGH, FixAgent, erro_recorrente, repo  # noqa: F401 — fixture do repositório
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -308,3 +309,33 @@ def test_relatorio_de_convencoes_pela_linha_de_comando_so_da_janela(circle):
     r = json.loads(saida.getvalue())
     assert r["controle"]["tarefas"] == 1 and r["com"]["tarefas"] == 0 and r["aceito"] is None
     assert r["passos"]["tarefas"] == 0 and r["passos"]["fracao_acima_de_80"] is None
+
+
+def test_licao_112_resposta_sem_fecho_ganha_um_turno_de_correcao_com_o_diagnostico():
+    """Lição #112: sem 'Não verificado / pulado' a falha só aparecia no portão de abrir PR (3 de 3 em 24 h). A resposta
+    sem o fecho dispara 1 turno barato na mesma sessão, com o motivo exato; a resposta com o fecho passa direto."""
+    pedidos = []
+
+    def pedir(prompt):
+        pedidos.append(prompt)
+        return "Mudou app.py.\nNão verificado / pulado: nada: a suíte cobre o caminho novo"
+
+    ok, texto, corrigida = developer.corrigir_fecho("Mudou app.py.", pedir)
+    assert len(pedidos) == 1 and "Não verificado / pulado" in pedidos[0] and "não tem a seção" in pedidos[0]
+    assert ok and texto == "nada: a suíte cobre o caminho novo" and corrigida.startswith("Mudou app.py.")
+
+    pronta = "Mudou app.py.\nNão verificado / pulado: nada: coberto por tests/test_app.py"
+    assert developer.corrigir_fecho(pronta, pedir) == (True, "nada: coberto por tests/test_app.py", pronta)
+    assert len(pedidos) == 1
+
+
+def test_licao_112_licao_reincidente_nao_impede_o_pr_o_turno_barato_poe_o_fecho(circle, repo, tmp_path):  # noqa: F811
+    """Lição #112 (3 de 3 barradas em 24 h): com a lição do fecho reincidente, `_ja_desistiu` pulava a rodada de reparo e
+    o PR nunca abria. O portão de abrir PR pede o fecho num turno barato, sem mudar código, e o PR abre."""
+    erro_recorrente(circle)
+    agent = SemFechoAgent(declara_na=2)
+    dev, gh = dev_de(circle, repo, tmp_path, agent)
+    dev._ja_desistiu = lambda sig: True
+    r = dev.run_once()
+    assert r.status == "proposto" and gh.prs, r.detalhe
+    assert len(agent.tasks) == 2 and agent.tasks[1].startswith("Sua resposta final foi barrada antes de abrir o PR")
