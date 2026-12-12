@@ -1,0 +1,34 @@
+{
+  "casos": [
+    {
+      "check": "lacunas",
+      "origem": "PR sem justificativa no fecho 'Não verificado / pulado' (regra do ponytail)",
+      "aprovada": "Mudou circulo/x.py.\n\nNão verificado / pulado: nada: a suíte cobre o caminho novo",
+      "reprovada": "Mudou circulo/x.py.\n\nNão verificado / pulado: nada"
+    },
+    {
+      "check": "resposta_direta",
+      "origem": "resposta final com preâmbulo (técnica resposta_direta)",
+      "aprovada": "Mudou tests/test_x.py e circulo/x.py.\npytest -q: verde.\nNão verificado / pulado: nada: coberto",
+      "reprovada": "Perfeito, mudei tests/test_x.py e circulo/x.py.\npytest -q: verde.\nNão verificado / pulado: nada: coberto"
+    },
+    {
+      "check": "veredito",
+      "origem": "lição #22: resposta do LLM sem JSON válido; o veredito tolera cerca de código e texto em volta",
+      "aprovada": "Revisei o diff.\n```json\n{\"aprovado\": true, \"problemas\": [], \"risco\": \"baixo\"}\n```",
+      "reprovada": "```json\n{\"aprovado\": false, \"problemas\": [\"o teste novo não falha sem a correção\"], \"risco\": \"medio\"}\n```"
+    },
+    {
+      "check": "lixo",
+      "origem": "pasta .shim* deixada no worktree pelo Developer",
+      "aprovada": ".shimmer",
+      "reprovada": ".shim2"
+    },
+    {
+      "check": "dispensa",
+      "origem": "dispensa de regra reflexo sem motivo no corpo do PR (ADR 0016)",
+      "aprovada": "dispensa: revisao — falso positivo: o teste existe em tests/test_x.py",
+      "reprovada": "dispensa: revisao"
+    }
+  ]
+}
