@@ -51,6 +51,15 @@ def sem_limite_de_chamadas(monkeypatch):
     monkeypatch.setattr(limite, "MODELO", limite.Limitador(limite.Limites(10**9, 1)))
 
 
+@pytest.fixture(autouse=True)
+def sem_listagem_do_github(monkeypatch):
+    # o item de instalar skill lista o diretório no upstream pela API do GitHub: nos testes, nunca a rede (lição #19)
+    from circulo import skills
+    real = skills.arquivos_upstream
+    monkeypatch.setattr(skills, "arquivos_upstream", lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
+    return real
+
+
 @pytest.fixture
 def clock():
     return Clock(NOON)
