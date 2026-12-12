@@ -1,6 +1,6 @@
 # Documentação do Círculo
 
-Gerada pelo **Redator técnico** do loop em 11/12/2026 (versão 1.76.5) a partir do código, do banco e do CHANGELOG —
+Gerada pelo **Redator técnico** do loop em 12/12/2026 (versão 1.76.5) a partir do código, do banco e do CHANGELOG —
 nenhum número aqui é estimado. O agente roda quando há entrega nova e abre um PR só com esta pasta.
 
 | Documento | O que tem |
