@@ -90,9 +90,10 @@ def _kv(s, k, default=None):
 
 
 # ------------------------------------------------------------------ causa da falha de um neurônio (pergunta #511)
-# A pausa é decisão já tomada (disjuntor, conta sem crédito): vence o timeout que a causou. Depois, o que repetir resolve;
-# por fim, o que repetir dá o mesmo. Um número solto ("500 linhas") não é status HTTP.
-PAUSA = re.compile(r"disjuntor|circuito ?aberto|credit balance", re.I)
+# A pausa é decisão já tomada (disjuntor, conta sem crédito, rodadas da revisão dupla esgotadas): vence o timeout que a
+# causou ou que os achados citam. Depois, o que repetir resolve; por fim, o que repetir dá o mesmo. Um número solto
+# ("500 linhas") não é status HTTP.
+PAUSA = re.compile(r"disjuntor|circuito ?aberto|credit balance|sem acordo entre Validador e Jev", re.I)
 TRANSITORIA = re.compile(r"timed? ?out|rate.?limit|too many requests|overloaded|bad gateway|service unavailable"
                          r"|connection (?:reset|refused|aborted)|(?:HTTP(?: Error)?|status|code)\W{0,3}(?:429|5\d\d)\b"
                          r"|JSONDecodeError|Expecting value|Unterminated string|sem_json", re.I)

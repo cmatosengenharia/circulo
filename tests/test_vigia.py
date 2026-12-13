@@ -329,6 +329,22 @@ def test_causa_da_falha_do_neuronio_e_classificada_por_regra_e_so_a_transitoria_
     assert vigia.classificar_causa(None) == "desconhecida"
 
 
+def test_revisao_dupla_esgotada_e_deterministica_e_nao_repete(tmp_path):
+    """Pergunta #1325: developer:abrir_pr:revisao_dupla_validador_jev teve 31 falhas, todas 'desconhecida'. O portão só
+    falha depois das rodadas esgotadas; os achados são texto livre e não podem virar 'transitoria' por citar timeout."""
+    from circulo import revisao_dupla
+    from circulo.state import Store
+    s = Store(tmp_path / "c.db")
+    s.x(revisao_dupla.ESQUEMA)
+    s.x("INSERT INTO revisao_dupla(item, wt, rodada, llm, jev, decisao, achados, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (7, str(tmp_path.resolve()), 2, 1, 0, "devolver", '["Jev (rubrica, testes=0.2): teste sem timeout"]', 0.0))
+    motivo = revisao_dupla.portao(s, 7, tmp_path).motivo
+    assert "sem acordo entre Validador e Jev" in motivo
+    assert vigia.classificar_causa(motivo) == "deterministica"
+    assert vigia.pode_repetir(motivo) is False
+    assert vigia.causas_por_classe([motivo] * 31)["desconhecida"] == 0
+
+
 def test_so_a_causa_transitoria_aciona_o_retry_com_backoff_do_planejador(circle, monkeypatch):
     """Pergunta #511: o timeout repete uma vez com espera; o mesmo timeout vindo do disjuntor aberto (determinística) não."""
     from circulo import planejador as pl

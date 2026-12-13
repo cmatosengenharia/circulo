@@ -229,3 +229,25 @@ def test_licao_44_agente_que_nunca_declara_nao_abre_pr_nem_estoura(circle, repo,
     r = dev.run_once()
     assert r.status != "proposto" and not gh.prs
     assert "Não verificado / pulado" in r.detalhe
+
+
+def test_revisao_dupla_esgotada_vai_ao_fatiador_sem_rodada_de_reparo(circle, repo, tmp_path, monkeypatch):  # noqa: F811
+    """Pergunta #1325: developer:abrir_pr:revisao_dupla_validador_jev falhou 31x em 31. O veredito sem acordo só sai
+    depois das rodadas esgotadas e é determinístico: outra rodada de reparo dá o mesmo; o item vai ao fatiador."""
+    from test_self_dev import FixAgent
+
+    from circulo import fatiador, revisao_dupla
+    from circulo.neuronios import Resultado
+    from circulo.vigia import classificar_causa
+    motivo = "2 rodadas sem acordo entre Validador e Jev: Jev (rubrica, testes=0.2): teste sem timeout"
+    monkeypatch.setattr(revisao_dupla, "portao", lambda store, item_id, wt: Resultado(revisao_dupla.PORTAO, False, motivo))
+    item = erro_recorrente(circle)
+    agent = FixAgent()
+    dev, gh = dev_de(circle, repo, tmp_path, agent)
+    r = dev.run_once(item_id=item["id"], autorizado=True)
+    assert not gh.prs and "sem acordo entre Validador e Jev" in r.detalhe
+    assert len(agent.tasks) == 1                                   # nenhuma rodada de reparo paga
+    assert verificacoes(circle, "developer:reparo") == []
+    assert "sem acordo entre Validador e Jev" in fatiador.motivo_de_dividir(circle.store, item["id"])
+    assert classificar_causa(verificacoes(circle, "developer:abrir_pr:revisao_dupla_validador_jev")[-1]["motivo"]) \
+        == "deterministica"
