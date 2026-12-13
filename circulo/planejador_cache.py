@@ -50,6 +50,16 @@ def quase_igual(guardada, nova) -> bool:
     return a.keys() == b.keys() and all(b[k] == v or abs(b[k] - v) < TOLERANCIA * abs(v) for k, v in a.items())
 
 
+def ja_respondida(store, texto: str, evidencia, pergunta_id: int) -> dict | None:
+    """A pergunta anterior com a mesma chave (texto e métrica, sem os números) já entregue ou descartada, a entregue primeiro."""
+    k = chave(texto, evidencia)
+    for r in store.q("SELECT id, texto, evidencia, status, item_id FROM perguntas WHERE status IN ('entregue','descartada') "
+                     "AND id<>? ORDER BY status='entregue' DESC, id DESC", (pergunta_id,)):
+        if chave(r["texto"], json.loads(r["evidencia"] or "{}")) == k:
+            return dict(r)
+    return None
+
+
 def reservar(store, texto: str, evidencia, pergunta_id: int, now: float | None = None) -> dict | None:
     """A entrada que responde por esta pergunta: completa (24 h, evidência quase igual) ou em andamento noutro giro.
     None: nada serve, e a entrada fica em andamento por esta pergunta até concluir()."""

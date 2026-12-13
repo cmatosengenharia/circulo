@@ -248,6 +248,84 @@ def test_pergunta_182_repetida_dias_depois_sem_mudar_a_metrica_nao_chama_a_llm(c
     assert len(llm.prompts) == 3
 
 
+def test_pergunta_do_fatiador_60_ja_entregue_ou_descartada_nao_chama_a_llm(circle, repo):  # noqa: F811
+    """Pergunta #1365: a do sub-item #60 voltou 4 vezes (#91 entregue; #170, #982, #1098 descartadas), cada uma com
+    tokens_24h bem diferente (fora dos 20% do cache), e cada volta chamou a LLM. A mesma pergunta normalizada com a
+    mesma métrica já entregue ou descartada devolve sem item, citando a anterior, com zero chamadas à LLM."""
+    import time
+    llm = PlanLLM(titulo="Fatiar por regra antes da LLM")
+    _, plan = preparar(circle, repo, llm)
+    circle.store.set("conselho_gerado", {"em": time.time()})
+    texto = ("O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para estimar o tamanho do item "
+             "por regra antes de chamar a LLM?")
+
+    def anterior(status, tokens_24h, item_id=None):
+        t = time.time() - 30 * 86400
+        return circle.store.x("INSERT INTO perguntas(chave,persona,texto,evidencia,status,item_id,cerebro,score,created_at,"
+                              "updated_at) VALUES('economista:tokens','economista',?,?,?,?,'loop',0.5,?,?)",
+                              (texto, json.dumps({"metrica": "tokens_por_pr", "tokens_24h": tokens_24h}), status, item_id, t, t))
+
+    def perguntar(tokens_24h):
+        t = time.time()
+        ev = {"metrica": "tokens_por_pr", "tokens_24h": tokens_24h, "prs_24h": 2}
+        pid = circle.store.x("INSERT INTO perguntas(chave,persona,texto,evidencia,status,cerebro,score,created_at,updated_at) "
+                             "VALUES('economista:tokens','economista',?,?,'valida','loop',0.5,?,?)", (texto, json.dumps(ev), t, t))
+        plan.run(pergunta_id=pid)
+        return pid
+
+    descartada = anterior("descartada", 467268)
+    pid = perguntar(187143)
+    assert llm.prompts == []
+    assert circle.store.one("SELECT status FROM perguntas WHERE id=?", (pid,))["status"] == "descartada"
+    from circulo.planejador import TENTATIVAS
+    assert f"pergunta #{descartada}" in circle.store.get(TENTATIVAS)["ultima"]["motivo"]
+    entregue = anterior("entregue", 1836239, item_id=60)
+    pid = perguntar(836653)
+    assert llm.prompts == []
+    assert circle.store.one("SELECT status, item_id FROM perguntas WHERE id=?", (pid,))["item_id"] == 60
+    ultima = circle.store.get(TENTATIVAS)["ultima"]["motivo"]
+    assert f"pergunta #{entregue}" in ultima and "item #60" in ultima
+    texto = "Outra pergunta sobre o fatiador?"
+    perguntar(836653)
+    assert len(llm.prompts) == 1                                       # pergunta diferente: vai à LLM
+
+
+def test_tokens_do_planejador_sem_pr_em_24h_ficam_abaixo_de_120000_sem_perder_item_novo(circle, repo):  # noqa: F811
+    """Critério da pergunta #1365, medido como o economista mede (custo.tokens_com_e_sem_pr sobre llm_calls de 24 h):
+    a pergunta do sub-item #60 já descartada voltou 3 vezes, cada uma a ~58758 tokens (235033 em 24 h). Agora fica
+    abaixo de 120000 tokens sem PR, e uma pergunta nova continua virando item (os PRs de produto não caem)."""
+    import time
+    from circulo.custo import tokens_com_e_sem_pr
+
+    class CaraLLM(PlanLLM):
+        def complete(self, system, prompt, max_tokens):
+            self.titulo = f"Item novo de produto {len(self.prompts) + 1}"
+            return super().complete(system, prompt, max_tokens)[0], 58_758
+
+    llm = CaraLLM(titulo="Item novo de produto")
+    _, plan = preparar(circle, repo, llm)
+    circle.store.set("conselho_gerado", {"em": time.time()})
+    texto = "O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para estimar o tamanho por regra?"
+
+    def perguntar(texto, tokens_24h, status="valida"):
+        t = time.time()
+        ev = json.dumps({"metrica": "tokens_por_pr", "tokens_24h": tokens_24h})
+        pid = circle.store.x("INSERT INTO perguntas(chave,persona,texto,evidencia,status,cerebro,score,created_at,updated_at) "
+                             "VALUES('economista:tokens','economista',?,?,?,'loop',0.5,?,?)", (texto, ev, status, t, t))
+        if status == "valida":
+            plan.run(pergunta_id=pid)
+        return pid
+
+    perguntar(texto, 1_836_239, status="descartada")
+    for tokens_24h in (467_268, 187_143, 836_653):
+        perguntar(texto, tokens_24h)
+    novo = perguntar("Quantos itens o Developer abandona por falta de teste?", 12)
+    sem_pr = tokens_com_e_sem_pr(circle.store.q("SELECT papel, entrada, tokens, ok FROM llm_calls WHERE created_at>=?",
+                                                (time.time() - 86400,)), [])["sem_pr"]
+    assert sem_pr["por_papel"].get("planejador", 0) < 120_000
+    assert circle.store.one("SELECT status FROM perguntas WHERE id=?", (novo,))["status"] == "virou_item"
+
+
 def test_chave_do_cache_e_hash_da_pergunta_e_da_metrica_normalizadas():
     """A chave é o hash da pergunta e da métrica normalizadas: caixa e espaços não mudam a chave; outra métrica muda."""
     from circulo.planejador_cache import chave
