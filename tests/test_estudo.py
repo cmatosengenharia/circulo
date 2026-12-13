@@ -90,6 +90,38 @@ def test_resposta_invalida_vira_licao_e_nao_estuda(circle):
     assert circle.store.one("SELECT assinatura FROM licoes")["assinatura"] == "estudo:saida_invalida"
 
 
+def test_licao_22_resposta_invalida_e_reenviada_com_o_erro_e_conta_o_retry(circle):
+    """Lição #22: a 1ª resposta sem a justificativa volta ao modelo com 'Error: <motivo>'; a 2ª vale e o retry é contado."""
+    pedido(circle)
+    circle.ctx.dl.llm = llm = Pesquisa('{"veredito": "adotar"}')
+    gerar = llm.generate
+
+    def generate(**kw):
+        out = gerar(**kw)
+        llm.resposta = resposta("adotar")
+        return out
+    llm.generate = generate
+    r = Estudo(circle.ctx).run()
+    assert r is not None and r["veredito"] == "adotar"
+    assert len(llm.chamadas) == 2 and llm.chamadas[1]["prompt"].endswith("Error: falta_chave: justificativa")
+    v = circle.store.one("SELECT ok, retry FROM llm_calls WHERE papel='estudo' ORDER BY id DESC LIMIT 1")
+    assert (v["ok"], v["retry"]) == (1, 1)
+
+
+def test_licao_22_busca_vazia_e_json_invalido_param_em_duas_chamadas(circle):
+    """Lição #22: a resposta vazia da busca e o JSON inválido dividem a mesma nova tentativa (sem busca): no máximo 2."""
+    pedido(circle)
+
+    class Engolida(Pesquisa):
+        def generate(self, *, system, prompt, model, max_tokens, web_search=0):
+            self.chamadas.append({"prompt": prompt, "web_search": web_search})
+            return LLMResult("" if web_search else "sem json", 10, model, [])
+    circle.ctx.dl.llm = llm = Engolida({})
+    assert Estudo(circle.ctx).run() is None
+    assert [c["web_search"] for c in llm.chamadas] == [4, 0]
+    assert llm.chamadas[1]["prompt"].endswith("Error: vazia")
+
+
 def test_resposta_cortada_no_item_aproveita_o_veredito_e_os_achados(circle):
     """Lição #22: o limite de tokens cortou a resposta dentro de "item" (depois de veredito, justificativa e achados
     completos) e o estudo inteiro foi descartado como "resposta sem JSON válido". O que chegou inteiro vale."""

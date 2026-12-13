@@ -27,7 +27,7 @@ import time
 from . import alavancas
 from .agents import Ctx
 from .decision import Question, SN
-from .saida_json import Motivo, Saida, ler
+from .saida_json import Motivo, Saida, ler, tentar
 
 MIN_FONTES = 2
 EST_TOKENS = 9000
@@ -163,24 +163,25 @@ class Estudo:
         escolha = self.ctx.dl.pick_model_detalhe("researcher", {"tarefa": prompt, "tipo": "estudo"})
         modelo, teto = alavancas.aplicar(self.s, "estudo", escolha["modelo"], MODOS[modo]["max_tokens"])
         t0 = time.time()
+
+        def _gerar(p: str):
+            # a nova tentativa (resposta vazia porque a busca a comeu, ou JSON inválido) vai sem busca, mesmo teto
+            o = llm.generate(system=SYSTEM, prompt=p, model=modelo, max_tokens=teto,
+                             web_search=min(int(cfg.get("web_search", 4)), MODOS[modo]["buscas"]) if p == prompt else 0)
+            self.ctx.budget.charge(o.tokens, "llm")
+            return o
         try:
-            out = llm.generate(system=SYSTEM, prompt=prompt, model=modelo, max_tokens=teto,
-                               web_search=min(int(cfg.get("web_search", 4)), MODOS[modo]["buscas"]))
+            saida, tentativas, out = tentar(_gerar, prompt, lambda o: _parse(o.text))
         except Exception as exc:  # noqa: BLE001
             monitorar(self.ctx, "estudo:pedido", False, sujeito=item["titulo"], motivo=f"{type(exc).__name__}: {exc}")
             raise
-        self.ctx.budget.charge(out.tokens, "llm")
-        if not out.text.strip() and MODOS[modo]["buscas"]:        # a busca comeu a resposta: uma vez sem busca, mesmo teto
-            out = llm.generate(system=SYSTEM, prompt=prompt, model=modelo, max_tokens=teto, web_search=0)
-            self.ctx.budget.charge(out.tokens, "llm")
-        saida = _parse(out.text)
         r = saida.dados
         if r is not None:
             r["modo"] = modo
         try:
             from .registro import registrar
             registrar(self.s, tick=self.s.tick, project_id=self.ctx.dl.project_id, papel="estudo", modelo=modelo,
-                      escolha=escolha, uso=out, duracao_ms=int((time.time() - t0) * 1000), ok=r is not None,
+                      escolha=escolha, uso=out, duracao_ms=int((time.time() - t0) * 1000), ok=r is not None, retry=tentativas - 1,
                       erro=None if r else f"resposta sem JSON válido: {saida}", entrada=f"[{modo}] {item['titulo']}", saida=out.text)
         except Exception:  # noqa: BLE001
             pass

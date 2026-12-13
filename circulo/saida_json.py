@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Callable
+from typing import Callable, TypeVar
 
 from .json_llm import objeto_ou_corte
+
+R = TypeVar("R")
 
 
 class Motivo(str, Enum):
@@ -57,3 +59,14 @@ def ler(texto: str, obrigatorias: tuple[str, ...], opcionais: tuple[str, ...] = 
         return Saida(None, Motivo.SEM_JSON)
     faltam, cortado = min(vistos, key=lambda v: len(v[0]))
     return Saida(None, Motivo.FALTA_CHAVE if faltam else Motivo.RECUSADA, faltam, cortado)
+
+
+def tentar(chamar: Callable[[str], R], prompt: str, parse: Callable[[R], Saida]) -> tuple[Saida, int, R]:
+    """Chama o papel; se a saída quebra o contrato, uma única nova tentativa com 'Error: <motivo>' anexado ao prompt
+    (AutoGPT complete_and_parse), em vez de repetir o mesmo prompt. Devolve a saída, as tentativas (1 ou 2) e a resposta."""
+    out = chamar(prompt)
+    saida = parse(out)
+    if saida.motivo is Motivo.OK:
+        return saida, 1, out
+    out = chamar(f"{prompt}\n\nError: {saida}")
+    return parse(out), 2, out
