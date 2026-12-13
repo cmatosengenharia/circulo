@@ -10,6 +10,7 @@ import statistics
 import time
 
 from .caminho import CI_EM_CURSO, _dur
+from .neuronios import ABRIR_PR, SEM_DEPENDENCIA
 
 JANELA = 7 * 86400
 QUANTOS = 5
@@ -62,17 +63,21 @@ def etapas_lead_time(store, agora: float | None = None) -> dict:
         prs.append({"pr": p["number"], "fila_h": (sessao - p["criado"]) / 3600, "developer_h": (p["aberto"] - sessao) / 3600,
                     "ci_gate_h": (p["mergeado"] - p["aberto"]) / 3600, "total_h": (p["mergeado"] - p["criado"]) / 3600})
     mediana = {e: round(statistics.median(p[f"{e}_h"] for p in prs), 1) for e in ETAPAS_LEAD} if prs else {}
+    # itens que não viraram PR porque um portão obrigatório não tinha a dependência (os outros são dispensados)
+    parados = store.one("SELECT COUNT(DISTINCT sujeito) n FROM verificacoes WHERE ponto LIKE ? AND ok=0 AND motivo LIKE ? "
+                        "AND created_at>=?", (f"{ABRIR_PR}:%", f"{SEM_DEPENDENCIA}%", agora - JANELA))["n"]
     return {"prs": prs, "mediana_h": mediana, "dominante": max(mediana, key=mediana.get) if mediana else None,
-            "sem_sessao": sem_sessao}
+            "sem_sessao": sem_sessao, "parados_portao": parados}
 
 
 def texto_lead_time(d: dict) -> str:
+    parados = (f"\n  {d['parados_portao']} item parado em {SEM_DEPENDENCIA} (7 dias)" if d["parados_portao"] else "")
     if not d["prs"]:
-        return "Lead time por etapa: nenhum PR mergeado nos últimos 7 dias."
+        return "Lead time por etapa: nenhum PR mergeado nos últimos 7 dias." + parados
     partes = [f"{ETAPAS_LEAD[e]} {v:g} h" + (" ◀ dominante" if e == d["dominante"] else "") for e, v in d["mediana_h"].items()]
     aviso = (f"\n  {d['sem_sessao']} PR sem sessão do Developer no rastro: a espera dele conta como fila"
              if d["sem_sessao"] else "")
-    return f"Lead time (pedido → merge) de {len(d['prs'])} PRs, mediana por etapa: " + " · ".join(partes) + aviso
+    return f"Lead time (pedido → merge) de {len(d['prs'])} PRs, mediana por etapa: " + " · ".join(partes) + aviso + parados
 
 
 def texto(lentos: list[dict]) -> str:

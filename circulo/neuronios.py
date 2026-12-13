@@ -21,15 +21,23 @@ Portões:
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 ABRIR_PR = "developer:abrir_pr"
 COMANDOS_PERMITIDOS = (("-m", "ruff"), ("-m", "pytest"))
+# portões de segurança: sem a dependência, barram (nunca são dispensados)
+OBRIGATORIOS = frozenset({"constituição intacta", "sem segredo em claro", "sem marcador de conflito"})
+SEM_DEPENDENCIA = "portão obrigatório sem a dependência"
+_TEM = {"arquivo": lambda raiz, v: (raiz / v).exists(), "comando": lambda raiz, v: shutil.which(v) is not None,
+        "chave": lambda raiz, v: bool(os.environ.get(v))}
 
 CEREBROS = (  # prefixo do ponto → cérebro
     ("missao:", "missao"), ("financas:", "Cérebro Financeiro"), ("evolucao:", "Cérebro do Loop"),
@@ -45,6 +53,13 @@ class Resultado:
     ok: bool
     motivo: str = ""
     aprendido: int | None = None     # id do portão aprendido (None = nato)
+
+
+@dataclass(frozen=True)
+class Portao:
+    nome: str
+    roda: Callable[[], list[Resultado]]
+    exige: tuple[tuple[str, str], ...] = ()   # (arquivo | comando | chave, valor) que o portão precisa para rodar
 
 
 # ------------------------------------------------------------------ portões aprendidos (dados)
@@ -234,6 +249,28 @@ def registrar(ctx, neuronio: str, resultados: list[Resultado], sujeito: str = ""
         monitorar(ctx, f"{neuronio}:{'aprendido' if r.aprendido else re.sub(r'[^a-z]+', '_', norm(r.portao)).strip('_')}",
                   r.ok, sujeito=sujeito, motivo=r.motivo, licao=False)
     return [r for r in resultados if not r.ok]
+
+
+def executar_portoes(ctx, neuronio: str, portoes: list[Portao], sujeito: str, raiz: Path,
+                     item_id: int | None) -> list[Resultado]:
+    """Roda cada portão cujo `exige` está presente em `raiz`. Sem a dependência, o portão é dispensado com o motivo
+    no log de decisões do item e o resto segue; o de OBRIGATORIOS barra com o motivo."""
+    from . import decisoes
+    resultados = []
+    for p in portoes:
+        falta = next((f"{tipo} '{v}' ausente" for tipo, v in p.exige if not _TEM[tipo](Path(raiz), v)), "")
+        if not falta:
+            resultados += p.roda()
+        elif p.nome in OBRIGATORIOS:
+            resultados.append(Resultado(p.nome, False, f"{SEM_DEPENDENCIA} ({falta}): "
+                                                       "não pode ser dispensado; providencie a dependência"))
+        else:
+            registrar(ctx, neuronio, [Resultado(p.nome, True, f"dispensado: {falta}")], sujeito)
+            if item_id is not None:
+                decisoes.gravar(Path(ctx.store.path).parent / "decisoes" / f"{item_id}.jsonl", decisoes.Decisao(
+                    f"portao:{p.nome}:{time.time_ns()}", "portao", p.nome, f"dispensado: {falta}",
+                    ["rodar", "dispensado"], None, sujeito))
+    return registrar(ctx, neuronio, resultados, sujeito)
 
 
 # ------------------------------------------------------------------ painel: cérebros

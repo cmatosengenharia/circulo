@@ -723,12 +723,22 @@ class DeveloperComReparo(SelfDeveloper):
             monitorar(self.ctx, ADIAR_PONTO, False, sujeito=titulo, motivo=texto, causa=d.causa, licao=False)
         return texto
 
+    def _reproducao(self, wt: Path, base: str) -> list:
+        from .neuronios import Resultado
+        from .reproducao import reproduz
+        try:
+            ok, det, _ = reproduz(wt, base, None, env=_ambiente())
+        except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:   # sem conseguir conferir, não prova: barra
+            ok, det = False, f"não consegui montar o código antigo para reproduzir: {exc}"
+        self.evidencia_pr = det.splitlines()[0] if ok else ""
+        return [Resultado("reprodução primeiro", ok, "" if ok else det)]
+
     def portao_pr(self, wt: Path, base: str, item_id: int | None, titulo: str) -> tuple[bool, str]:
         from . import lacunas
         from .licoes import assinatura_de
         from .licoes import registrar as monitorar
-        from .neuronios import (ABRIR_PR, Resultado, avaliar_aprendidos, causa_da_falha, diff_do_worktree, portoes_natos_pr,
-                                registrar)
+        from .neuronios import (ABRIR_PR, Portao, Resultado, avaliar_aprendidos, causa_da_falha, diff_do_worktree,
+                                executar_portoes, portoes_natos_pr, registrar)
         adiado = self._adiar(item_id, titulo)
         if adiado:
             return False, adiado
@@ -744,13 +754,9 @@ class DeveloperComReparo(SelfDeveloper):
                     falhas = [] if ok else [Resultado("lint e testes (iguais ao CI)", False, saida)]
                 if not falhas:
                     # reprodução primeiro, igual ao SelfDeveloper (este override pulava o portão: "Reprodução: n/a" nos PRs)
-                    from .reproducao import reproduz
-                    try:
-                        ok, det, _ = reproduz(wt, base, None, env=_ambiente())
-                    except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:   # sem conseguir conferir, não prova: barra
-                        ok, det = False, f"não consegui montar o código antigo para reproduzir: {exc}"
-                    falhas = registrar(self.ctx, ABRIR_PR, [Resultado("reprodução primeiro", ok, "" if ok else det)], titulo)
-                    self.evidencia_pr = det.splitlines()[0] if ok else ""
+                    self.evidencia_pr = ""
+                    falhas = executar_portoes(self.ctx, ABRIR_PR, [Portao("reprodução primeiro", lambda: self._reproducao(wt, base),
+                                                                          exige=(("arquivo", "tests"),))], titulo, wt, item_id)
                 if not falhas:
                     falhas = registrar(self.ctx, ABRIR_PR, avaliar_aprendidos(self.s, ABRIR_PR, wt, adicionadas,
                                                                               _ambiente(), item_id), titulo)
