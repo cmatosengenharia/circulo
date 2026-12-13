@@ -50,10 +50,17 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 92 · **correcao** 36 · **documentacao** 34 · **seguranca** 19 · **observabilidade** 13 · **velocidade** 6.
+Por tipo: **funcionalidade** 95 · **correcao** 37 · **documentacao** 33 · **seguranca** 19 · **observabilidade** 12 · **velocidade** 4.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #457 | 12/12/2026 | correcao (92%) | — | Lição #19: developer:testes: __… | item #168 (erro) |
+| #456 | 12/12/2026 | funcionalidade (36%) | sim | Portar o log de decisões que só cresce, com alternativas obrigatórias, de OpenMontage: o loop… | item #470 (referencia) |
+| #455 | 12/12/2026 | funcionalidade (45%) | sim | Portar o ciclo estimar→reservar→reconciliar com aprovação acima do limite de OpenMontage: o loop… | item #468 (referencia) |
+| #454 | 12/12/2026 | funcionalidade (42%) | sim | Portar o portão de pré-requisito de etapas com checkpoint validado por schema de OpenMontage: o loop só avança | item #469 (referencia) |
+| #453 | 12/12/2026 | correcao (75%) | — | Lição #19: teste de regressão para developer:testes: __… | pergunta do licoes: “Lição #19: teste de regressão para developer:testes: __…” |
+| #452 | 12/12/2026 | correcao (76%) | sim | Developer: checar o fecho 'Não verificado / pulado' antes de abrir o PR e corrigir na mesma sessão | pergunta do operador: “Por que o neurônio developer:abrir_pr:fecho_nao_verificado_pulado é barrado tant” |
+| #451 | 12/12/2026 | correcao (62%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #450 | 12/12/2026 | observabilidade (100%) | sim | Decompor o lead time por etapa (fila, developer, CI, gate) e mostrar a etapa dominante no console | pergunta do tech_lead: “Como tech lead, o que falta para um pedido virar PR revisado e mergeado em menos” |
 | #449 | 12/12/2026 | observabilidade (100%) | sim | Item de instalar skill lista os arquivos exatos do upstream e rejeita citar arquivo que não existe | pergunta do arquiteto: “Qual parte do código mais faz o Developer errar e refazer, e como simplificá-la?” |
 | #448 | 12/12/2026 | correcao (39%) | sim | Portar o eval de fidelidade por regex com casos de controle de caveman: o loop testa seus checks de… | item #463 (referencia) |
@@ -247,10 +254,3 @@ Por tipo: **funcionalidade** 92 · **correcao** 36 · **documentacao** 34 · **s
 | #251 | 30/10/2026 | correcao (99%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #250 | 30/10/2026 | correcao (86%) | — | Verificar que o teste citado na Prevenção de lição validada existe no repositório (arquivo e função) | pergunta do auditor: “Entre as lições com status 'validada' (como a #59, que cita tests/test_developer” |
 | #249 | 30/10/2026 | correcao (68%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #248 | 30/10/2026 | velocidade (47%) | sim | Medir repetição de prompts (modo sombra) e só então ligar cache LLM com TTL curto | pergunta do economista: “Nas chamadas de LLM das últimas 24 h, quantos prompts têm entrada normalizada id” |
-| #247 | 30/10/2026 | velocidade (53%) | sim | Curador fecha lições cujo node id de pytest citado não existe, e as reabre se reaparecer | pergunta do curador_licoes: “Entre as lições ainda abertas, quais compartilham a mesma causa raiz, e qual del” |
-| #246 | 30/10/2026 | correcao (86%) | — | Lição #47: loop:progresso: havia trabalho pendente e nada avançou em 10 giros; causa provável: sem… | item #115 (erro) |
-| #245 | 30/10/2026 | observabilidade (83%) | sim | Classificar por regra a causa das falhas do neurônio (transitória x determinística) e expô-la na… | pergunta do operador: “Entre as falhas do neurônio que mais falha nas últimas 24 h (ex.: loop:progresso” |
-| #244 | 30/10/2026 | correcao (90%) | — | Lição #47: teste de regressão para loop:progresso: havia trabalho pendente e nada avançou em 10… | pergunta do licoes: “Lição #47: teste de regressão para loop:progresso: havia trabalho pendente e nad” |
-| #243 | 29/10/2026 | correcao (83%) | — | PR #243 | — |
-| #242 | 29/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
