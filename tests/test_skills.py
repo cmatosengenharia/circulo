@@ -14,16 +14,16 @@ def test_catalogo_vira_itens_de_instalacao_sem_repetir(circle, tmp_path):
     s = circle.store
     s.x("UPDATE roadmap SET status='feito'")
     _skill(tmp_path, "pdf", "ler e criar PDF")
-    ids = skills.pedir_instalacao(s, tmp_path, maximo=3)
+    ids = skills.pedir_instalacao(s, tmp_path, maximo=3, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
     assert len(ids) == 3
     itens = [dict(r) for r in s.q("SELECT * FROM roadmap WHERE id IN (?,?,?)", ids)]
     assert all(i["origem"] == "referencia" and i["estudo"] and i["titulo"].startswith("Instalar a skill") for i in itens)
     assert itens[0]["titulo"].startswith("Instalar a skill docx") and "pdf" not in {k for k in s.get(skills.KV_PEDIDOS)}   # instalada: não pede
     assert "licença" in itens[0]["detalhe"].lower() and ".claude/skills/docx/" in itens[0]["detalhe"]
-    ids2 = skills.pedir_instalacao(s, tmp_path, maximo=3)
+    ids2 = skills.pedir_instalacao(s, tmp_path, maximo=3, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
     assert len(ids2) == 3 and not set(ids2) & set(ids) and len(s.get(skills.KV_PEDIDOS)) == 6     # as próximas 3, sem repetir
     s.set("skills_catalogo", [{"nome": "minha", "repo": "https://github.com/x/y", "caminho": "skills/minha", "area": "frontend", "para": "x", "licenca": "MIT"}])
-    assert [c["nome"] for c in skills.catalogo(s)] == ["minha"] and len(skills.pedir_instalacao(s, tmp_path)) == 1
+    assert [c["nome"] for c in skills.catalogo(s)] == ["minha"] and len(skills.pedir_instalacao(s, tmp_path, listar=lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])) == 1
 
 
 def test_jev_escolhe_a_skill_da_tarefa_pela_regra_local(circle, tmp_path):
@@ -81,7 +81,7 @@ def test_licao_109_item_aberto_com_o_texto_antigo_ganha_a_lista_exata_do_upstrea
     assert "scripts" not in detalhe and "`LICENSE.txt`, `SKILL.md`" in detalhe
 
 
-def test_arquivos_upstream_le_o_diretorio_pela_api_do_github(monkeypatch, sem_listagem_do_github):
+def test_arquivos_upstream_le_o_diretorio_pela_api_do_github(monkeypatch):
     import io
     import json
 
@@ -92,5 +92,5 @@ def test_arquivos_upstream_le_o_diretorio_pela_api_do_github(monkeypatch, sem_li
         return io.BytesIO(json.dumps([{"name": "SKILL.md", "type": "file"}, {"name": "references", "type": "dir"}]).encode())
 
     monkeypatch.setattr(skills.urllib.request, "urlopen", abrir)
-    assert sem_listagem_do_github("https://github.com/trailofbits/skills", "skills/sharp-edges") == ["SKILL.md", "references/"]
+    assert skills.arquivos_upstream("https://github.com/trailofbits/skills", "skills/sharp-edges") == ["SKILL.md", "references/"]
     assert pedidos == ["https://api.github.com/repos/trailofbits/skills/contents/skills/sharp-edges"]

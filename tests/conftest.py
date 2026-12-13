@@ -52,12 +52,10 @@ def sem_limite_de_chamadas(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def sem_listagem_do_github(monkeypatch):
-    # o item de instalar skill lista o diretório no upstream pela API do GitHub: nos testes, nunca a rede (lição #19)
-    from circulo import skills
-    real = skills.arquivos_upstream
-    monkeypatch.setattr(skills, "arquivos_upstream", lambda repo, caminho: ["LICENSE.txt", "SKILL.md"])
-    return real
+def sem_rede_externa(monkeypatch):
+    # lição #19: um teste que chega à rede real espera DNS e timeouts e a validação passou de 900 s; só o loopback
+    from circulo import rede_fechada
+    rede_fechada.fechar(monkeypatch)
 
 
 @pytest.fixture
