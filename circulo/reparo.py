@@ -690,13 +690,17 @@ class DeveloperComReparo(SelfDeveloper):
 
     def _grande_demais(self, wt: Path, falhas: list, texto: str) -> str:
         """Lição #106: diff acima do teto de tamanho não se conserta numa rodada de reparo (ela falhava e virava lição);
-        vai direto ao fatiador, sem chamada. Devolve a nota do corte ('' = não é tamanho)."""
-        if not any(f.portao == "tamanho" for f in falhas):
+        vai direto ao fatiador, sem chamada. A revisão dupla sem acordo (pergunta #1325) só barra depois das rodadas
+        esgotadas: também é determinística e segue o mesmo caminho. Devolve a nota do corte ('' = nenhum dos dois)."""
+        from .revisao_dupla import PORTAO as DUPLA
+        nomes = {f.portao for f in falhas}
+        if not nomes & {"tamanho", DUPLA}:
             return ""
         from .licoes import registrar as monitorar
         monitorar(self.ctx, REPETIDA, False, sujeito=wt.name, licao=False, motivo=texto[:300])
         self._repetida = True                            # o fatiador pega o item: sem disjuntor da mesma barra
-        return "\n(reparo não chamado: grande demais para uma rodada; o item vai para o fatiador)"
+        porque = "grande demais para uma rodada" if "tamanho" in nomes else "revisão dupla esgotou as rodadas sem acordo"
+        return f"\n(reparo não chamado: {porque}; o item vai para o fatiador)"
 
     def _adiar(self, item_id: int | None, titulo: str) -> str:
         """Portão pré-PR: o motivo do adiamento ('' = abre). Na LIMITE_ADIAR-ésima vez seguida com a mesma causa, o
