@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from circulo.saida_json import Motivo, ler
+from circulo.saida_json import Motivo, ler, tentar
 
 ESTUDO = ("veredito", "justificativa")
 
@@ -48,3 +48,23 @@ def test_motivos_tipados():
     assert s.motivo is Motivo.FALTA_CHAVE and s.faltam == ("justificativa",) and not s.cortada
     recusa = ler('{"veredito": "talvez", "justificativa": "x"}', ESTUDO, aceita=lambda d, _c: d if d["veredito"] == "adotar" else None)
     assert recusa.motivo is Motivo.RECUSADA and recusa.dados is None
+
+
+def test_licao_22_resposta_invalida_volta_ao_modelo_com_error_motivo_e_so_uma_vez():
+    """Lição #22 (AutoGPT complete_and_parse): a 2ª tentativa leva 'Error: <motivo>' em vez de repetir o prompt."""
+    respostas, prompts = ['{"veredito": "adotar"}', '{"veredito": "adotar", "justificativa": "ok"}'], []
+
+    def chamar(p):
+        prompts.append(p)
+        return respostas[len(prompts) - 1]
+
+    s, tentativas, _ = tentar(chamar, "estude", lambda t: ler(t, ESTUDO))
+    assert s.motivo is Motivo.OK and tentativas == 2
+    assert prompts == ["estude", "estude\n\nError: falta_chave: justificativa"]
+
+
+def test_licao_22_sempre_invalida_devolve_o_motivo_sem_loop():
+    prompts = []
+    s, tentativas, _ = tentar(lambda p: prompts.append(p) or "nada", "estude", lambda t: ler(t, ESTUDO))
+    assert s.motivo is Motivo.SEM_JSON and tentativas == 2 and len(prompts) == 2
+    assert tentar(lambda p: '{"veredito": "a", "justificativa": "b"}', "x", lambda t: ler(t, ESTUDO))[1] == 1
