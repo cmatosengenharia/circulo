@@ -8,6 +8,7 @@ Como confere:
 2. monta o código base num worktree temporário, com a pasta tests/ da versão nova (helpers e fixtures novos vêm junto);
 3. roda só os testes novos ali. Se TODOS passam no código antigo, a reprodução falhou: o PR não segue.
    Se pelo menos um falha (ou nem importa, porque o código que ele testa ainda não existe), a reprodução existe.
+   Erro de coleta ou import de algo fora do repositório é inconclusivo (error2pass): falha igual com a correção.
 
 Roda em dois lugares (duas camadas): no portão do Developer antes do PR (`reproduz(wt, base)`, lendo a árvore de
 trabalho) e no CI dos PRs de agente (`python -m circulo.reproducao --base HEAD^1`), que o gate de merge exige verde.
@@ -18,6 +19,7 @@ import argparse
 import ast
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -193,6 +195,29 @@ def testes_novos(repo: str | Path, base: str, head: str | None = None) -> list[s
     return out
 
 
+_RESUMO = re.compile(r"^(FAILED|ERROR) (.+?)(?: - (.*))?$", re.M)
+_COLETA = re.compile(r"^_+ ERROR collecting (\S+) _+$\n(.*?)(?=^_{3,} |^={3,} )", re.M | re.S)
+_IMPORT = re.compile(r"(?:No module named|cannot import name '\w+' from) '([\w.]+)'")
+
+
+def _reproduzem(saida: str, novos: list[str], existe) -> list[str]:
+    """Testes novos que o resumo `-rA` do código antigo mostra falhando pela mudança (lições #65/#66): falha no corpo
+    do teste, ou import de um módulo que existe no código novo (`existe(caminho)`). Erro de coleta ou de fixture e
+    import de algo fora do repositório (dependência, ambiente) não contam: falham igual com a correção."""
+    coleta = dict(_COLETA.findall(saida))   # o resumo do erro de coleta vem sem motivo: ele está na seção do arquivo
+    out = []
+    for status, alvo, motivo in _RESUMO.findall(saida):
+        m = _IMPORT.search(motivo or coleta.get(alvo, ""))
+        if m:
+            mod = m.group(1).replace(".", "/")
+            conta = existe(f"{mod}.py") or existe(f"{mod}/__init__.py")
+        else:
+            conta = status == "FAILED"
+        if conta:
+            out += [n for n in novos if (alvo.split("[")[0] == n or n.startswith(alvo + "::")) and n not in out]
+    return out
+
+
 def _site_packages(python: str, env: dict) -> list[str]:
     cod = "import json, site; print(json.dumps(site.getsitepackages() + ([site.getusersitepackages()] if site.ENABLE_USER_SITE else [])))"
     p = subprocess.run([python, "-c", cod], capture_output=True, text=True, env=env, check=True)
@@ -258,7 +283,11 @@ def reproduz(repo: str | Path, base: str, head: str | None = None, python: str |
                            f"falhe sem a correção (reprodução) e passe com ela. Testes novos: {', '.join(novos)}"), novos
         if p.returncode == 5:
             return False, f"nenhum dos testes novos foi coletado no código antigo: {', '.join(novos)}", novos
-        falharam = [n for n in novos if f"FAILED {n}" in p.stdout or f"ERROR {n}" in p.stdout] or novos
+        falharam = _reproduzem(p.stdout, novos, lambda caminho: _ler(repo, head, caminho) is not None)
+        if not falharam:
+            return False, ("inconclusivo: no código antigo os testes novos só deram erro de coleta ou de import de algo "
+                           "fora do repositório, que falha igual com a correção (error2pass). Faça ao menos um falhar "
+                           f"por asserção sem a correção.\n{saida[-400:]}"), novos
         return True, f"reproduzido: {len(falharam)} de {len(novos)} teste(s) novo(s) falham no código antigo\n{saida[-400:]}", novos
     finally:
         _git(["worktree", "remove", "--force", str(wt)], repo, check=False)
