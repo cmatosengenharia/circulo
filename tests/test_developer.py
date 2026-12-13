@@ -2,6 +2,7 @@
 `ast` antes (arquivo, classes, função, sem o sufixo `[...]`), e a recusa devolve os `test_*` reais do arquivo."""
 import io
 import json
+import re
 import time
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -147,6 +148,34 @@ def test_licao_26_file_or_directory_not_found_tem_assinatura_unica():
 
 MAX_TURNS = json.dumps({"type": "result", "subtype": "error_max_turns", "is_error": True, "num_turns": 41,
                         "terminal_reason": "max_turns"})
+
+
+class Error2PassAgent:
+    """Corrige app.py, mas o teste novo só 'falha' na base por importar uma dependência que não existe (error2pass)."""
+
+    def __init__(self):
+        self.tasks = []
+
+    def run(self, task, workdir):
+        self.tasks.append(task)
+        (Path(workdir) / "app.py").write_text("def soma(a, b):\n    return a + b\n")
+        (Path(workdir) / "tests").mkdir(exist_ok=True)
+        m = re.search(r"lição #(\d+)", task)
+        (Path(workdir) / "tests" / "test_app.py").write_text(
+            "import dependencia_que_nao_existe  # noqa: F401\nfrom app import soma\n\n\n"
+            f"def test_soma():\n    # lição #{m.group(1) if m else 0}\n    assert soma(2, 2) == 4\n")
+        return {"ok": True, "tokens": 1000, "log": "ok", "resposta": "Não verificado / pulado: nada: agente de teste."}
+
+
+def test_licao_65_66_developer_nao_abre_pr_com_teste_que_so_falha_por_erro_de_coleta(circle, repo, tmp_path):  # noqa: F811
+    """Lições #65 e #66: antes do PR, o Developer roda os testes novos no código antigo. Erro de coleta ou de import de
+    algo fora do repositório não reproduz nada: a tarefa volta ao Developer como 'inconclusivo' e nenhum PR (nem CI) sai."""
+    erro_recorrente(circle)
+    agent = Error2PassAgent()
+    dev, gh = dev_de(circle, repo, tmp_path, agent)
+    r = dev.run_once()
+    assert not gh.prs and "inconclusivo" in r.detalhe, r.detalhe
+    assert len(agent.tasks) == 2 and "inconclusivo" in agent.tasks[1]
 
 
 def test_licao_59_estimar_passos_com_entradas_conhecidas():

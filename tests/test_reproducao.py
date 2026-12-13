@@ -60,6 +60,27 @@ def test_arvore_de_trabalho_sem_commit_e_codigo_que_ainda_nao_existe(repo):
     assert ok and novos == ["tests/test_novo.py::test_triplo"]   # no código antigo nem importa: reproduz
 
 
+@pytest.mark.parametrize("quebra", ["import dependencia_que_nao_existe\n", "QUEBRA = 1 / 0\n"],
+                         ids=["import_fora_do_repo", "erro_na_coleta"])
+def test_licao_65_66_erro_de_coleta_no_codigo_antigo_e_inconclusivo(repo, quebra):
+    """Lições #65 e #66 (developer:reparo / developer:abrir_pr: testes novos não provam a mudança): só "falhar" no
+    código antigo não basta. Erro de coleta ou import de algo fora do repositório (error2pass, SWE-Factory) falha igual
+    com ou sem a correção; o portão exige que algum teste novo falhe no corpo (asserção) ou pelo código que a mudança cria."""
+    (repo / "tests" / "test_quebra.py").write_text(quebra + "from app import dobro\n\ndef test_dobro_um():\n    assert dobro(1) == 2\n")
+    ok, det, novos = reproduz(repo, "HEAD", None)
+    assert novos == ["tests/test_quebra.py::test_dobro_um"]
+    assert not ok and "inconclusivo" in det
+
+
+def test_licao_65_66_teste_parametrizado_que_falha_por_assercao_reproduz(repo):
+    """O resumo do pytest traz `node[id]`; o portão das lições #65/#66 precisa casar com o node id sem o parâmetro."""
+    (repo / "tests" / "test_soma.py").write_text(
+        "import pytest\nfrom app import soma\n\n@pytest.mark.parametrize('a', [1, 2])\n"
+        "def test_soma(a):\n    assert soma(a, a) == 2 * a\n")
+    ok, det, novos = reproduz(repo, "HEAD", None)
+    assert ok and "reproduzido: 1 de 1" in det and novos == ["tests/test_soma.py::test_soma"]
+
+
 def test_licao_2_teste_que_exige_o_erro_antigo_e_barrado_no_portao(repo):
     """Lição #2 (corpo:validacao_falhou): o teste do PR #4 exigia que `Corpo(...).run()` ainda levantasse o erro do
     incidente e depois que o mesmo `Corpo(...)` funcionasse pelo caminho livre. Quando outra correção tornou a troca
