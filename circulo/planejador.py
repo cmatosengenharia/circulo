@@ -317,6 +317,10 @@ class Planejador:
         if cheio:              # por regra, sem tokens: com o roteiro cheio, um item novo só espera (pergunta #419)
             conselho.marcar(pid, "descartada")
             return pid, "descartada", f"sem item novo: {cheio}", None
+        if (antes := planejador_cache.ja_respondida(self.s, pergunta.texto, pergunta.evidencia, pid)) is not None:
+            conselho.marcar(pid, "repetida" if antes["item_id"] else "descartada", antes["item_id"])
+            de = f"pergunta #{antes['id']} {antes['status']}" + (f", item #{antes['item_id']}" if antes["item_id"] else "")
+            return pid, "descartada", f"sem item novo: a mesma pergunta já foi respondida ({de})", None
         guardada = planejador_cache.reservar(self.s, pergunta.texto, pergunta.evidencia, pid)
         if guardada is not None:   # a mesma pergunta com evidência quase igual em 24 h: a resposta já existe, sem LLM
             return _reaproveitar(conselho, pid, guardada)
