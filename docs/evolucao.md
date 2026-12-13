@@ -50,10 +50,13 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 95 · **correcao** 37 · **documentacao** 33 · **seguranca** 19 · **observabilidade** 12 · **velocidade** 4.
+Por tipo: **funcionalidade** 95 · **correcao** 36 · **documentacao** 34 · **seguranca** 19 · **observabilidade** 12 · **velocidade** 4.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #460 | 13/12/2026 | correcao (95%) | sim | Classificar como determinística a falha 'revisão dupla' no abrir_pr, em vez de 'desconhecida' | pergunta do operador: “O PR 'Integrar a pré-checagem em developer:abrir_pr antes do push' foi aberto e ” |
+| #459 | 13/12/2026 | correcao (95%) | sim | Portão fail-to-pass no Developer: testes novos devem falhar por asserção na base antes do PR | pergunta do curador_licoes: “Entre as lições ainda abertas, quais compartilham a mesma causa raiz, e qual del” |
+| #458 | 13/12/2026 | documentacao (98%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #457 | 12/12/2026 | correcao (92%) | — | Lição #19: developer:testes: __… | item #168 (erro) |
 | #456 | 12/12/2026 | funcionalidade (36%) | sim | Portar o log de decisões que só cresce, com alternativas obrigatórias, de OpenMontage: o loop… | item #470 (referencia) |
 | #455 | 12/12/2026 | funcionalidade (45%) | sim | Portar o ciclo estimar→reservar→reconciliar com aprovação acima do limite de OpenMontage: o loop… | item #468 (referencia) |
@@ -251,6 +254,3 @@ Por tipo: **funcionalidade** 95 · **correcao** 37 · **documentacao** 33 · **s
 | #254 | 30/10/2026 | documentacao (84%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #253 | 30/10/2026 | documentacao (100%) | sim | Fechar lição 'evidenciada' sem reincidência: 30 giros viram obsoleta, reincidente escala | pergunta do curador_licoes: “Qual é a regra que leva uma lição de 'evidenciada' (como as #83, #85 e #86) para” |
 | #252 | 30/10/2026 | correcao (99%) | sim | Rebaixar lição 'validada' cuja Checagem cita teste inexistente (arquivo ou função não resolve) | pergunta do cetico: “Quantas lições com status 'validada' citam na Prevenção um teste ou checagem (co” |
-| #251 | 30/10/2026 | correcao (99%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #250 | 30/10/2026 | correcao (86%) | — | Verificar que o teste citado na Prevenção de lição validada existe no repositório (arquivo e função) | pergunta do auditor: “Entre as lições com status 'validada' (como a #59, que cita tests/test_developer” |
-| #249 | 30/10/2026 | correcao (68%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
