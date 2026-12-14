@@ -3,6 +3,12 @@ import json
 import time
 
 from circulo import garimpo, mercado
+from circulo.reconciliacao import paginar
+
+
+def _coleta(itens):
+    """Coleta de uma página só, com a contagem batendo (o garimpo só usa coleta reconciliada)."""
+    return paginar(lambda n: (len(itens), itens if n == 1 else []), "https://api.github.com/search/repositories", {}, limite=len(itens))
 
 
 def _item(s, titulo, origem="pedido_cassio"):
@@ -28,12 +34,12 @@ def test_necessidades_viram_consultas_e_o_filtro_segura_o_lixo(circle):
 
     def buscar(c):
         chamadas.append(c)
-        return [{"url": "https://github.com/a/bom", "estrelas": 900, "pushed_at": recente, "licenca": "MIT", "descricao": "x"},
+        return _coleta([{"url": "https://github.com/a/bom", "estrelas": 900, "pushed_at": recente, "licenca": "MIT", "descricao": "x"},
                 {"url": "https://github.com/a/parado", "estrelas": 900, "pushed_at": velho, "licenca": "MIT"},
                 {"url": "https://github.com/a/fraco", "estrelas": 3, "pushed_at": recente, "licenca": "MIT"},
                 {"url": mercado.REPOS[0], "estrelas": 9000, "pushed_at": recente, "licenca": "MIT"},
                 {"url": "https://github.com/a/gpl", "estrelas": 300, "pushed_at": recente, "licenca": "GPL-3.0"},
-                {"url": "https://github.com/a/terceiro", "estrelas": 100, "pushed_at": recente, "licenca": "MIT"}]
+                {"url": "https://github.com/a/terceiro", "estrelas": 100, "pushed_at": recente, "licenca": "MIT"}])
     avisos = []
     r = garimpo.garimpar(s, agora, buscar=buscar, reply=lambda m, k: avisos.append(m))
     assert chamadas == [c for _, c in ns] and r["erros"] == 0
@@ -106,7 +112,7 @@ def _fila_com(circle, achados, dl, agora, rnd):
     s.x("UPDATE roadmap SET status='feito'")
     s.set(garimpo.KV, {})
     chegada = rnd.sample(achados, len(achados))                     # a ordem de chegada da busca não pode mudar a fila
-    garimpo.garimpar(s, agora, buscar=lambda c: chegada, dl=dl)
+    garimpo.garimpar(s, agora, buscar=lambda c: _coleta(chegada), dl=dl)
     return [f["url"].rsplit("/", 1)[1] for f in s.get(garimpo.KV)["fila"]]
 
 
