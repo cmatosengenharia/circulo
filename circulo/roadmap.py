@@ -11,6 +11,7 @@ Seleção do item para o Developer (`fora_da_fila`, chamado pelo `fatiador.proxi
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import time
@@ -70,7 +71,8 @@ def gravar_medido(store, persona: str, chave: str, titulo: str, detalhe: str, ev
     já respondida pelo item, e o item é gravado preso a ela. O cérebro é o próprio papel: fora do placar do conselho."""
     agora = time.time()
     pid = store.x("INSERT INTO perguntas(chave,persona,texto,evidencia,status,cerebro,created_at,updated_at) "
-                  "VALUES(?,?,?,?,'virou_item',?,?,?)", (chave, persona, titulo, evidencia, persona, agora, agora))
+                  "VALUES(?,?,?,?,'virou_item',?,?,?)",
+                  (chave, persona, titulo, json.dumps({"evidencia": evidencia}, ensure_ascii=False), persona, agora, agora))
     return gravar_item(store, Origem(pid), titulo, detalhe, evidencia)
 
 
@@ -85,6 +87,8 @@ def migrar(db: sqlite3.Connection) -> None:
                "WHERE pergunta_id IS NULL AND origem_status IS NULL")
     db.execute("UPDATE roadmap SET origem_status=CASE WHEN EXISTS (SELECT 1 FROM perguntas p "
                "WHERE p.id=roadmap.pergunta_id) THEN 'ok' ELSE 'legado' END WHERE origem_status IS NULL")
+    db.execute("UPDATE perguntas SET evidencia=json_object('evidencia', evidencia) "
+               "WHERE evidencia IS NOT NULL AND evidencia!='' AND NOT json_valid(evidencia)")
 
 
 def _node(s, item_id: int, sig: str) -> str | None:
