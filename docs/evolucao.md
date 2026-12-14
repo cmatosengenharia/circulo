@@ -50,10 +50,17 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 95 · **correcao** 36 · **documentacao** 34 · **seguranca** 19 · **observabilidade** 12 · **velocidade** 4.
+Por tipo: **funcionalidade** 93 · **correcao** 38 · **documentacao** 32 · **seguranca** 20 · **observabilidade** 12 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #467 | 13/12/2026 | correcao (40%) | — | Portar o isolamento por processo da suíte de testes de scientific-agent-skills: o loop roda cada… | item #483 (referencia) |
+| #466 | 13/12/2026 | correcao (42%) | — | Portar a reconciliação de contagem e o bloco de procedência de scientific-agent-skills… | item #482 (referencia) |
+| #465 | 13/12/2026 | funcionalidade (36%) | — | Portar o guard estrutural de skills (tests/_meta) de scientific-agent-skills: o loop testa a estrutura de toda | item #481 (referencia) |
+| #464 | 13/12/2026 | funcionalidade (42%) | — | Portar o portão com saída declarada (opt-in ou dispensa registrada) de academic-research-skills: o loop não tr | item #479 (referencia) |
+| #463 | 13/12/2026 | seguranca (46%) | sim | Portar o retorno do erro de validação ao modelo na resposta estruturada de AutoGPT: o loop reenvia 'Error: <mo | item #476 (referencia) |
+| #462 | 13/12/2026 | correcao (76%) | sim | Pular a chamada ao Planejador quando a pergunta do conselho já foi entregue ou descartada | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
+| #461 | 13/12/2026 | velocidade (59%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #460 | 13/12/2026 | correcao (95%) | sim | Classificar como determinística a falha 'revisão dupla' no abrir_pr, em vez de 'desconhecida' | pergunta do operador: “O PR 'Integrar a pré-checagem em developer:abrir_pr antes do push' foi aberto e ” |
 | #459 | 13/12/2026 | correcao (95%) | sim | Portão fail-to-pass no Developer: testes novos devem falhar por asserção na base antes do PR | pergunta do curador_licoes: “Entre as lições ainda abertas, quais compartilham a mesma causa raiz, e qual del” |
 | #458 | 13/12/2026 | documentacao (98%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
@@ -247,10 +254,3 @@ Por tipo: **funcionalidade** 95 · **correcao** 36 · **documentacao** 34 · **s
 | #261 | 30/10/2026 | correcao (87%) | sim | Reabrir lição evidenciada cujo teste de 'Fechada:' sumiu, foi renomeado ou está skip/xfail | pergunta do curador_licoes: “Lições como #12 e #7 estão 'evidenciada' com Prevenção 'Fechada: tests/...::test” |
 | #260 | 30/10/2026 | correcao (87%) | sim | Prevenção: 'erro de ambiente' só com evidência; timeout em teste de resiliência fica aberto | pergunta do operador: “A lição #89 mostra test_jev_fora_do_ar_nao_para_o_circulo falhando com TimeoutEr” |
 | #259 | 30/10/2026 | documentacao (94%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #258 | 30/10/2026 | funcionalidade (47%) | sim | Auditar regras mortas: reprocessar decisões de 7d com entrada normalizada e listar regras com 0… | pergunta do analista_reincidencia: “Das regras determinísticas que já existem, quantas não decidiram nada nos último” |
-| #257 | 30/10/2026 | funcionalidade (51%) | sim | Regra promovida roda em sombra e só assume com limite inferior de concordância ≥90% | pergunta do analista_reincidencia: “Quando uma regra for promovida (por exemplo, as dos pares repetidos de entrada e” |
-| #256 | 30/10/2026 | funcionalidade (77%) | sim | Regra de causa-raiz de CI: com ≥3 checks falhando juntos, agir só sobre o primeiro da ordem de… | pergunta do analista_reincidencia: “A lição #53 mostra 7 checks de CI falhando juntos (Constituição, Container, Test” |
-| #255 | 30/10/2026 | funcionalidade (90%) | sim | Promover a regra determinística que cobre o par mais repetido do Jev (≥90% de consistência) antes… | pergunta do economista: “Só 1% das decisões é tomado por regra. Entre as decisões do Jev dos últimos 7 di” |
-| #254 | 30/10/2026 | documentacao (84%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #253 | 30/10/2026 | documentacao (100%) | sim | Fechar lição 'evidenciada' sem reincidência: 30 giros viram obsoleta, reincidente escala | pergunta do curador_licoes: “Qual é a regra que leva uma lição de 'evidenciada' (como as #83, #85 e #86) para” |
-| #252 | 30/10/2026 | correcao (99%) | sim | Rebaixar lição 'validada' cuja Checagem cita teste inexistente (arquivo ou função não resolve) | pergunta do cetico: “Quantas lições com status 'validada' citam na Prevenção um teste ou checagem (co” |
