@@ -16,6 +16,7 @@ cada uma é conferida pelo Developer no PR (o item diz isso); "desconhecida" sig
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 import time
@@ -32,6 +33,10 @@ KV_PEDIDOS = "skills_pedidas"       # {nome: {"item", "em"}}
 PERGUNTA = "skills_para_tarefa"
 NOME_SKILL = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 MAX_DESCRICAO = 1024
+CAMPOS_SKILL = frozenset({"name", "description", "license", "allowed-tools", "metadata", "compatibility",
+                          "disable-model-invocation", "user-invocable"})                # os 6 da spec + os do Claude Code
+MAX_LINHAS_SKILL = 500
+CHAMADAS_PROIBIDAS = frozenset({"eval", "exec", "os.system"})
 
 # (nome, repositório, caminho dentro do repositório, área, para que serve, licença conhecida)
 CATALOGO = (
@@ -130,6 +135,51 @@ def validar_skill(pasta: Path | str) -> list[str]:
         erros.append("sem description no frontmatter")
     elif len(desc) > MAX_DESCRICAO:
         erros.append(f"description com {len(desc)} caracteres (máximo {MAX_DESCRICAO})")
+    return erros
+
+
+def _na_origem(pasta: Path) -> str:
+    """O que a cópia parcial declara ter deixado na origem: o ORIGEM.md da skill e as linhas do ORIGEM.md geral
+    que citam a pasta."""
+    propria, geral = (p.read_text(encoding="utf-8") if p.is_file() else "" for p in (pasta / "ORIGEM.md", pasta.parent / "ORIGEM.md"))
+    return propria + "\n".join(lin for lin in geral.splitlines() if re.match(rf"\|?\s*{re.escape(pasta.name)}\b", lin))
+
+
+def estrutura(pasta: Path | str) -> list[str]:
+    """Guard estrutural (tests/_meta de K-Dense-AI/scientific-agent-skills, reimplementado): `validar_skill` mais
+    campos fora da lista fechada, `name` diferente da pasta, SKILL.md longo, link local quebrado e script que não
+    passa no `ast.parse` ou chama eval/exec/os.system — tudo lido, nada importado."""
+    pasta = Path(pasta)
+    erros = validar_skill(pasta)
+    if erros:
+        return erros
+    texto = (pasta / "SKILL.md").read_text(encoding="utf-8")
+    cab = re.match(r"---\r?\n(.*?\n)---", texto, re.S).group(1)
+    erros += [f"campo {c!r} fora da lista fechada do frontmatter" for c in re.findall(r"^([^\s:#][^:\n]*):", cab, re.M)
+              if c not in CAMPOS_SKILL]
+    if (nome := _campo(cab, "name")) != pasta.name:
+        erros.append(f"name {nome!r} diferente da pasta {pasta.name!r}")
+    if (linhas := texto.count("\n")) >= MAX_LINHAS_SKILL:
+        erros.append(f"SKILL.md com {linhas} linhas (limite: menos de {MAX_LINHAS_SKILL})")
+    origem = _na_origem(pasta)
+    for md in sorted(pasta.rglob("*.md")):
+        for alvo in re.findall(r"\]\(([^)\s]+)", md.read_text(encoding="utf-8", errors="replace")):
+            caminho = re.sub(r"^(\{baseDir\}/|\./)+", "", alvo.split("#")[0])
+            if (not re.match(r"[a-zA-Z][\w+.-]*:|#|/", alvo) and not (md.parent / alvo.split("#")[0]).exists()
+                    and caminho not in origem and caminho.split("/")[0] + "/" not in origem):
+                erros.append(f"{md.relative_to(pasta)}: link local quebrado {alvo}")
+    for py in sorted(pasta.rglob("*.py")):
+        try:
+            arvore = ast.parse(py.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError as e:
+            erros.append(f"{py.relative_to(pasta)}: não passa no ast.parse ({e.msg}, linha {e.lineno})")
+            continue
+        for no in ast.walk(arvore):
+            f = getattr(no, "func", None)
+            chamada = f.id if isinstance(f, ast.Name) else (f"{f.value.id}.{f.attr}" if isinstance(f, ast.Attribute)
+                                                              and isinstance(f.value, ast.Name) else "")
+            if isinstance(no, ast.Call) and chamada in CHAMADAS_PROIBIDAS:
+                erros.append(f"{py.relative_to(pasta)}:{no.lineno}: chama {chamada}")
     return erros
 
 

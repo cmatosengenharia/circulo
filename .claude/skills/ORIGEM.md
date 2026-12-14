@@ -26,4 +26,8 @@ remotion-captions: citados no SKILL.md e na origem (origem sem licença): `displ
 
 Não vendorizado: nyldn/claude-octopus (MIT) — 63 skills e 12 fornecedores; só a ideia do revisor cruzado de outro
 fornecedor foi trazida (`validador.revisor_externo`, ativa apenas se `codex` ou `gemini` existir no PATH).
+Cabeçalho ajustado ao guard estrutural (`skills.estrutura`, tests/test_skills_meta.py), corpo intacto: `name:` igual à pasta em
+postgres-best-practices (era `supabase-postgres-best-practices`) e security-audit-skill (era `security-audit`); campos fora
+da lista fechada movidos para `metadata:` — `version` (remotion-*), `languages`/`category` (pytest-skill),
+`acknowledgments` (frontend-design-review).
 Referências de arquivos irmãos (`superpowers:...`) dentro dos SKILL.md apontam para o repositório de origem.
