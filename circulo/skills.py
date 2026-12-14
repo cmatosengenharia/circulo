@@ -19,6 +19,9 @@ from __future__ import annotations
 import ast
 import json
 import re
+import subprocess
+import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -181,6 +184,24 @@ def estrutura(pasta: Path | str) -> list[str]:
             if isinstance(no, ast.Call) and chamada in CHAMADAS_PROIBIDAS:
                 erros.append(f"{py.relative_to(pasta)}:{no.lineno}: chama {chamada}")
     return erros
+
+
+def rodar_suites_isoladas(raiz: Path | str, prazo: float = 300.0) -> dict[str, int]:
+    """Isolamento por processo (`tests/run_all.py --isolated` de K-Dense-AI/scientific-agent-skills, reimplementado):
+    cada `<skill>/tests` roda em `python -I -m pytest` próprio, com cwd neutro, para que módulos de mesmo nome
+    (`scripts/_common.py`) não colidam no `sys.modules`. Devolve o código de saída por skill (-1 = estourou o prazo)
+    e lista no console a suíte que falhou."""
+    codigos = {}
+    for suite in sorted(Path(raiz).resolve().glob("*/tests")):
+        try:
+            codigos[suite.parent.name] = subprocess.run(
+                [sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(suite)],
+                cwd=tempfile.gettempdir(), capture_output=True, timeout=prazo).returncode
+        except subprocess.TimeoutExpired:
+            codigos[suite.parent.name] = -1
+        if codigos[suite.parent.name]:
+            print(f"suíte da skill {suite.parent.name} falhou (código {codigos[suite.parent.name]})")
+    return codigos
 
 
 def erros_no_diff(repo_dir: Path | str, nomes: list[str]) -> list[str]:
