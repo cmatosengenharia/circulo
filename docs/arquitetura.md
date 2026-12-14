@@ -183,7 +183,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `revisor.py` | 454 | Revisor: o agente que valida cada PR do Developer DENTRO do ecossistema, para vários PRs andarem em paralelo. |
 | `rigor.py` | 33 | Níveis de rigor por item (portado de `modes.rigor` do Claude-Code-Game-Studios): quantas revisões o diff exige. |
 | `risco.py` | 140 | Confirmação por risco das ações do Developer (porte do SecurityAnalyzer + ConfirmRisky de OpenHands). |
-| `roadmap.py` | 256 | Roadmap: todo item nasce de uma pergunta do conselho; `Origem` só existe com um pergunta_id válido. |
+| `roadmap.py` | 260 | Roadmap: todo item nasce de uma pergunta do conselho; `Origem` só existe com um pergunta_id válido. |
 | `rodadas_revisao.py` | 76 | Rodadas de comentário de revisão até o merge (pergunta do conselho #446): só mede. |
 | `rotacao.py` | 22 | Rotação anti-repetição (técnica de hallmark, reimplementada pela descrição): o Fabricante não entrega duas vezes seguidas a mesma forma de página ao mesmo cliente. Log por cliente num kv; `sortear` exclui as últimas entregas (todas menos uma das opções) e escolhe por semente, de forma determinística. |
 | `saida_json.py` | 72 | Contrato de saída JSON de um papel (lição #22): as chaves obrigatórias do esquema chegam inteiras, ou um motivo tipado. |

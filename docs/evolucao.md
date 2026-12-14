@@ -54,6 +54,8 @@ Por tipo: **funcionalidade** 93 · **correcao** 38 · **documentacao** 32 · **s
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #469 | 14/12/2026 | correcao (100%) | sim | Lição #118: Corrigir erro: JSONDecodeError em idle:resumo | item #484 (erro) |
+| #468 | 14/12/2026 | documentacao (99%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #467 | 13/12/2026 | correcao (40%) | — | Portar o isolamento por processo da suíte de testes de scientific-agent-skills: o loop roda cada… | item #483 (referencia) |
 | #466 | 13/12/2026 | correcao (42%) | — | Portar a reconciliação de contagem e o bloco de procedência de scientific-agent-skills… | item #482 (referencia) |
 | #465 | 13/12/2026 | funcionalidade (36%) | — | Portar o guard estrutural de skills (tests/_meta) de scientific-agent-skills: o loop testa a estrutura de toda | item #481 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 93 · **correcao** 38 · **documentacao** 32 · **s
 | #263 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #262 | 30/10/2026 | documentacao (98%) | sim | Varredura retroativa: fechar lições abertas cujo texto é JSON de estatística sem sinal de erro | pergunta do cetico: “A lição #83 guarda só um dump de subagent_stats com todos os contadores em 0 (co” |
 | #261 | 30/10/2026 | correcao (87%) | sim | Reabrir lição evidenciada cujo teste de 'Fechada:' sumiu, foi renomeado ou está skip/xfail | pergunta do curador_licoes: “Lições como #12 e #7 estão 'evidenciada' com Prevenção 'Fechada: tests/...::test” |
-| #260 | 30/10/2026 | correcao (87%) | sim | Prevenção: 'erro de ambiente' só com evidência; timeout em teste de resiliência fica aberto | pergunta do operador: “A lição #89 mostra test_jev_fora_do_ar_nao_para_o_circulo falhando com TimeoutEr” |
-| #259 | 30/10/2026 | documentacao (94%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
