@@ -79,20 +79,24 @@ def necessidades(store) -> list[tuple[str, str]]:
     return [(m, c) for m, c in out if c][:MAX_CONSULTAS]
 
 
-def buscar_github(consulta: str, por: int = POR_CONSULTA, token: str | None = None, timeout: float = 15.0) -> list[dict]:
-    """Busca de repositórios do GitHub (API pública): os mais estrelados que casam com a consulta."""
+def buscar_github(consulta: str, por: int = POR_CONSULTA, token: str | None = None, timeout: float = 15.0) -> dict:
+    """Busca de repositórios do GitHub (API pública): os mais estrelados que casam com a consulta, página a página até
+    por*3. Devolve {"itens", "reconciliacao"}; quem consome passa por reconciliacao.aceitar."""
+    from .reconciliacao import paginar
     q = urllib.parse.quote(f"{consulta} stars:>={ESTRELAS_MIN} archived:false")
-    req = urllib.request.Request(f"https://api.github.com/search/repositories?q={q}&sort=stars&order=desc&per_page={por * 3}",
-                                 headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "circulo",
-                                          **({"Authorization": f"Bearer {token}"} if token else {})})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = json.loads(r.read() or b"{}")
-    out = []
-    for it in data.get("items") or []:
-        out.append({"url": it.get("html_url", ""), "estrelas": int(it.get("stargazers_count") or 0), "pushed_at": it.get("pushed_at") or "",
-                    "licenca": ((it.get("license") or {}).get("spdx_id") or "desconhecida"), "descricao": (it.get("description") or "")[:200],
-                    "arquivado": bool(it.get("archived"))})
-    return out
+    endpoint = "https://api.github.com/search/repositories"
+
+    def pagina(n: int) -> tuple[int, list[dict]]:
+        req = urllib.request.Request(f"{endpoint}?q={q}&sort=stars&order=desc&per_page={por * 3}&page={n}",
+                                     headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "circulo",
+                                              **({"Authorization": f"Bearer {token}"} if token else {})})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read() or b"{}")
+        return int(data.get("total_count") or 0), [
+            {"url": it.get("html_url", ""), "estrelas": int(it.get("stargazers_count") or 0), "pushed_at": it.get("pushed_at") or "",
+             "licenca": ((it.get("license") or {}).get("spdx_id") or "desconhecida"), "descricao": (it.get("description") or "")[:200],
+             "arquivado": bool(it.get("archived"))} for it in data.get("items") or []]
+    return paginar(pagina, endpoint, {"q": consulta, "per_page": por * 3}, limite=por * 3)
 
 
 def _dias(pushed_at: str, agora: float) -> float | None:
@@ -156,6 +160,7 @@ def garimpar(store, agora: float | None = None, buscar=None, reply=None, dl=None
     agora = agora or time.time()
     buscar = buscar or (lambda c: buscar_github(c, token=os.environ.get("GITHUB_TOKEN")))
     from .mercado import KV_REPOS, REPOS
+    from .reconciliacao import aceitar
     estado = store.get(KV) or {}
     fila = [f for f in (estado.get("fila") or []) if f.get("url")]
     vistos = {f["url"] for f in fila} | set(estado.get("vistos") or []) | set(REPOS) | set(store.get("repos_referencia") or [])
@@ -164,8 +169,8 @@ def garimpar(store, agora: float | None = None, buscar=None, reply=None, dl=None
     for motivo, consulta in necessidades(store):
         consultas.append(consulta)
         try:
-            achados = buscar(consulta)
-        except (OSError, ValueError, KeyError, TypeError):      # API fora, JSON estranho: conta o erro e segue
+            achados = aceitar(buscar(consulta))
+        except (OSError, ValueError, KeyError, TypeError):      # API fora, JSON estranho, coleta incompleta: conta o erro e segue
             erros += 1
             continue
         candidatos = {}
