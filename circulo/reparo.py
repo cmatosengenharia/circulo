@@ -743,7 +743,7 @@ class DeveloperComReparo(SelfDeveloper):
         if adiado:
             return False, adiado
         self._base, self._item_id, self._repetida = base, item_id, False
-        # rodada = {"sig", "tokens"} depois que o agente reparou; declarada: o fecho do Developer, que o reparo não apaga (lição #115)
+        # rodada = {"sig", "tokens", "portoes"} depois que o agente reparou; declarada: o fecho do Developer, que o reparo não apaga (lição #115)
         texto, rodada, declarada = "", None, (getattr(self, "ultima_saida", None) or {}).get("resposta", "")
         try:
             for tentativa in range(1 + MAX_RODADAS_REPARO):
@@ -777,11 +777,14 @@ class DeveloperComReparo(SelfDeveloper):
                 texto = "\n".join(f"- {f.portao}: {f.motivo if f.portao.startswith('lint e testes') else f.motivo[-700:]}"
                                   for f in falhas)
                 if rodada:
-                    # a falha persistiu depois da rodada: desiste e a lição fica com a assinatura de antes do reparo
-                    monitorar(self.ctx, REPARO, False, sujeito=titulo, assinatura=rodada["sig"],
-                              motivo=f"rodada 1/{MAX_RODADAS_REPARO} não resolveu; {rodada['tokens']} tokens\n{texto}")
-                    break
-                sig, grande = assinatura_de(REPARO, texto), self._grande_demais(wt, falhas, texto)
+                    # a rodada responde só pela falha que recebeu: outra barra depois dela é falha nova (lição #115)
+                    persiste = rodada["portoes"] & {f.portao for f in falhas} and assinatura_de(REPARO, texto) == rodada["sig"]
+                    monitorar(self.ctx, REPARO, not persiste, sujeito=titulo, assinatura=rodada["sig"],
+                              motivo=f"rodada 1/{MAX_RODADAS_REPARO} {'não ' if persiste else ''}resolveu; "
+                                     f"{rodada['tokens']} tokens\n{texto}")
+                    if persiste:
+                        break
+                sig, grande =assinatura_de(REPARO, texto), self._grande_demais(wt, falhas, texto)
                 if grande or tentativa == MAX_RODADAS_REPARO or self._repetida or self._ja_desistiu(sig):
                     if grande or self._repetida:
                         texto += grande or "\n(reparo não repetido: a mesma falha da rodada anterior; o item vai para o fatiador)"
@@ -793,7 +796,7 @@ class DeveloperComReparo(SelfDeveloper):
                 if out.get("teto"):
                     texto += f"\n(reparo não chamado: {out['log']}; o item vai para o fatiador)"
                     break
-                rodada = {"sig": sig, "tokens": int(out.get("tokens") or 0)}
+                rodada = {"sig": sig, "tokens": int(out.get("tokens") or 0), "portoes": {f.portao for f in falhas}}
                 if not out.get("ok"):
                     # agente que parou (limite da conta, máximo de passos) não prova que a falha resiste: sem lição
                     monitorar(self.ctx, REPARO, False, sujeito=titulo, assinatura=sig, licao=False,
