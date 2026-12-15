@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 93 · **correcao** 38 · **documentacao** 32 · **seguranca** 20 · **observabilidade** 12 · **velocidade** 5.
+Por tipo: **funcionalidade** 93 · **correcao** 39 · **documentacao** 31 · **seguranca** 20 · **observabilidade** 12 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #471 | 15/12/2026 | correcao (100%) | — | Lição #115: developer:reparo: rodada 1/1 não resolveu; 531 tokens | item #460 (erro) |
+| #470 | 14/12/2026 | correcao (92%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #469 | 14/12/2026 | correcao (100%) | sim | Lição #118: Corrigir erro: JSONDecodeError em idle:resumo | item #484 (erro) |
 | #468 | 14/12/2026 | documentacao (99%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #467 | 13/12/2026 | correcao (40%) | — | Portar o isolamento por processo da suíte de testes de scientific-agent-skills: o loop roda cada… | item #483 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 93 · **correcao** 38 · **documentacao** 32 · **s
 | #265 | 30/10/2026 | funcionalidade (30%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #264 | 30/10/2026 | documentacao (89%) | — | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
 | #263 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #262 | 30/10/2026 | documentacao (98%) | sim | Varredura retroativa: fechar lições abertas cujo texto é JSON de estatística sem sinal de erro | pergunta do cetico: “A lição #83 guarda só um dump de subagent_stats com todos os contadores em 0 (co” |
-| #261 | 30/10/2026 | correcao (87%) | sim | Reabrir lição evidenciada cujo teste de 'Fechada:' sumiu, foi renomeado ou está skip/xfail | pergunta do curador_licoes: “Lições como #12 e #7 estão 'evidenciada' com Prevenção 'Fechada: tests/...::test” |
