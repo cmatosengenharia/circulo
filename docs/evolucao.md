@@ -50,10 +50,11 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 93 · **correcao** 39 · **documentacao** 31 · **seguranca** 20 · **observabilidade** 12 · **velocidade** 5.
+Por tipo: **funcionalidade** 92 · **correcao** 39 · **documentacao** 32 · **seguranca** 20 · **observabilidade** 12 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #474 | 17/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #473 | 16/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #472 | 15/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #471 | 15/12/2026 | correcao (100%) | — | Lição #115: developer:reparo: rodada 1/1 não resolveu; 531 tokens | item #460 (erro) |
@@ -253,4 +254,3 @@ Por tipo: **funcionalidade** 93 · **correcao** 39 · **documentacao** 31 · **s
 | #268 | 30/10/2026 | correcao (28%) | — | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
 | #267 | 30/10/2026 | observabilidade (44%) | sim | Painel: candidatos a modelo menor, com saída curta, falha zero e n≥30 por papel LLM em 7 dias | pergunta do mercado: “Quais neurônios só classificam, roteiam ou geram saída estruturada curta e rodam” |
 | #266 | 30/10/2026 | funcionalidade (45%) | sim | Status por regra: incluir a primeira causa de trava com idade e o próximo passo automático | pergunta do tech_lead: “Dos pedidos do humano da última semana, quantos eram só perguntas de status (por” |
-| #265 | 30/10/2026 | funcionalidade (30%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
