@@ -14,7 +14,9 @@ import json
 import sqlite3
 import time
 
+from . import conta
 from .json_llm import objeto_ou_corte
+from .llm import ContaDeslogada
 
 A_CADA = 7 * 86400
 EST_TOKENS = 30_000
@@ -80,6 +82,9 @@ def pesquisar(ctx) -> dict | None:
     try:
         out = llm.generate(system=SYSTEM, prompt=prompt, model=escolha["modelo"], max_tokens=MAX_TOKENS,
                            web_search=4 if getattr(llm, "busca_web", False) else 0)
+    except ContaDeslogada:
+        conta.acusar(s)
+        return None
     except Exception as exc:
         monitorar(ctx, "mercado:pesquisa", False, sujeito="semanal", motivo=f"{type(exc).__name__}: {exc}")
         raise
