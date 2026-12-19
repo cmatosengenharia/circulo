@@ -17,7 +17,7 @@ from . import digest_semanal, finance, ingestao, intencoes, jobs, jtbd, parada, 
 from .agents import Analyst, Categorizer, Collector, Ctx, Developer, Planner
 from .budget import TZ, Budget
 from .decision import SN, Decision, DecisionLayer, Gate, JevClient, LLMClient, Question, build_jev
-from . import caixa, cao_de_guarda, documentador, fabricante, fatiador, guardrails, indagador, jardineiro, mercado
+from . import caixa, cao_de_guarda, conta, documentador, fabricante, fatiador, guardrails, indagador, jardineiro, mercado
 from .disjuntor import protegida
 from .evolution import HealthMonitor, MetaLearner, Shadow
 from .merge_gate import MergeGate, build_gate
@@ -575,7 +575,7 @@ class Circle:
         if t == "indagar":
             return indagador.precisa(self.store, self.engine)
         if t == "pesquisar_mercado":
-            return self.ctx.dl.llm is not None and (mercado.devida(self.store) or mercado.repo_devido(self.store))
+            return self.ctx.dl.llm is not None and not conta.caida(self.store) and (mercado.devida(self.store) or mercado.repo_devido(self.store))
         return False
 
     # ------------------------------------------------------------ neurônio de progresso

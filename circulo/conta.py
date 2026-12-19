@@ -106,6 +106,17 @@ def _liberar(store) -> None:
         store.set("self_dev_espera", None)
 
 
+def acusar(store, agora: float | None = None) -> None:
+    """Uma chamada de LLM acusou a sessão caída: quem usa a conta espera e o guardião confere na passagem seguinte."""
+    _espera(store, agora or time.time(), f"{DESLOGADO}: a LLM acusou a sessão caída")
+
+
+def caida(store, agora: float | None = None) -> bool:
+    """Há uma espera por login em vigor: chamar a LLM agora só repetiria o erro."""
+    e = store.get("self_dev_espera") or {}
+    return str(e.get("motivo", "")).startswith(DESLOGADO) and float(e.get("ate", 0)) > (agora or time.time())
+
+
 def _token(store, reply, agora: float, st: dict) -> None:
     tok = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", "")
     if not tok:
