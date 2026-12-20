@@ -58,6 +58,7 @@ import time
 from pathlib import Path
 
 from . import contexto_por_etapa, disjuntor, espera, falhas, limite, mapa, pedido_claro, reserva
+from .condensador import limitar_saida
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, convencoes, corrigir_fecho, passos_usados,
                         registrar_convencoes, registrar_passos_usados)
@@ -79,6 +80,8 @@ PROTEGIDOS = (f"\nNUNCA altere a constituição (somente leitura; o que mudar ne
               f"{', '.join(CONSTITUICAO)}.")
 MAX_RODADAS_REPARO = 1
 LINHAS_FEEDBACK = 60
+ORCAMENTO_REPARO = 12_000                       # tokens do prompt da rodada de reparo: as falhas levam até 1/3 (limitar_saida)
+CORTADA = "developer:saida_cortada"
 ALTERADOS, NOVOS = "{alterados}", "{novos}"      # marcadores nos comandos de autofix: viram a lista de arquivos .py
 LINT_FIX = "circulo.lint_fix"                   # roda no processo: o worktree pode não ter o pacote circulo
 RUFF_FIX = [[LINT_FIX, ALTERADOS],              # B905 por AST + ruff --fix do CI, só em tests/
@@ -702,6 +705,14 @@ class DeveloperComReparo(SelfDeveloper):
         porque = "grande demais para uma rodada" if "tamanho" in nomes else "revisão dupla esgotou as rodadas sem acordo"
         return f"\n(reparo não chamado: {porque}; o item vai para o fatiador)"
 
+    def _no_teto(self, wt: Path, titulo: str, texto: str) -> str:
+        """As falhas que entram no prompt do reparo: acima de 1/3 do orçamento, o aviso com cabeça e cauda; o corte fica registrado."""
+        from .licoes import registrar as monitorar
+        log = Path(self.ctx.data_dir) / "saidas" / f"{wt.name}.log"
+        if (curto := limitar_saida(texto, ORCAMENTO_REPARO, log)) != texto:
+            monitorar(self.ctx, CORTADA, True, sujeito=titulo, motivo=f"{len(texto)} → {len(curto)} caracteres; completo em {log}")
+        return curto
+
     def _adiar(self, item_id: int | None, titulo: str) -> str:
         """Portão pré-PR: o motivo do adiamento ('' = abre). Na LIMITE_ADIAR-ésima vez seguida com a mesma causa, o
         disjuntor manda o item para triagem."""
@@ -791,7 +802,7 @@ class DeveloperComReparo(SelfDeveloper):
                     elif tentativa < MAX_RODADAS_REPARO:
                         texto += f"\n(reparo não repetido: a mesma falha já resistiu a uma rodada; lição {sig})"
                     break
-                out = self._agente(CORRECAO_LOCAL.format(titulo=titulo, falhas=texto, licoes=self._licoes_txt(item_id))
+                out = self._agente(CORRECAO_LOCAL.format(titulo=titulo, falhas=self._no_teto(wt, titulo, texto), licoes=self._licoes_txt(item_id))
                                    + PROTEGIDOS, wt, f"reparo: {titulo}")
                 if out.get("teto"):
                     texto += f"\n(reparo não chamado: {out['log']}; o item vai para o fatiador)"

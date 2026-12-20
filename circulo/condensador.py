@@ -16,6 +16,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS condensacoes (
@@ -149,6 +150,22 @@ def montar_historico(episodios: list[dict], orcamento_tokens: int, n_completos: 
             break
         linhas.insert(1, linha)
     return "\n".join(linhas) if len(linhas) > 1 else ""
+
+
+def limitar_saida(texto: str, orcamento: int, log: Path) -> str:
+    """Teto relativo do AutoGPT (Agent.execute, classic/original_autogpt): a saída que passa de orcamento // 3 tokens
+    (≈ len/4) vai inteira para `log` e volta como aviso + as primeiras e as últimas linhas, dentro do teto. A cauda
+    leva 2/3 do espaço: o resumo do pytest e o erro ficam no fim."""
+    limite = orcamento // 3 * 4
+    if len(texto) <= limite:
+        return texto
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(texto, encoding="utf-8")
+    aviso = (f"(saída grande demais: {len(texto)} caracteres, acima de 1/3 do orçamento de contexto; abaixo, só o começo "
+             f"e o fim. O texto completo está em {log})")
+    resto = max(0, limite - len(aviso) - 2)
+    cabeca, cauda = texto[:resto // 3], texto[len(texto) - (resto - resto // 3):]
+    return "\n".join((aviso, cabeca.rpartition("\n")[0] or cabeca, cauda.partition("\n")[2] or cauda))[:limite]
 
 
 def _grupo(linhas: list[tuple]) -> dict:
