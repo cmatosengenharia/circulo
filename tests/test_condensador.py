@@ -1,7 +1,8 @@
 import json
 import sqlite3
 
-from circulo.condensador import comparar, comprimir_historico, condensar, gravar, resumir_incremental, veredito
+from circulo.condensador import (comparar, comprimir_historico, condensar, gravar, montar_historico,
+                                 resumir_incremental, veredito)
 from circulo.llm import LLMResult
 from circulo.state import Store
 
@@ -152,3 +153,31 @@ def test_resumo_incremental_cobre_so_turnos_novos_avanca_o_indice_e_corta_40_por
     assert p2[-4:] == turnos[-4:] and estado["resumo"] in p2[3]["content"]
     assert _tokens(p2) <= _tokens(turnos) * 0.6
     assert resumir_incremental(turnos, estado, limiar=1000, resumir=resumidor) == p2 and len(chamadas) == 2
+
+
+def _episodios(n: int) -> list[dict]:
+    return [{"texto": f"completo-{i}-" + "x" * 200 + "-fim", "resumo": f"resumo-{i}-" + "y" * 40 + "-fim"} for i in range(n)]
+
+
+def test_historico_em_janela_traz_os_4_ultimos_completos_e_os_antigos_resumidos_ate_o_orcamento():
+    eps, orcamento = _episodios(10), 280
+    saida = montar_historico(eps, orcamento_tokens=orcamento)
+    assert saida.startswith("## Histórico das tentativas")
+    assert all(e["texto"] in saida for e in eps[6:])
+    assert not any(e["texto"] in saida for e in eps[:6])
+    resumidos = [i for i in range(6) if eps[i]["resumo"] in saida]
+    assert resumidos and resumidos == list(range(6 - len(resumidos), 6)) and len(resumidos) < 6
+    assert not any(f"resumo-{i}-" in saida for i in range(6) if i not in resumidos)   # nenhum episódio pela metade
+    assert len(saida) // 4 <= orcamento
+    posicoes = [saida.index(eps[i]["resumo"]) for i in resumidos] + [saida.index(e["texto"]) for e in eps[6:]]
+    assert posicoes == sorted(posicoes)
+
+
+def test_historico_em_janela_com_folga_traz_todos_e_sem_folga_so_os_recentes_inteiros():
+    eps = _episodios(10)
+    tudo = montar_historico(eps, orcamento_tokens=10_000)
+    assert all(e["resumo"] in tudo for e in eps[:6]) and all(e["texto"] in tudo for e in eps[6:])
+    curto = montar_historico(eps, orcamento_tokens=130)
+    assert eps[9]["texto"] in curto and eps[8]["texto"] in curto and "completo-7-" not in curto and "resumo-" not in curto
+    assert len(curto) // 4 <= 130
+    assert montar_historico([], orcamento_tokens=100) == "" and montar_historico(eps, orcamento_tokens=5) == ""
