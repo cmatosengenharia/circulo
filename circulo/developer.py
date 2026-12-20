@@ -237,16 +237,31 @@ FECHO_CORRECAO = """Sua resposta final foi barrada antes de abrir o PR: {motivo}
 mensagem final completa, terminando com a linha "{secao}: <o que ficou sem checar e o risco>" (ou "nada: <por quê>")."""
 
 
-def corrigir_fecho(resposta: str, pedir) -> tuple[bool, str, str]:
+def corrigir_fecho(resposta: str, pedir, diff: str = "") -> tuple[bool, str, str]:
     """Lição #112: a resposta sem o fecho 'Não verificado / pulado' só caía no portão de abrir PR, e a rodada de reparo
     nem era tentada com a lição reincidente. Aqui ela ganha 1 turno barato (`pedir`, na mesma sessão) com o motivo exato;
-    um turno só, como o stop_hook_active do Claude Code. Devolve (ok, texto da seção ou motivo, resposta)."""
-    from . import lacunas
-    ok, motivo = lacunas.checar(resposta)
+    um turno só, como o stop_hook_active do Claude Code. Com o `diff`, a resposta que afirma uma mudança sem evidência
+    nele (afirmacoes.py) é barrada do mesmo jeito. Devolve (ok, texto da seção ou motivo, resposta)."""
+    from . import afirmacoes, lacunas
+
+    def checar(texto: str) -> tuple[bool, str]:
+        ok, motivo = lacunas.checar(texto)
+        sem = afirmacoes.sem_evidencia(texto, diff) if ok and diff else ""
+        return (False, sem) if sem else (ok, motivo)
+    ok, motivo = checar(resposta)
     if not ok:
         resposta = pedir(FECHO_CORRECAO.format(motivo=motivo, secao=lacunas.SECAO))
-        ok, motivo = lacunas.checar(resposta)
+        ok, motivo = checar(resposta)
     return ok, motivo, resposta
+
+
+def barra_do_fecho(motivo: str) -> tuple[str, bool, str]:
+    """O portão que barrou a resposta final (nome, False, motivo): a afirmação sem evidência ou o fecho."""
+    from . import afirmacoes, lacunas
+    if motivo.startswith(afirmacoes.SEM_EVIDENCIA):
+        return afirmacoes.SEM_EVIDENCIA, False, motivo
+    return (f"fecho '{lacunas.SECAO}'", False,
+            f"{motivo}: a resposta final termina com '{lacunas.SECAO}: <o que ficou sem checar e o risco>'")
 
 
 class GitHubComConvencoes:

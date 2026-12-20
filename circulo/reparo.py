@@ -60,7 +60,7 @@ from pathlib import Path
 from . import contexto_por_etapa, disjuntor, espera, falhas, limite, mapa, pedido_claro, reserva
 from .condensador import limitar_saida
 from .corpo import rodar_com_prazo
-from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, convencoes, corrigir_fecho, passos_usados,
+from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fecho, convencoes, corrigir_fecho, passos_usados,
                         registrar_convencoes, registrar_passos_usados)
 from .fatiador import CORTES
 from .merge_gate import CONSTITUICAO
@@ -773,10 +773,9 @@ class DeveloperComReparo(SelfDeveloper):
                                                                               _ambiente(), item_id), titulo)
                 if not falhas:
                     ok, det, resposta = corrigir_fecho(atual if lacunas.extrair(atual := (getattr(self, "ultima_saida", None) or {}).get("resposta", "")) is not None else declarada,
-                                                       lambda p: str(self._agente(p, wt, f"fecho: {titulo}", item_id=item_id).get("resposta") or ""))
-                    falhas = [] if ok else registrar(self.ctx, ABRIR_PR, [Resultado(
-                        f"fecho '{lacunas.SECAO}'", False,
-                        f"{det}: a resposta final termina com '{lacunas.SECAO}: <o que ficou sem checar e o risco>'")], titulo)
+                                                       lambda p: str(self._agente(p, wt, f"fecho: {titulo}", item_id=item_id).get("resposta") or ""),
+                                                       _git(["diff", "--cached", base], wt))
+                    falhas = [] if ok else registrar(self.ctx, ABRIR_PR, [Resultado(*barra_do_fecho(det))], titulo)
                 if not falhas:
                     if rodada:
                         monitorar(self.ctx, REPARO, True, sujeito=titulo, assinatura=rodada["sig"],
