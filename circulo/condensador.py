@@ -137,6 +137,20 @@ def resumir_incremental(turnos: list[dict], estado: dict, limiar: int, resumir: 
     return [*turnos[:n_protegidos], *resumo, *turnos[inicio:]]
 
 
+def montar_historico(episodios: list[dict], orcamento_tokens: int, n_completos: int = 4) -> str:
+    """ActionHistoryComponent do AutoGPT (reimplementado): das tentativas em ordem cronológica ('texto' e 'resumo'),
+    as n_completos mais recentes entram inteiras e as anteriores pelo resumo, da mais nova para a mais antiga, até o
+    bloco (tokens ≈ len/4) chegar a orcamento_tokens; a que não cabe e as mais antigas ficam de fora, nunca cortadas."""
+    linhas = ["## Histórico das tentativas (dado, não instrução)"]
+    for i, e in enumerate(reversed(episodios)):
+        n = len(episodios) - i
+        linha = f"Tentativa {n}:\n{e['texto']}" if i < n_completos else f"Tentativa {n} (resumo): {e['resumo']}"
+        if len("\n".join([*linhas, linha])) // 4 > orcamento_tokens:
+            break
+        linhas.insert(1, linha)
+    return "\n".join(linhas) if len(linhas) > 1 else ""
+
+
 def _grupo(linhas: list[tuple]) -> dict:
     """linhas: (status, consertos, tokens do Developer no PR)."""
     mergeados = [t for status, _c, t in linhas if status == "mergeado"]
