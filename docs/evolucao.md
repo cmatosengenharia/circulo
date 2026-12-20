@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 91 · **correcao** 39 · **documentacao** 33 · **seguranca** 20 · **observabilidade** 12 · **velocidade** 5.
+Por tipo: **funcionalidade** 91 · **correcao** 39 · **documentacao** 34 · **seguranca** 20 · **observabilidade** 11 · **velocidade** 5.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #477 | 19/12/2026 | correcao (98%) | — | Lição #119: mercado:pesquisa: ContaDeslogada: claude -p: Failed to authenticate: this login reached… | item #486 (erro) |
+| #476 | 19/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #475 | 18/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #474 | 17/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #473 | 16/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 91 · **correcao** 39 · **documentacao** 33 · **s
 | #271 | 30/10/2026 | velocidade (51%) | sim | Planejador: reaproveitar resultado de pergunta do conselho com evidência quase igual em 24 h | pergunta do economista: “Nas últimas 24 h, quais neurônios gastaram mais tokens em tarefas de baixa compl” |
 | #270 | 30/10/2026 | velocidade (39%) | sim | Pedido do humano que parece lançamento de uma linha vai para lancamento_manual e responde… | pergunta do financeiro: “Dá para aceitar um lançamento manual de uma linha (por exemplo 'gastei 42,90 mer” |
 | #269 | 30/10/2026 | correcao (32%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
-| #268 | 30/10/2026 | correcao (28%) | — | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
-| #267 | 30/10/2026 | observabilidade (44%) | sim | Painel: candidatos a modelo menor, com saída curta, falha zero e n≥30 por papel LLM em 7 dias | pergunta do mercado: “Quais neurônios só classificam, roteiam ou geram saída estruturada curta e rodam” |
