@@ -50,10 +50,15 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 91 · **correcao** 39 · **documentacao** 34 · **seguranca** 20 · **observabilidade** 11 · **velocidade** 5.
+Por tipo: **funcionalidade** 92 · **correcao** 38 · **documentacao** 33 · **seguranca** 23 · **observabilidade** 11 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #482 | 20/12/2026 | seguranca (56%) | sim | Portar a fronteira instrução/dado em entradas de terceiros de academic-research-skills: o loop… | item #478 (referencia) |
+| #481 | 20/12/2026 | seguranca (45%) | sim | Portar a auditoria de afirmações contra o artefato de academic-research-skills: o loop confere cada… | item #477 (referencia) |
+| #480 | 20/12/2026 | funcionalidade (36%) | sim | Portar o teto relativo para saída de ferramenta (1/3 do orçamento de contexto) de AutoGPT: o loop… | item #475 (referencia) |
+| #479 | 20/12/2026 | seguranca (89%) | sim | Portar o histórico em janela (últimos N completos, antigos resumidos até um orçamento) de AutoGPT… | item #474 (referencia) |
+| #478 | 19/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #477 | 19/12/2026 | correcao (98%) | — | Lição #119: mercado:pesquisa: ContaDeslogada: claude -p: Failed to authenticate: this login reached… | item #486 (erro) |
 | #476 | 19/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #475 | 18/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
@@ -249,8 +254,3 @@ Por tipo: **funcionalidade** 91 · **correcao** 39 · **documentacao** 34 · **s
 | #276 | 30/10/2026 | funcionalidade (30%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #275 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #274 | 30/10/2026 | documentacao (99%) | sim | Developer: registrar passos usados por tarefa e expor % de tarefas acima de 80% do limite | pergunta do curador_licoes: “A lição #59 (developer:agente: maximo de passos) está em 'sem_prevencao': não há” |
-| #273 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #272 | 30/10/2026 | documentacao (94%) | sim | Curador em sombra: contar lições abertas elegíveis a 'resolvida_por_silêncio' sem fechar nenhuma | pergunta do curador_licoes: “Das lições abertas, quantas não tiveram nenhuma reincidência (mesma assinatura n” |
-| #271 | 30/10/2026 | velocidade (51%) | sim | Planejador: reaproveitar resultado de pergunta do conselho com evidência quase igual em 24 h | pergunta do economista: “Nas últimas 24 h, quais neurônios gastaram mais tokens em tarefas de baixa compl” |
-| #270 | 30/10/2026 | velocidade (39%) | sim | Pedido do humano que parece lançamento de uma linha vai para lancamento_manual e responde… | pergunta do financeiro: “Dá para aceitar um lançamento manual de uma linha (por exemplo 'gastei 42,90 mer” |
-| #269 | 30/10/2026 | correcao (32%) | sim | Lição #60: painel:frescor: painel atrasado: p99 5472 ms em 24 h (meta 3000 ms) | item #138 (erro) |
