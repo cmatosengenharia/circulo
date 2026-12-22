@@ -82,7 +82,9 @@ def condensar(eventos: list[dict], max_size: int, keep_first: int = 2,
 def comprimir_historico(msgs: list[dict], limite: int, llm, store, n_protegidos: int = 3) -> list[dict]:
     """Preflight do hermes-agent (NousResearch): passando de metade da janela `limite` (tokens ≈ len/4), o modelo
     pequeno resume as mensagens do meio numa só; as n_protegidas primeiras e últimas ficam. Original e resumo vão
-    para o kv 'compressao_historico'. Resumo falho devolve o histórico intacto. Limiar e N a calibrar."""
+    para o kv 'compressao_historico'. Resumo falho devolve o histórico intacto. Limiar e N a calibrar.
+    Antes de medir e de resumir, as saídas antigas de ferramenta passam por podar_saidas_antigas."""
+    original, msgs = msgs, podar_saidas_antigas(msgs, limite)
     meio = msgs[n_protegidos:len(msgs) - n_protegidos]
     if not meio or sum(len(m["content"]) for m in msgs) // 4 <= limite // 2:
         return msgs
@@ -91,8 +93,8 @@ def comprimir_historico(msgs: list[dict], limite: int, llm, store, n_protegidos:
                               prompt="\n\n".join(f"{m['role']}: {m['content']}" for m in meio),
                               model="claude-haiku-5-5", max_tokens=1024).text
     except (RuntimeError, OSError):
-        return msgs
-    store.set("compressao_historico", {"original": msgs, "resumo": resumo})
+        return original
+    store.set("compressao_historico", {"original": original, "resumo": resumo})
     return [*msgs[:n_protegidos], {"role": "user", "content": f"[resumo de {len(meio)} mensagens]\n{resumo}"},
             *msgs[len(msgs) - n_protegidos:]]
 
@@ -152,11 +154,36 @@ def montar_historico(episodios: list[dict], orcamento_tokens: int, n_completos: 
     return "\n".join(linhas) if len(linhas) > 1 else ""
 
 
+FRACAO_TETO = 3                                 # uma saída de ferramenta ocupa no máximo 1/3 do espaço que disputa
+RODADAS_INTACTAS, CORTE_SUAVE, LIMPEZA_TOTAL, MIN_PODAVEL = 3, 0.3, 0.5, 50_000
+
+
+def _cabeca_e_cauda(texto: str, espaco: int) -> tuple[str, str]:
+    return texto[:espaco // 3], texto[len(texto) - (espaco - espaco // 3):]
+
+
+def podar_saidas_antigas(mensagens: list[dict], orcamento: int) -> list[dict]:
+    """contextPruning da LibreChat (reimplementado, padrões de lá): saída de ferramenta é a mensagem que responde a
+    uma do assistente. Ficam fora da poda as das RODADAS_INTACTAS últimas rodadas e as menores que MIN_PODAVEL
+    caracteres. Com o contexto (tokens ≈ len/4) acima de CORTE_SUAVE do orçamento, cada saída antiga fica com cabeça
+    e cauda de MIN_PODAVEL // FRACAO_TETO caracteres; se ainda passar de LIMPEZA_TOTAL, vira um marcador. Pura."""
+    assistentes = [i for i, m in enumerate(mensagens) if m["role"] == "assistant"]
+    antigas = [i for i in range(assistentes[0], assistentes[-RODADAS_INTACTAS]) if mensagens[i]["role"] != "assistant"
+               and len(mensagens[i]["content"]) >= MIN_PODAVEL] if len(assistentes) > RODADAS_INTACTAS else []
+    saida = list(mensagens)
+    for limiar, podar in ((CORTE_SUAVE, lambda t: "\n[…]\n".join(_cabeca_e_cauda(t, MIN_PODAVEL // FRACAO_TETO))),
+                          (LIMPEZA_TOTAL, lambda t: f"[saída removida: {len(t)} chars]")):
+        if sum(len(m["content"]) for m in saida) // 4 > orcamento * limiar:
+            for i in antigas:
+                saida[i] = {**mensagens[i], "content": podar(mensagens[i]["content"])}
+    return saida
+
+
 def limitar_saida(texto: str, orcamento: int, log: Path) -> str:
     """Teto relativo do AutoGPT (Agent.execute, classic/original_autogpt): a saída que passa de orcamento // 3 tokens
     (≈ len/4) vai inteira para `log` e volta como aviso + as primeiras e as últimas linhas, dentro do teto. A cauda
     leva 2/3 do espaço: o resumo do pytest e o erro ficam no fim."""
-    limite = orcamento // 3 * 4
+    limite = orcamento // FRACAO_TETO * 4
     if len(texto) <= limite:
         return texto
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -164,7 +191,7 @@ def limitar_saida(texto: str, orcamento: int, log: Path) -> str:
     aviso = (f"(saída grande demais: {len(texto)} caracteres, acima de 1/3 do orçamento de contexto; abaixo, só o começo "
              f"e o fim. O texto completo está em {log})")
     resto = max(0, limite - len(aviso) - 2)
-    cabeca, cauda = texto[:resto // 3], texto[len(texto) - (resto - resto // 3):]
+    cabeca, cauda = _cabeca_e_cauda(texto, resto)
     return "\n".join((aviso, cabeca.rpartition("\n")[0] or cabeca, cauda.partition("\n")[2] or cauda))[:limite]
 
 
