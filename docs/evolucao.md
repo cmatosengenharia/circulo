@@ -50,10 +50,14 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 92 · **correcao** 38 · **documentacao** 33 · **seguranca** 23 · **observabilidade** 11 · **velocidade** 3.
+Por tipo: **funcionalidade** 91 · **correcao** 41 · **documentacao** 30 · **seguranca** 23 · **observabilidade** 12 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #487 | 22/12/2026 | observabilidade (98%) | sim | Painel: cartão 'Por que parou' com a última razão do gate por PR, separando recusa real de CI em… | pergunta do tech_lead: “Como tech lead, o que na Equipe ao vivo ou no painel me faria entender em 10 seg” |
+| #486 | 22/12/2026 | correcao (76%) | sim | Lição #121: developer:abrir_pr: - revisão dupla (Validador + Jev): a lista sempre tem o PR após… | item #489 (erro) |
+| #485 | 22/12/2026 | correcao (87%) | sim | Lição #108: teste de regressão para developer:reparo: rodada 1/1 não resolveu; 10920 tokens | pergunta do licoes: “Lição #108: teste de regressão para developer:reparo: rodada 1/1 não resolveu; 1” |
+| #484 | 22/12/2026 | correcao (86%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #483 | 20/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #482 | 20/12/2026 | seguranca (56%) | sim | Portar a fronteira instrução/dado em entradas de terceiros de academic-research-skills: o loop… | item #478 (referencia) |
 | #481 | 20/12/2026 | seguranca (45%) | sim | Portar a auditoria de afirmações contra o artefato de academic-research-skills: o loop confere cada… | item #477 (referencia) |
@@ -250,7 +254,3 @@ Por tipo: **funcionalidade** 92 · **correcao** 38 · **documentacao** 33 · **s
 | #281 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #280 | 30/10/2026 | funcionalidade (30%) | sim | Disjuntor de LLM: falha externa 'credit balance is too low' pausa chamadas com backoff e um único… | pergunta do operador: “A lição #54 (credit_balance_is_too_low) foi 'corrigida' no PR #91, mas esse erro” |
 | #279 | 30/10/2026 | seguranca (33%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #278 | 30/10/2026 | documentacao (72%) | — | Planejador: A/B de 10% com modelo menor por hash salgado, variante gravada e reversão por limite | pergunta do economista: “Qual neurônio do loop tem a menor taxa de rejeição de saída e as tarefas mais si” |
-| #277 | 30/10/2026 | documentacao (0%) | sim | Retry de neurônio limitado a 1, só para causa transitória por regra, com tokens de retry registrados | pergunta do operador: “Quando um neurônio falha (ex.: loop:progresso, 5 falhas em 9 chamadas), o retry ” |
-| #276 | 30/10/2026 | funcionalidade (30%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #275 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
