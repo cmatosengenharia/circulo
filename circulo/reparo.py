@@ -689,7 +689,7 @@ class DeveloperComReparo(SelfDeveloper):
         """Essa falha já resistiu a uma rodada de reparo e a lição segue aberta: outra rodada não paga o custo."""
         from .licoes import licao_de
         lic = licao_de(self.s, sig)
-        return lic is not None and lic["status"] in ("aberta", "em_correcao", "reincidente")
+        return lic is not None and lic["status"] in ("aberta", "em_correcao", "reincidente", "sem_prevencao")
 
     def _grande_demais(self, wt: Path, falhas: list, texto: str) -> str:
         """Lição #106: diff acima do teto de tamanho não se conserta numa rodada de reparo (ela falhava e virava lição);
