@@ -104,7 +104,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `ingestao.py` | 116 | Pedido ao humano quando a pasta de extratos não dá lançamentos: o código de ingestão existe, falta o arquivo. |
 | `insistencia.py` | 67 | Não insistir: a regra que o Cássio deu em 25/10 ("se não evoluiu, reescreva a solução"), aplicada ao que o loop repete sem resultado. Em 31/10 a lição #47 (estagnação) tinha 9 reincidências e 5 PRs no mesmo dia tentando fechá-la; 9 sub-itens esperavam na fila desde 22/10 sem ninguém pegar (e, por serem 9, mantinham o roteiro "cheio" e o Planejador descartando pergunta nova); 12 itens estavam 'bloqueado' pelo disjuntor de lint desde 25/10 sem sonda que os reabrisse. Tudo aqui é regra de tempo e contagem, sem LLM, e roda na higiene do SRE (uma vez por hora). |
 | `intencoes.py` | 104 | Trilha write-ahead das ações do loop: a intenção é gravada ANTES de a ação rodar. |
-| `jardineiro.py` | 96 | Jardineiro: vigia padrões ruins se espalhando pelo próprio código (Lauren Tan: "assign a gardener"). |
+| `jardineiro.py` | 106 | Jardineiro: vigia padrões ruins se espalhando pelo próprio código (Lauren Tan: "assign a gardener"). |
 | `jev_cobertura.py` | 112 | Cobertura do Jev: o loop confere, no próprio código, se cada pergunta ao Jev usa tudo o que a API oferece. |
 | `jev_lab.py` | 464 | Laboratório do Jev: o loop testa, com evidência, formas melhores de perguntar ao Jev e adota sozinho a que vence. |
 | `jobs.py` | 244 | Job de cada pedido humano e antecipação dos que se repetem. |
@@ -139,7 +139,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `missao.py` | 30 | Causa normalizada de cada barra em missao:verificacao_saida (pergunta #363): a falha é classificada, não só contada. |
 | `modelo_menor.py` | 28 | Candidatos a modelo menor por papel de LLM (pergunta #553): só mede e ranqueia, não roda sombra nem troca modelo. |
 | `money.py` | 45 | Dinheiro sempre em centavos (int). Nunca float. |
-| `motivo.py` | 114 | Motivo tipado de recusa/parada (pergunta #269): por que um PR foi recusado ou um item parou, em três campos. |
+| `motivo.py` | 139 | Motivo tipado de recusa/parada (pergunta #269): por que um PR foi recusado ou um item parou, em três campos. |
 | `mutacao.py` | 156 | Teste de mutação do Validador (porte do benchmark do ponytail, github.com/DietrichGebert/ponytail, benchmarks/results/2026-10-07-agentic.md): sobre as linhas que o PR adicionou injeta-se um bug pequeno (comparação invertida, `if` removido, +1 numa constante inteira), rodam-se os testes do próprio PR numa cópia temporária e o mutante conta como pego se o teste falha. No máximo MAX_MUTANTES por PR. |
 | `neuronios.py` | 299 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
 | `nomes.py` | 71 | Os nomes dos agentes, num lugar só, para todas as telas falarem a mesma língua. |
