@@ -28,6 +28,8 @@ import math
 import re
 import time
 
+from . import especificacao
+
 LIMITE = 3
 PONTOS = ("developer:lint", "developer:testes")
 CORTES = ("developer:teto", "developer:falha_repetida")
@@ -207,7 +209,7 @@ def proximo(ctx, dev, planejador) -> int | None:
             return proximo(ctx, dev, planejador)
         motivo = motivo_de_dividir(s, sub["id"])
         if motivo and str(sub["id"]) in (s.get(ESTIMATIVAS) or {}) and planejador is not None:
-            partes = planejador.dividir(sub, ultimo_erro(s, sub["id"]) or motivo)
+            partes = _partes_especificadas(planejador, sub, ultimo_erro(s, sub["id"]) or motivo)
             if partes:                        # a fatia feita por regra ainda estourou: só ela vai à LLM, uma vez
                 return _dividir(ctx, sub, partes, motivo, irmaos=True)[0]
         if motivo:
@@ -224,7 +226,7 @@ def proximo(ctx, dev, planejador) -> int | None:
         return proximo(ctx, dev, planejador)
     motivo = motivo_de_dividir(s, item["id"])
     if motivo:
-        partes = planejador.dividir(item, ultimo_erro(s, item["id"]) or motivo) if planejador is not None else []
+        partes = _partes_especificadas(planejador, item, ultimo_erro(s, item["id"]) or motivo) if planejador is not None else []
         if partes:
             return _dividir(ctx, item, partes, motivo)[0]
         # precisa dividir e ninguém dividiu (sem LLM, JSON inválido): o item sai da fila com o motivo, em vez de ser
@@ -253,17 +255,34 @@ def proximo(ctx, dev, planejador) -> int | None:
     return item["id"]
 
 
+def _partes_especificadas(planejador, item: dict, erro: str) -> list[dict]:
+    """A divisão do Planejador, se cada parte dá uma especificação válida; senão o item volta a ele uma vez, com o
+    motivo. [] = ainda não serve: nada é dividido e o Developer não é chamado."""
+    for _ in range(2):
+        partes = planejador.dividir(item, erro)
+        try:
+            for p in partes:
+                especificacao.montar(p)
+            return partes
+        except ValueError as e:
+            erro = str(e)
+    return []
+
+
 def _dividir(ctx, item: dict, partes: list[dict], motivo: str, irmaos: bool = False) -> list[int]:
     """Grava os sub-itens. irmaos=True: o item já é sub-item; as partes entram no lugar dele, sob o mesmo pai."""
     s, agora = ctx.store, time.time()
     pai, ordem = (item["pai"], item["ordem"] + 1) if irmaos else (item["id"], 0)
     if irmaos:
         s.x("UPDATE roadmap SET ordem=ordem+? WHERE pai=? AND ordem>?", (len(partes), pai, item["ordem"]))
+    specs = [especificacao.montar(p) for p in partes]
     ids = [s.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,created_at,updated_at,pai,estudo) "
                "VALUES(?,?,'sub_item','pendente',?,?,?,?,?,?)",
-               (p["titulo"][:200], f"{p['detalhe']}\nTeste que prova: {p['teste']}\nParte {i + 1}/{len(partes)} de: {item['titulo']}"[:2000],
+               (p["titulo"][:200], f"{spec}\nParte {i + 1}/{len(partes)} de: {item['titulo']}"[:2000],
                 f"sub-item {i + 1}/{len(partes)} do item #{item['id']}", ordem + i, agora, agora, pai, item.get("estudo")))
-           for i, p in enumerate(partes)]
+           for i, (p, spec) in enumerate(zip(partes, specs, strict=True))]
+    for sub_id, spec in zip(ids, specs, strict=True):
+        especificacao.gravar(s, pai, sub_id, spec)
     s.x("UPDATE roadmap SET status='dividido', evidencia=?, updated_at=? WHERE id=?",
         (f"dividido em {len(ids)} sub-itens: {motivo[:200]}", agora, item["id"]))
     ctx.reply(f"Developer: “{item['titulo']}” {motivo[:200]}; dividido em {len(ids)} sub-itens, "
