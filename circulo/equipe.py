@@ -53,7 +53,7 @@ ALIAS = {"shadow": "meta_learner", "pedido": "cassio", "decisao": "orquestrador"
          "analisar_padroes": "rotinas", "revisar_baixa_confianca": "rotinas", "rodar_regressao": "rotinas", "resumo": "rotinas",
          "propor_feature": "rotinas", "evoluir_harness": "rotinas", "conectar_missoes": "evoluir_projeto", "checar_licoes": "licoes",
          "indagador": "indagar", "developer": "corrigir_codigo", "gate": "revisar_prs", "planejador": "planejar_roteiro",
-         "estudo": "estudar_pedido", "corpo": "atualizar_corpo", "fabricante": "fabricar"}
+         "estudo": "estudar_pedido", "corpo": "atualizar_corpo", "fabricante": "fabricar", "pedido_clone": "fabricar"}
 TONS = ("pergunta", "resposta", "tarefa", "entrega", "devolucao", "alerta", "status")
 
 
