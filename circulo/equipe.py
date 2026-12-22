@@ -387,11 +387,13 @@ def retrato(store: Store, pedido: str | None = None) -> dict[str, Any]:
     ritmo = store.get("ritmo") or {}
     bat = store.get("batimento") or {}
     rodando = (bool(bat.get("em")) and time.time() - float(bat.get("em") or 0) < 900) or time.time() - desde < 900
-    from . import capacidade, fazendo as fz
+    from . import capacidade, fazendo as fz, uso_contexto as uc
     cap = capacidade.resumo(store)
     cargas = {membro(m["agente"]): m for m in cap.get("medidas") or []}
     em_curso = {membro(ag): {**a, "agente": ag} for ag, a in fz.agora(store).items()}
     ultimos = {membro(ag): a for ag, a in fz.ultimo(store).items() if time.time() - float(a.get("em", 0)) < 3600}
+    contexto = {membro(p["papel"]): uc.uso_contexto(store, p["papel"]) for p in store.q(
+        "SELECT papel FROM llm_calls WHERE created_at>=? GROUP BY papel ORDER BY MAX(id)", (time.time() - uc.SESSAO_S,))}
     membros = []
     for k, d in EQUIPE.items():
         faz = em_curso.get(k) if rodando else None
@@ -401,7 +403,7 @@ def retrato(store: Store, pedido: str | None = None) -> dict[str, Any]:
         c = carga.get(k) or {}
         agora_txt = (faz["o_que"] + (" · " + faz["passo"] if faz.get("passo") else "")) if faz else (detalhe if k == ativo else "")
         m = {"id": k, **d, "estado": estado, "agora": agora_txt, "desde": (faz["desde"] if faz else desde) if estado == "trabalhando" else None,
-             "fazendo": faz, "ultimo": ultimos.get(k), "capacidade": cargas.get(k),
+             "fazendo": faz, "ultimo": ultimos.get(k), "capacidade": cargas.get(k), "contexto": contexto.get(k),
              "carga": c.get("n", 0), "carga_rotulo": c.get("rotulo", ""), "vagas": c.get("vagas")}
         if k == "fabricar":
             m["fabrica"] = _fabrica(store)
@@ -409,7 +411,7 @@ def retrato(store: Store, pedido: str | None = None) -> dict[str, Any]:
     q = quadro(store)
     motivo.alertar_sem_motivo(store, sorted({k["id"] for col in q for k in col["cards"] if (k.get("motivo") or {}).get("codigo") == "sem_motivo"}))
     r = {"em": time.time(), "rodando": rodando, "ritmo": ritmo.get("modo"), "ativo": ativo, "grupos": GRUPOS, "membros": membros,
-         "gargalo": cap.get("gargalo"), "paralelo": cap.get("paralelo") or {},
+         "gargalo": cap.get("gargalo"), "paralelo": cap.get("paralelo") or {}, "custo_prs": uc.custo_prs(store),
          "quadro": q, "por_pessoa": por_pessoa(store), "tick": store.tick, "mapa_atras": store.get("mapa_defasado")}
     if pedido:
         from .caminho import caminho

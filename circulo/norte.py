@@ -85,7 +85,8 @@ def medir(store, agora: float | None = None) -> dict[str, Any]:
         else:
             dist = 0.0 if v >= meta else min(1.0, (meta - v) / max(meta, 1e-9))
         out[chave] = {"descricao": descricao, "valor": v, "meta": meta, "sentido": sentido, "distancia": round(dist, 2)}
-    from . import resultado
+    from . import resultado, uso_contexto
+    out["console_semana"]["custo_por_pr"] = uso_contexto.custo_prs(store, agora)["custo_por_pr"]
     out.update(resultado.medir(store, agora))     # 1.76: resultados do LADO DO CLIENTE (promessa cumprida, pedidos e publicações por semana)
     out["_resumo"] = {"prs_7d": len(prs), "produto_7d": len(produto), "medido_em": agora}
     return out

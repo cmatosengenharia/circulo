@@ -1366,7 +1366,7 @@ async function refreshNorte() {
     const n = await (await fetch("/api/norte")).json();
     const fmt = (r) => r.valor == null ? "—" : (r.chave === "fracao_produto" || r.chave === "merge_sem_conserto") ? Math.round(r.valor * 100) + "%" : (r.chave === "lead_time_h" ? r.valor + " h" : String(r.valor));
     const meta = (r) => (r.chave === "fracao_produto" || r.chave === "merge_sem_conserto") ? Math.round(r.meta * 100) + "%" : (r.chave === "lead_time_h" ? r.meta + " h" : String(r.meta));
-    $("#norteKpis").innerHTML = (n.resultados || []).map(r => `<div><b class="${r.distancia === 0 ? "ok" : r.distancia < 0.5 ? "warn" : "bad"}">${fmt(r)}</b><span>${esc(r.descricao)} · meta ${r.sentido === "menor" ? "≤" : "≥"} ${meta(r)}</span></div>`).join("");
+    $("#norteKpis").innerHTML = (n.resultados || []).map(r => `<div><b class="${r.distancia === 0 ? "ok" : r.distancia < 0.5 ? "warn" : "bad"}">${fmt(r)}</b><span>${esc(r.descricao)} · meta ${r.sentido === "menor" ? "≤" : "≥"} ${meta(r)}${r.custo_por_pr != null ? ` · custo estimado por PR mergeado ≈ US$ ${r.custo_por_pr.toFixed(2)}` : ""}</span></div>`).join("");
     const f = n.fracao_24h;
     const mk = n.marco || {}, restam = mk.prazo_em ? Math.max(0, (mk.prazo_em * 1000 - Date.now()) / 3600000) : null;
     const prazo = mk.cobrado ? (mk.evoluiu ? " · prazo de 48 h: evoluiu ✓" : " · prazo de 48 h vencido SEM evolução: reescrever") : (restam != null ? ` · prazo: ${Math.round(restam)} h para a fração de produto sair de ${Math.round((mk.fracao_produto || 0) * 100)}%` : "");
