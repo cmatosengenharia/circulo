@@ -103,6 +103,31 @@ def do_item(store, evidencia: str | None, pr: int | None, parado: bool) -> Motiv
     return m
 
 
+def por_que_parou(store, ci: bool = False) -> dict:
+    """Cartão 'Por que parou' da Equipe ao vivo (pergunta #1633): em 24 h, a última recusa do gate por PR, a última
+    rejeição do Revisor por item e o motivo do item parado, uma linha cada. A espera de CI que vem depois de uma recusa
+    não a esconde, e a recusa fica no cartão (`resolvido`) quando o PR mergeia; o PR que só esperou o CI fica fora,
+    salvo `ci`."""
+    desde = time.time() - 86400
+    mergeados = {r["pr"] for r in store.q("SELECT pr FROM merges WHERE merged=1")}
+    por_pr: dict[int, dict] = {}
+    for r in store.q("SELECT id, pr, reason, created_at FROM merges WHERE merged=0 AND created_at>=? ORDER BY id DESC", (desde,)):
+        espera = r["reason"].startswith(ESPERA[:2])
+        if espera and r["pr"] in mergeados:
+            continue
+        if r["pr"] not in por_pr or (not espera and por_pr[r["pr"]]["tipo"] == "aguardando CI"):
+            por_pr[r["pr"]] = {"id": r["id"], "alvo": f"PR #{r['pr']}", "tipo": "aguardando CI" if espera else "recusa",
+                               "razao": r["reason"].split("\n", 1)[0][:200], "em": r["created_at"], "resolvido": r["pr"] in mergeados}
+    linhas = [{k: v for k, v in x.items() if k != "id"} for x in sorted(por_pr.values(), key=lambda x: -x["id"])]
+    linhas += [{"alvo": f"item #{r['item_id']}", "tipo": "recusa", "razao": (r["motivo"] or "")[:200], "em": r["created_at"], "resolvido": False}
+               for r in store.q("SELECT item_id, motivo, created_at FROM revisoes WHERE id IN (SELECT MAX(id) FROM revisoes WHERE "
+                                "veredito='rejeitado' AND item_id IS NOT NULL AND created_at>=? GROUP BY item_id) ORDER BY id DESC", (desde,))]
+    linhas += [{"alvo": f"item #{r['id']}", "tipo": "parado", "razao": m.causa, "em": r["updated_at"], "resolvido": False}
+               for r in store.q("SELECT id, evidencia, updated_at FROM roadmap WHERE status='pendente' AND updated_at>=? ORDER BY updated_at DESC", (desde,))
+               if (m := do_item(store, r["evidencia"], None, False))]
+    return {"linhas": [x for x in linhas if ci or x["tipo"] != "aguardando CI"], "aguardando_ci": sum(x["tipo"] == "aguardando CI" for x in linhas)}
+
+
 def alertar_sem_motivo(store, item_ids: list[int]) -> None:
     """Um alerta por item parado sem motivo conhecido (a meta é sem_motivo = 0); não repete o mesmo item."""
     vistos = set(store.get("sem_motivo_alertados") or [])

@@ -722,3 +722,54 @@ def test_card_tecnicas_no_json_do_painel(circle, painel):
     assert "tecnicas" not in estado(circle.store, 1)                       # só na tela do loop
     with urllib.request.urlopen(f"{painel}/missao/{zero}", timeout=5) as r:
         assert 'id="tecnicas"' in r.read().decode()
+
+
+def test_por_que_parou_mostra_a_ultima_recusa_do_gate_por_pr_e_esconde_quem_so_espera_o_ci(circle, painel):
+    """Pergunta #1633: as razões reais do gate_recente (PRs 485 e 486). Uma linha por PR com a ÚLTIMA RECUSA de 24 h: a
+    espera de CI que vem depois não a esconde, e ela continua no cartão (resolvida) quando o PR mergeia. O PR que só
+    esperou o CI é 'aguardando CI', oculto por padrão. A rejeição do Revisor e o item parado entram com o motivo deles."""
+    import time
+    from circulo.motivo import por_que_parou
+    s = circle.store
+    ci = "checks em andamento: Testes (Python 3.13), Testes (Python 3.12), Testes (Python 3.11)"
+    atras = "branch 1 commit(s) atrás da main: atualizada, o CI roda de novo"
+    falhou = "checks falhando: Testes (Python 3.13), Testes (Python 3.12), Testes (Python 3.11)"
+    dupla = "barrado (2/3): revisão dupla (Validador + Jev): sem acordo"
+    compartilha = "compartilha circulo/reparo.py com o PR #485 (mais antigo, ainda aberto)"
+    item = s.one("SELECT MIN(id) i FROM roadmap")["i"]
+
+    def gate(pr, merged, razao):
+        s.x("INSERT INTO merges(pr, sha, merged, reason, details, created_at) VALUES(?,?,?,?,?,?)", (pr, "abc", merged, razao, "{}", time.time()))
+
+    def vistas(**kw):                                    # os PRs e o item deste teste (a semente do roteiro tem outros parados)
+        return [(x["alvo"], x["tipo"], x["razao"], x["resolvido"]) for x in por_que_parou(s, **kw)["linhas"]
+                if x["alvo"].startswith("PR") or x["alvo"] == f"item #{item}"]
+    gate(40, 0, falhou)
+    gate(40, 0, ci)                                      # a espera de CI depois da recusa não esconde a recusa
+    gate(485, 0, ci + ", Reprodução primeiro, Evidência reforçada, Container")
+    gate(485, 0, atras)
+    gate(486, 0, ci + ", Reprodução primeiro, Evidência reforçada, Container")
+    gate(486, 0, ci)
+    s.x("UPDATE roadmap SET status='pendente', evidencia=?, updated_at=? WHERE id=?", (dupla, time.time(), item))
+    s.x("INSERT INTO revisoes(item_id, momento, veredito, motivo, fonte, created_at) VALUES(?,?,?,?,?,?)",
+        (item, "antes_do_pr", "rejeitado", compartilha, "jev", time.time()))
+    s.x("INSERT INTO revisoes(item_id, momento, veredito, motivo, fonte, created_at) VALUES(?,?,?,?,?,?)",
+        (item, "antes_do_pr", "aprovado", "seguro para abrir", "local", time.time()))
+
+    esperado = [("PR #485", "recusa", atras, False), ("PR #40", "recusa", falhou, False),
+                (f"item #{item}", "recusa", compartilha, False), (f"item #{item}", "parado", dupla, False)]
+    assert por_que_parou(s)["aguardando_ci"] == 1
+    assert vistas() == esperado
+    assert vistas(ci=True) == [("PR #486", "aguardando CI", ci, False), *esperado]
+
+    with urllib.request.urlopen(f"{painel}/api/equipe", timeout=5) as r:
+        assert [x["alvo"] for x in json.loads(r.read())["por_que_parou"]["linhas"]][:2] == ["PR #485", "PR #40"]
+    with urllib.request.urlopen(f"{painel}/api/equipe?ci=1", timeout=5) as r:
+        assert "PR #486" in [x["alvo"] for x in json.loads(r.read())["por_que_parou"]["linhas"]]
+    with urllib.request.urlopen(f"{painel}/equipe", timeout=5) as r:
+        assert 'id="parou"' in r.read().decode()
+
+    gate(485, 1, "todos os gates passaram")
+    gate(486, 1, "todos os gates passaram")
+    assert vistas(ci=True) == [("PR #485", "recusa", atras, True), *esperado[1:]]   # a recusa de 24 h fica; quem só esperou o CI e mergeou sai
+    assert por_que_parou(s)["aguardando_ci"] == 0
