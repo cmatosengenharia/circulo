@@ -9,6 +9,9 @@ a main já tem nunca reprova; PR sem frontend não abre navegador nenhum.
 2. erros de JS (Playwright headless, se instalado): listeners de `console` (só type=error) e `pageerror` registrados
    antes do `goto`; o que casa com a PERMITIDOS (allowlist explícita) não conta. Falta o Chromium: instala uma vez.
    Mesmo assim não abre: o PR que toca tela é reprovado com esse motivo (aprovar sem abrir deixaria a exceção passar).
+3. prova visual (QA visual do ai-website-cloner-template): `provar` grava em `artefatos/<item>/<tela>-<largura>.png` a
+   captura de cada tela tocada nas 3 LARGURAS; os arquivos entram no commit do PR. `sem_prova_visual` é o que o gate
+   do merge confere (pelo `revisor.no_gate`): PR que toca tela sem as 3 capturas é recusado.
 """
 from __future__ import annotations
 
@@ -27,6 +30,10 @@ ORIGEM = "http://circulo.validador"
 ESPERA_MS = 400                                       # depois do load: o primeiro fetch das telas já respondeu
 INSTALAR_S = 300
 SEM_NAVEGADOR = "não consegui abrir a tela no navegador headless (Playwright/Chromium)"
+LARGURAS = (375, 768, 1280)                           # celular, tablet e desktop
+ALTURA = 900
+ARTEFATOS = "artefatos"
+SEM_PROVA = "sem prova visual"
 
 Navegar = Callable[[dict[str, str]], "dict[str, list[str]] | None"]
 
@@ -140,3 +147,46 @@ def verificar(wt: Path, base: str, navegar: Navegar = navegar_playwright) -> lis
         if novos:
             problemas.append(f"{Path(t).name}: erro de JS que a base não tem: " + "; ".join(novos)[:300])
     return problemas
+
+
+def capturar(url: str, larguras: tuple[int, ...] = LARGURAS) -> dict[int, bytes] | None:
+    """{largura: PNG da página inteira} de `url` no Chromium headless; None se o navegador não abre."""
+    with contextlib.suppress(Exception):
+        from playwright.sync_api import sync_playwright
+        out: dict[int, bytes] = {}
+        with sync_playwright() as p:
+            navegador = p.chromium.launch(headless=True)
+            for largura in larguras:
+                pagina = navegador.new_page(viewport={"width": largura, "height": ALTURA})
+                pagina.goto(url, wait_until="load")
+                pagina.wait_for_timeout(ESPERA_MS)
+                out[largura] = pagina.screenshot(full_page=True)
+                pagina.close()
+            navegador.close()
+        return out
+    return None
+
+
+def provar(wt: Path, base: str, pasta, capturar=capturar) -> list[str]:
+    """Grava as capturas de cada tela que o diff toca em `artefatos/<pasta>/`; devolve as telas que ficaram sem prova."""
+    wt, problemas = Path(wt), []
+    for t in _telas_tocadas(wt, base):
+        pngs = capturar((wt / t).resolve().as_uri(), LARGURAS)
+        if not pngs:
+            problemas.append(f"{Path(t).name}: {SEM_PROVA}: {SEM_NAVEGADOR}")
+            continue
+        destino = wt / ARTEFATOS / str(pasta)
+        destino.mkdir(parents=True, exist_ok=True)
+        for largura, png in pngs.items():
+            (destino / f"{Path(t).stem}-{largura}.png").write_bytes(png)
+    return problemas
+
+
+def sem_prova_visual(arquivos: list[str]) -> list[str]:
+    """As capturas que faltam nos arquivos de um PR: 3 larguras por tela tocada (a do painel se só `tema.py`/`painel.py`
+    mudaram); [] para PR que não toca tela."""
+    telas = [Path(a).stem for a in arquivos if re.fullmatch(r"circulo/[^/]+\.html", a)]
+    if not telas and not TODAS & set(arquivos):
+        return []
+    tem = {Path(a).name for a in arquivos if a.startswith(ARTEFATOS + "/")}
+    return [f"{t}-{largura}.png" for t in telas or ["painel"] for largura in LARGURAS if f"{t}-{largura}.png" not in tem]

@@ -369,7 +369,12 @@ def antes_do_pr(ctx, wt: Path, item: dict, arquivos: list[str], autor: tuple[str
 
 
 def no_gate(store, dl, pr: int, item_id: int | None, arquivos: list[str]) -> dict | None:
-    """PR já aberto: cruza com um PR do Developer mais antigo ainda aberto? Então é rejeitado (o item volta à fila)."""
+    """PR já aberto: cruza com um PR do Developer mais antigo ainda aberto? Então é rejeitado (o item volta à fila).
+    Antes disso, a prova visual: PR que toca tela sem as 3 capturas de `validador_telas` também é rejeitado."""
+    from .validador_telas import SEM_PROVA, sem_prova_visual
+    faltam = sem_prova_visual(arquivos)
+    if faltam:
+        return {"motivo": f"{SEM_PROVA}: o PR toca tela e não traz {', '.join(faltam[:6])}", "aguarda_pr": None}
     if item_id is None:
         return None
     antigos = [o for o in prs_abertos(store, exceto=pr) if o["created_at"] <= (store.one("SELECT created_at FROM prs WHERE number=?", (pr,)) or {"created_at": 0})["created_at"] and o["number"] != pr]

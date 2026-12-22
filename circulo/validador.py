@@ -235,7 +235,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         criterio_aceite.julgar(ctx.store, item.get("id"), *cr, adicionadas)
         if not cr[0]:
             falhas["criterio"] = [f"Critério ✗ ({frase}): {cr[1]}"[:300]]
-    falhas["telas"] = validador_telas.verificar(wt, base)
+    falhas["telas"] = validador_telas.verificar(wt, base) + validador_telas.provar(wt, base, item.get("id"))
     falhas["segredos"] = segredos.verificar(ctx, adicionadas, sujeito=f"roteiro #{item.get('id')}")
     from .tecnicas import duplicadas
     falhas["duplicadas"] = duplicadas(adicionadas, wt)[:3]
