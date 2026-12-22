@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 90 · **correcao** 41 · **documentacao** 30 · **seguranca** 24 · **observabilidade** 12 · **velocidade** 3.
+Por tipo: **funcionalidade** 90 · **correcao** 41 · **documentacao** 31 · **seguranca** 24 · **observabilidade** 11 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #492 | 22/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #491 | 22/12/2026 | documentacao (66%) | — | Portar a especificação por componente antes da construção de ai-website-cloner-template: o… | item #492 (referencia) |
 | #489 | 22/12/2026 | seguranca (41%) | sim | Portar a etapa de QA visual do alvo contra o resultado de ai-website-cloner-template: o gate de PR de UI exige | item #493 (referencia) |
 | #488 | 22/12/2026 | seguranca (28%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #487 | 22/12/2026 | observabilidade (98%) | sim | Painel: cartão 'Por que parou' com a última razão do gate por PR, separando recusa real de CI em… | pergunta do tech_lead: “Como tech lead, o que na Equipe ao vivo ou no painel me faria entender em 10 seg” |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 90 · **correcao** 41 · **documentacao** 30 · **s
 | #285 | 31/10/2026 | documentacao (94%) | sim | Curador: lição com 'checagem:' vazia não fecha como corrigida e volta a sem_prevencao | pergunta do curador_licoes: “A lição #47 (loop:estagnado) consta como 'Já corrigido (PR #244 mergeado)' mas c” |
 | #284 | 31/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #283 | 31/10/2026 | documentacao (93%) | sim | Planejador: pular a LLM em pergunta repetida (hash + evidência) e dividir item grande por regra | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
-| #282 | 31/10/2026 | observabilidade (70%) | sim | Painel: 'incidentes_abertos=0' vira 'silêncio suspeito' quando há estagnações e lições de estrutura… | pergunta do cetico: “Que indicador do painel diz 'tudo bem' e pode estar mentindo, e como cruzá-lo co” |
-| #281 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
