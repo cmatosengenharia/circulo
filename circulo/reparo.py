@@ -58,14 +58,14 @@ import time
 from pathlib import Path
 
 from . import contexto_por_etapa, disjuntor, espera, falhas, limite, mapa, pedido_claro, reserva
-from .condensador import limitar_saida
+from .condensador import comprimir_prosa, limitar_saida
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fecho, convencoes, corrigir_fecho, passos_usados,
                         registrar_convencoes, registrar_passos_usados)
 from .fatiador import CORTES
 from .merge_gate import CONSTITUICAO
-from .self_dev import (CORRECAO_LOCAL, LINT_CMD, TESTES_PRAZO, DevResult, SelfDeveloper, _git, ambiente_isolado, build_self_dev,
-                       garantir_ruff)
+from .self_dev import (CORRECAO_LOCAL, LINT_CMD, TESTES_PRAZO, ClaudeCodeAgent, DevResult, SelfDeveloper, _git, ambiente_isolado,
+                       build_self_dev, garantir_ruff)
 
 REVERTIDA = "developer:constituicao_revertida"
 BASE = "developer:base"
@@ -824,7 +824,18 @@ class DeveloperComReparo(SelfDeveloper):
             self._base = self._item_id = None
 
 
+class AgenteQueCompacta(ClaudeCodeAgent):
+    """O `claude -p` do Developer com `falhas.compactar_e_repetir`: no contexto estourado, a repetição única começa
+    uma sessão nova (a conversa retomada é o histórico que não coube) com o pedido sem enchimento (`comprimir_prosa`)."""
+
+    def run(self, task, workdir, sessao: str | None = None, ferramentas: tuple[str, ...] | None = None):
+        rodar = super().run
+        return falhas.compactar_e_repetir(lambda h: rodar(h[0], workdir, sessao=h[1], ferramentas=ferramentas),
+                                          (task, sessao), lambda h: (comprimir_prosa(h[0]), None))
+
+
 def build_developer(ctx) -> DeveloperComReparo | None:
     """O Developer do loop, com o reparo limitado. Mesmas condições do `build_self_dev` (nunca dentro de testes)."""
     dev = build_self_dev(ctx)
-    return None if dev is None else DeveloperComReparo(ctx, dev.repo, dev.agent, dev.gh, test_cmd=dev.test_cmd, lint_cmd=dev.lint_cmd)
+    return None if dev is None else DeveloperComReparo(ctx, dev.repo, AgenteQueCompacta(), dev.gh, test_cmd=dev.test_cmd,
+                                                       lint_cmd=dev.lint_cmd)

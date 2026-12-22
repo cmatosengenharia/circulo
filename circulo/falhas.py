@@ -80,6 +80,32 @@ def classificar(evidencia) -> Veredito:
     else:
         categoria = POR_STATUS.get(status, SERVIDOR)
     return Veredito(categoria, status, categoria in RETENTAVEIS)
+
+
+def _estourou(out: dict) -> bool:
+    return not out.get("ok") and classificar(str(out.get("resposta") or out.get("log") or "")).categoria == CONTEXTO
+
+
+def compactar_e_repetir(chamar, historico, compactar) -> dict:
+    """Compactar e repetir uma vez (LibreChat, PR #19853): se `chamar(historico)` cai por contexto estourado, a
+    chamada se repete com `compactar(historico)`, nunca mais de uma vez. Compactação que cai, vem vazia ou devolve o
+    mesmo histórico não repete: o histórico fica como estava e o motivo vai no fim do log (é ele que vira a lição).
+    A saída ganha `compactado` (se a repetição aconteceu) e os tokens das duas chamadas."""
+    out = chamar(historico)
+    if not _estourou(out):
+        return out
+    try:
+        curto, erro = compactar(historico), "veio vazia ou igual"
+    except (RuntimeError, OSError, ValueError) as e:
+        curto, erro = None, str(e)[:200]
+    if not curto or curto == historico:
+        return {**out, "compactado": False,
+                "log": f"{out.get('log', '')}\ncontexto estourado e a compactação falhou ({erro}): histórico mantido, sem repetir"}
+    de_novo = chamar(curto)
+    nota = ("contexto estourou de novo depois de compactar: sem nova repetição" if _estourou(de_novo)
+            else "contexto estourado na 1ª chamada: histórico compactado e chamada repetida uma vez")
+    return {**de_novo, "compactado": True, "tokens": int(out.get("tokens") or 0) + int(de_novo.get("tokens") or 0),
+            "log": f"{de_novo.get('log', '')}\n{nota}"}
 # (nome, todas as assinaturas que precisam aparecer)
 NAO_REPETIVEIS = (
     ("sdk_opt_in_required", (re.compile(r'fast_mode_disabled_reason"?:\s*"?sdk_opt_in_required|d_reason"?:\s*"sdk_opt_in_required'),
