@@ -290,7 +290,10 @@ class GitHubComConvencoes:
         linha_risco = risco.portao(self._s, title, head, acoes, int(m.group(1)) if m else None)
         if self._repo is not None and (secao := mapa.impacto(self._repo, [a.removeprefix("editar ") for a in acoes[1:]])):
             body = f"{body}\n\n{secao}"
-        pr = self._gh.create_pr(head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}")
+        from . import especificacao
+        if spec := especificacao.linha_pr(self._s, int(m.group(1)) if m else None):
+            body = f"{body}\n\n{spec}"
+        pr =self._gh.create_pr(head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}")
         lacunas.gravar(self._s, pr, int(m.group(1)) if m else None, texto)
         if self._s.path != ":memory:":
             from . import decisoes
