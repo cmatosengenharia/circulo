@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 91 · **correcao** 41 · **documentacao** 30 · **seguranca** 23 · **observabilidade** 12 · **velocidade** 3.
+Por tipo: **funcionalidade** 90 · **correcao** 41 · **documentacao** 30 · **seguranca** 24 · **observabilidade** 12 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #489 | 22/12/2026 | seguranca (41%) | sim | Portar a etapa de QA visual do alvo contra o resultado de ai-website-cloner-template: o gate de PR de UI exige | item #493 (referencia) |
+| #488 | 22/12/2026 | seguranca (28%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #487 | 22/12/2026 | observabilidade (98%) | sim | Painel: cartão 'Por que parou' com a última razão do gate por PR, separando recusa real de CI em… | pergunta do tech_lead: “Como tech lead, o que na Equipe ao vivo ou no painel me faria entender em 10 seg” |
 | #486 | 22/12/2026 | correcao (76%) | sim | Lição #121: developer:abrir_pr: - revisão dupla (Validador + Jev): a lista sempre tem o PR após… | item #489 (erro) |
 | #485 | 22/12/2026 | correcao (87%) | sim | Lição #108: teste de regressão para developer:reparo: rodada 1/1 não resolveu; 10920 tokens | pergunta do licoes: “Lição #108: teste de regressão para developer:reparo: rodada 1/1 não resolveu; 1” |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 91 · **correcao** 41 · **documentacao** 30 · **s
 | #283 | 31/10/2026 | documentacao (93%) | sim | Planejador: pular a LLM em pergunta repetida (hash + evidência) e dividir item grande por regra | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
 | #282 | 31/10/2026 | observabilidade (70%) | sim | Painel: 'incidentes_abertos=0' vira 'silêncio suspeito' quando há estagnações e lições de estrutura… | pergunta do cetico: “Que indicador do painel diz 'tudo bem' e pode estar mentindo, e como cruzá-lo co” |
 | #281 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #280 | 30/10/2026 | funcionalidade (30%) | sim | Disjuntor de LLM: falha externa 'credit balance is too low' pausa chamadas com backoff e um único… | pergunta do operador: “A lição #54 (credit_balance_is_too_low) foi 'corrigida' no PR #91, mas esse erro” |
-| #279 | 30/10/2026 | seguranca (33%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
