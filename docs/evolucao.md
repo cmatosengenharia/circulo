@@ -54,6 +54,7 @@ Por tipo: **funcionalidade** 92 · **correcao** 38 · **documentacao** 33 · **s
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #483 | 20/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #482 | 20/12/2026 | seguranca (56%) | sim | Portar a fronteira instrução/dado em entradas de terceiros de academic-research-skills: o loop… | item #478 (referencia) |
 | #481 | 20/12/2026 | seguranca (45%) | sim | Portar a auditoria de afirmações contra o artefato de academic-research-skills: o loop confere cada… | item #477 (referencia) |
 | #480 | 20/12/2026 | funcionalidade (36%) | sim | Portar o teto relativo para saída de ferramenta (1/3 do orçamento de contexto) de AutoGPT: o loop… | item #475 (referencia) |
@@ -253,4 +254,3 @@ Por tipo: **funcionalidade** 92 · **correcao** 38 · **documentacao** 33 · **s
 | #277 | 30/10/2026 | documentacao (0%) | sim | Retry de neurônio limitado a 1, só para causa transitória por regra, com tokens de retry registrados | pergunta do operador: “Quando um neurônio falha (ex.: loop:progresso, 5 falhas em 9 chamadas), o retry ” |
 | #276 | 30/10/2026 | funcionalidade (30%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #275 | 30/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #274 | 30/10/2026 | documentacao (99%) | sim | Developer: registrar passos usados por tarefa e expor % de tarefas acima de 80% do limite | pergunta do curador_licoes: “A lição #59 (developer:agente: maximo de passos) está em 'sem_prevencao': não há” |
