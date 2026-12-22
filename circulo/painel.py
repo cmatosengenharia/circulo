@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import __version__, finance
 from . import atividade as atv
-from . import alavancas, lacunas, modelo_menor, mutacao, planos, registro, repo_stats, tecnicas
+from . import alavancas, lacunas, modelo_menor, motivo, mutacao, planos, registro, repo_stats, tecnicas
 from .budget import TZ
 from .falhas_painel import (_falhas_antes, agrupar_por_causa, causas_vs_antes, falhas_por_causa, falhas_por_componente,
                             variacao)
@@ -453,7 +453,7 @@ def make_handler(db_path: str):
                 self._sse_fluxo(int(v) if v.isdigit() else 0, int(m) if m.isdigit() else 0)
             elif u.path == "/api/equipe":
                 from .equipe import retrato
-                self._json(retrato(self._store(), q.get("pedido", [""])[0][:120]))
+                self._json({**retrato(self._store(), q.get("pedido", [""])[0][:120]), "por_que_parou": motivo.por_que_parou(self._store(), "ci" in q)})
             elif u.path == "/metrics":
                 from .observabilidade import prometheus
                 body = prometheus(self._store()).encode()

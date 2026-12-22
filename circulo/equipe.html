@@ -94,6 +94,10 @@ h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.6px;co
 
 /* ---------- o quadro ---------- */
 .quadro{margin-top:14px}
+.parou{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.parou li{padding:4px 8px;border-left:3px solid var(--bad);background:var(--bad-soft);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:13px}
+.parou li[data-tipo="aguardando CI"]{border-left-color:var(--border);background:var(--bg)}
+.parou li.nada{border-left-color:var(--line);background:none;color:var(--muted)}
 .colunas{display:grid;grid-template-columns:repeat(7,minmax(160px,1fr));gap:8px;overflow:auto;padding-bottom:4px}
 .coluna{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:8px;min-height:140px;transition:box-shadow .3s}
 .coluna.recebe{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -186,6 +190,10 @@ form.ask input:focus,.orc-form input:focus,.ligar select:focus,.paralelo select:
       <div class="digitando" id="digitando" hidden></div>
     </section>
   </div>
+
+  <section class="panel quadro" aria-label="Por que parou"><h2>Por que parou <small id="parouMeta" style="text-transform:none;letter-spacing:0;font-weight:400"></small></h2>
+    <ul class="parou" id="parou"></ul>
+    <button class="btn" id="parouCI" type="button" aria-pressed="false" style="margin-top:8px" hidden></button></section>
 
   <section class="panel quadro" aria-label="Quadro de entregas"><h2>Quadro de entregas <small id="quadroMeta" style="text-transform:none;letter-spacing:0;font-weight:400"></small></h2><div class="colunas" id="colunas"></div></section>
 
@@ -383,11 +391,23 @@ function contar() {
   $("#colunas").querySelectorAll(".coluna").forEach(c => { const n = c.querySelectorAll(".card").length; $(".n", c).textContent = n; const nada = $(".nada", c); if (nada) nada.hidden = n > 0 && !/na fila/.test(nada.textContent); });
 }
 
+// ---------- por que parou: a última razão do gate por PR e o motivo do item parado (24 h)
+let verCI = false;
+const GLIFO_PAROU = {"recusa": "✕", "parado": "!", "aguardando CI": "◆"};
+function desenharParou(p) {
+  $("#parou").innerHTML = p.linhas.map(x => `<li data-tipo="${esc(x.tipo)}">${GLIFO_PAROU[x.tipo]} <b>${esc(x.alvo)}</b> · ${esc(x.tipo)}${x.resolvido ? " (✓ depois entrou na main)" : ""} · ${esc(x.razao)}</li>`).join("")
+    || `<li class="nada">Nenhuma recusa do gate nem item parado nas últimas 24 h.</li>`;
+  $("#parouMeta").textContent = `· últimas 24 h · ${p.linhas.filter(x => x.tipo !== "aguardando CI").length} recusa(s) ou item(ns) parado(s)`;
+  const b = $("#parouCI"); b.hidden = !p.aguardando_ci && !verCI; b.setAttribute("aria-pressed", verCI);
+  b.textContent = verCI ? "Ocultar quem só espera o CI" : `Mostrar ${p.aguardando_ci} PR(s) só aguardando CI`;
+}
+$("#parouCI").addEventListener("click", () => { verCI = !verCI; retrato(); });
+
 // ---------- ligação com o painel
 async function retrato() {
   try {
-    const r = await (await fetch("/api/equipe")).json();
-    ultimoRetrato = r; desenharMembros(r); desenharQuadro(r);
+    const r = await (await fetch("/api/equipe" + (verCI ? "?ci=1" : ""))).json();
+    ultimoRetrato = r; desenharMembros(r); desenharQuadro(r); desenharParou(r.por_que_parou);
     $("#estado").dataset.s = r.rodando ? "ao_vivo" : "parado"; $("#estadoTxt").textContent = r.rodando ? "ao vivo" : "loop parado";
     const t = $("#topoEstado"); if (t) t.textContent = r.rodando ? `ao vivo · giro ${r.tick}` : "loop parado";
   } catch { $("#estado").dataset.s = ""; $("#estadoTxt").textContent = "sem conexão com o painel"; }
