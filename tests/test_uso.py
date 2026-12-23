@@ -88,3 +88,41 @@ def test_comando_uso_mostra_o_custo_de_cada_pedido(store, tmp_path, capsys):
     main(["--data", str(tmp_path), "uso"])
     saida = capsys.readouterr().out
     assert "Custo do pedido" in saida and "pedido #7" in saida and "US$ 2,0000" in saida and "planejador" in saida
+
+
+@pytest.mark.parametrize("base,novo,adota", [
+    (2.0, 3.0, False),      # recalculado maior: recusado
+    (2.0, 0.0, False),      # zeraria um valor positivo: recusado
+    (2.0, 1.0, True),       # menor e positivo: aceito
+    (2.0, 2.0, True),
+    (0.0, 0.0, True),
+    (2.0, None, False),     # modelo reportado sem preço: não há o que adotar
+    (None, 1.0, False),     # sem base não dá para provar que não é maior
+])
+def test_custo_recalculado_so_e_adotado_se_nao_for_maior_nem_zerar_um_valor_positivo(base, novo, adota):
+    assert uso.custo_adotavel(base, novo) is adota
+
+
+def test_modelo_reportado_diferente_do_pedido_grava_os_dois_custos_e_cobra_o_adotavel(store, monkeypatch):
+    monkeypatch.setattr(uso, "PRECOS", {**PRECOS, "barato": {"entrada": 0.5, "saida": 1.0, "cache": 0.05},
+                                        "caro": {"entrada": 3.0, "saida": 6.0, "cache": 0.3},
+                                        "gratis": {"entrada": 0.0, "saida": 0.0, "cache": 0.0}})
+    for reportado in ("barato", "caro", "gratis", "sem-preco", "m-a"):
+        uso.medir(store, 7, "developer", "m-a")(chamada(entrada=MI, modelo=reportado))()
+
+    linhas = uso.do(store).execute("SELECT modelo, custo_estimado, custo_base, custo_recalculado FROM uso ORDER BY id").fetchall()
+    assert [tuple(r) for r in linhas] == [
+        ("m-a", 0.5, 1.0, 0.5), ("m-a", 1.0, 1.0, 3.0), ("m-a", 1.0, 1.0, 0.0), ("m-a", 1.0, 1.0, None), ("m-a", 1.0, 1.0, None)]
+
+
+def test_banco_de_uso_criado_antes_dos_dois_custos_ganha_as_colunas_sem_perder_linhas(tmp_path):
+    antigo = sqlite3.connect(tmp_path / "uso.db")
+    antigo.execute("CREATE TABLE uso (id INTEGER PRIMARY KEY, pedido_id INTEGER, papel TEXT NOT NULL, modelo TEXT NOT NULL, "
+                   "tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, tokens_cache INTEGER NOT NULL, "
+                   "custo_estimado REAL, duracao_ms INTEGER NOT NULL, resultado TEXT NOT NULL, em REAL NOT NULL)")
+    antigo.execute("INSERT INTO uso VALUES(1, 7, 'developer', 'm-a', 1, 1, 0, 2.0, 5, 'ok', 1.0)")
+    antigo.commit()
+    antigo.close()
+
+    r = uso.do(Store(tmp_path / "circulo.db")).execute("SELECT custo_estimado, custo_base, custo_recalculado FROM uso").fetchall()
+    assert [tuple(x) for x in r] == [(2.0, None, None)]

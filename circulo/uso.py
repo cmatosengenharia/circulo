@@ -5,6 +5,11 @@ grava uma linha por chamada, inclusive a que falha; o custo sai de `precos.json`
 saída e leitura de cache, da tabela pública do provedor em 22/12/2026; `acima_de` troca o preço quando o prompt passa
 do tamanho). Modelo fora da tabela fica sem custo (NULL), nunca zero. `por_pedido` agrega o 'Custo do pedido'
 (`circulo uso`); o pedido é a missão (projects.id) que a chamada serve.
+
+Técnica do sub2api (`responseModelBillingAdoptable`), reimplementada: quando o provedor responde com um modelo diferente
+do pedido, o custo é recalculado pelo modelo reportado e só substitui o do modelo pedido se `custo_adotavel`; os dois
+ficam na linha (`custo_base`, `custo_recalculado`), para auditoria. A terceira condição de lá (não trocar preço de canal
+por preço global) não se aplica: aqui há uma tabela só.
 """
 from __future__ import annotations
 
@@ -21,7 +26,8 @@ TRAVA = threading.Lock()        # uma conexão por Store, escrita por várias th
 SCHEMA = """CREATE TABLE IF NOT EXISTS uso (
   id INTEGER PRIMARY KEY, pedido_id INTEGER, papel TEXT NOT NULL, modelo TEXT NOT NULL,
   tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, tokens_cache INTEGER NOT NULL,
-  custo_estimado REAL, duracao_ms INTEGER NOT NULL, resultado TEXT NOT NULL, em REAL NOT NULL
+  custo_estimado REAL, duracao_ms INTEGER NOT NULL, resultado TEXT NOT NULL, em REAL NOT NULL,
+  custo_base REAL, custo_recalculado REAL
 )"""
 
 
@@ -33,6 +39,10 @@ def do(store) -> sqlite3.Connection:
         store.uso_db = sqlite3.connect(caminho, isolation_level=None, check_same_thread=False, timeout=30.0)
         store.uso_db.row_factory = sqlite3.Row
         store.uso_db.execute(SCHEMA)
+        tem = {c["name"] for c in store.uso_db.execute("PRAGMA table_info(uso)")}
+        for coluna in ("custo_base", "custo_recalculado"):
+            if coluna not in tem:
+                store.uso_db.execute(f"ALTER TABLE uso ADD COLUMN {coluna} REAL")
     return store.uso_db
 
 
@@ -46,6 +56,11 @@ def custo(modelo: str, tokens_in: int, tokens_out: int, tokens_cache: int) -> fl
     return (tokens_in * p["entrada"] + tokens_out * p["saida"] + tokens_cache * p["cache"]) / 1_000_000
 
 
+def custo_adotavel(base: float | None, novo: float | None) -> bool:
+    """O custo recalculado só troca o base se os dois existem, ele não é maior e não zera um valor positivo."""
+    return base is not None and novo is not None and novo <= base and not (novo == 0 and base > 0)
+
+
 def medir(store, pedido_id: int | None, papel: str, modelo: str):
     """Decorador da chamada ao modelo (devolve LLMResult): grava uma linha de uso por chamada; a falha grava e segue."""
     def decorar(chamar):
@@ -54,10 +69,15 @@ def medir(store, pedido_id: int | None, papel: str, modelo: str):
             t0 = time.time()
             tin = tout = cache = 0
             resultado, valor = "ok", 0.0
+            base, novo = 0.0, None
             try:
                 out = chamar(*a, **k)
                 tin, tout, cache = out.entrada + out.cache_escrito, out.saida, out.cache_lido
-                valor = custo(modelo, tin, tout, cache)
+                valor = base = custo(modelo, tin, tout, cache)
+                if out.model != modelo:
+                    novo = custo(out.model, tin, tout, cache)
+                    if custo_adotavel(base, novo):
+                        valor = novo
                 return out
             except Exception as exc:
                 resultado = f"falha: {type(exc).__name__}"
@@ -66,8 +86,9 @@ def medir(store, pedido_id: int | None, papel: str, modelo: str):
                 with TRAVA:
                     do(store).execute(
                         "INSERT INTO uso(pedido_id,papel,modelo,tokens_in,tokens_out,tokens_cache,custo_estimado,duracao_ms,"
-                        "resultado,em) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                        (pedido_id, papel, modelo, tin, tout, cache, valor, int((time.time() - t0) * 1000), resultado, time.time()))
+                        "resultado,em,custo_base,custo_recalculado) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (pedido_id, papel, modelo, tin, tout, cache, valor, int((time.time() - t0) * 1000), resultado, time.time(),
+                         base, novo))
         return medida
     return decorar
 
