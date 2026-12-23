@@ -13,6 +13,7 @@ import hashlib
 import json
 import time
 
+from . import questionador
 from .decision import norm
 
 TTL = 7 * 86400             # resposta guardada vale 7 dias (24 h deixava a pergunta #182 voltar à LLM no dia seguinte)
@@ -23,7 +24,7 @@ EM_ANDAMENTO = "em_andamento"
 
 def chave(texto: str, evidencia) -> str:
     nome = evidencia.get("metrica") if isinstance(evidencia, dict) else None
-    normal = [" ".join(norm(str(t or "")).split()) for t in (texto, nome)]
+    normal = [" ".join(norm(str(t or "")).split()) for t in (questionador.chave(evidencia) or texto, nome)]
     return hashlib.sha256("\n".join(normal).encode()).hexdigest()
 
 
@@ -52,6 +53,8 @@ def quase_igual(guardada, nova) -> bool:
 
 def ja_respondida(store, texto: str, evidencia, pergunta_id: int) -> dict | None:
     """A pergunta anterior com a mesma chave (texto e métrica, sem os números) já entregue ou descartada, a entregue primeiro."""
+    if questionador.chave(evidencia):          # falha de neurônio: a chave não usa o texto e só vale na janela
+        return next(iter(questionador.respondidas(store, evidencia, pergunta_id)), None)
     k = chave(texto, evidencia)
     for r in store.q("SELECT id, texto, evidencia, status, item_id FROM perguntas WHERE status IN ('entregue','descartada') "
                      "AND id<>? ORDER BY status='entregue' DESC, id DESC", (pergunta_id,)):
