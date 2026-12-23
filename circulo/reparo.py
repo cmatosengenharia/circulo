@@ -57,7 +57,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import contexto_por_etapa, disjuntor, espera, falhas, limite, mapa, pedido_claro, reserva
+from . import contexto_por_etapa, contratos, disjuntor, espera, falhas, limite, mapa, pedido_claro, reserva
 from .condensador import comprimir_prosa, limitar_saida
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fecho, convencoes, corrigir_fecho, passos_usados,
@@ -267,11 +267,13 @@ class DeveloperComReparo(SelfDeveloper):
         escolhidas = skills.para_tarefa(getattr(self.ctx, "dl", None), dict(item), self.repo)    # o Jev escolhe a skill da tarefa
         if escolhidas:
             self.s.set("skills_uso", {**(self.s.get("skills_uso") or {}), item["titulo"][:120]: [s["nome"] for s in escolhidas]})
-        vizinhos = mapa.para_tarefa(self.s, self.repo, f"{item['titulo']} {item['detalhe'] or ''}")
+        pedido = f"{item['titulo']} {item['detalhe'] or ''}"
+        vizinhos = mapa.para_tarefa(self.s, self.repo, pedido)
         self.s.set("mapa_defasado", atras := mapa.mapa_defasado(self.repo))
         if atras:
             vizinhos = f"Aviso: mapa {atras} commits atrás do HEAD: rode classificar_mudanca\n" + vizinhos
-        return txt + vizinhos + conv["texto"] + skills.texto_para_prompt(escolhidas) + "".join(
+        assinaturas = contratos.para_prompt(self.repo, pedido, ORCAMENTO_REPARO, Path(self.ctx.data_dir) / "saidas" / "contratos.log")
+        return txt + vizinhos + assinaturas + conv["texto"] + skills.texto_para_prompt(escolhidas) + "".join(
             contexto_por_etapa.texto(self.repo, e) for e in (("validar",) if self._rodada else ("planejar", "editar")))
 
     def run_once(self, item_id: int | None = None, autorizado: bool = False) -> DevResult:
