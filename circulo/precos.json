@@ -1,0 +1,5 @@
+{
+  "claude-haiku-5-5": {"entrada": 0.10, "saida": 0.50, "cache": 0.01,
+                       "acima_de": {"tokens": 100000, "entrada": 0.50, "saida": 2.50, "cache": 0.05}},
+  "claude-sonnet-5-5": {"entrada": 2.0, "saida": 10.0, "cache": 0.10}
+}

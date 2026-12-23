@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("latencia", help="mediana do lead time por etapa (fila, developer, CI/gate) e os 5 PRs mais lentos da semana até o merge")
     sub.add_parser("orcamento", help="tokens gastos por etapa e o que está reservado (estimar → reservar → reconciliar)")
     sub.add_parser("status")
+    sub.add_parser("uso", help="custo estimado de cada pedido: tokens e US$ por papel, do banco de uso (uso.db)")
     sub.add_parser("tecnicas", help="prova que as técnicas absorvidas (plano/teste antes, cirúrgica, simplicidade, resposta direta, revisão cruzada) estão ativas: medições por entrega")
     sub.add_parser("resumo")
     sub.add_parser("respostas", help="mostra respostas ainda não lidas")
@@ -191,6 +192,11 @@ def main(argv: list[str] | None = None) -> None:
         from . import digest_semanal
         from .state import Store
         print(digest_semanal.ler(Store(os.path.join(args.data, "circulo.db"))))
+        return
+    if args.cmd == "uso":
+        from . import uso
+        from .state import Store
+        print(uso.texto(uso.por_pedido(uso.do(Store(os.path.join(args.data, "circulo.db"))))))
         return
     if args.cmd == "relatorio":
         from . import resumo_semanal
