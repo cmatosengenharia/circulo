@@ -1,13 +1,15 @@
 """Failover da LLM por candidatos: a chamada do `claude -p` que falha por causa da conta ou do serviço passa ao
 próximo candidato (outra conta, outro modelo) em vez de derrubar a rodada.
 
-- candidatos em ordem de prioridade: a conta principal e as reservas de `CIRCULO_LLM_RESERVAS` (vírgula). Cada reserva
-  é `VARIAVEL` (nome da variável com o token de outra conta), `@modelo` (a mesma conta, outro modelo) ou
-  `VARIAVEL@modelo`;
+- candidatos: a conta principal e as reservas de `CIRCULO_LLM_RESERVAS` (vírgula). Cada reserva é `VARIAVEL` (nome da
+  variável com o token de outra conta), `@modelo` (a mesma conta, outro modelo) ou `VARIAVEL@modelo`;
+- quem atende cada chamada sai de `escolher_candidato`, por camadas (a ideia é do sub2api, reescrita aqui): fica a
+  melhor prioridade (número menor; a principal é 0 e cada reserva vale a posição na lista); no empate, quem sai
+  antes da quarentena; depois quem tem menos chamadas em curso; por fim quem foi usado há mais tempo;
 - o erro 'trocavel' (autenticação, limite de uso, 5xx, timeout) passa ao próximo, no máximo MAX_TENTATIVAS candidatos
   por chamada; o 'definitivo' (entrada inválida) sobe na hora: outro candidato responderia o mesmo;
 - quem falhou fica em quarentena por QUARENTENA_S, com o contador de falhas seguidas no kv do loop; o sucesso zera.
-  Com todos em quarentena a chamada sai assim mesmo, na ordem de prioridade;
+  Com todos em quarentena a chamada sai assim mesmo, pelas mesmas camadas;
 - cada troca vira uma linha de saúde no painel, com o nome do candidato (nunca o token).
 """
 from __future__ import annotations
@@ -16,6 +18,7 @@ import functools
 import os
 import re
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -30,11 +33,23 @@ QUARENTENA_S = 600
 LIMITE_DE_USO = re.compile(r"usage limit|limit reached", re.I)
 
 
-@dataclass(frozen=True)
+@dataclass(eq=False)
 class Candidato:
     nome: str
     llm: Any
     modelo: str | None = None       # None: o modelo que a chamada pediu
+    prioridade: int = 0             # o número menor atende primeiro
+    carga_atual: int = 0            # chamadas em curso neste candidato
+    ultimo_uso: float = 0.0
+    livre_em: float = 0.0           # fim da quarentena
+
+
+def escolher_candidato(candidatos: list[Candidato], agora: float) -> Candidato:
+    """Quem atende a chamada: cada camada mantém só os empatados no menor valor, e o primeiro que sobra vence."""
+    for camada in (lambda c: c.prioridade, lambda c: max(c.livre_em, agora), lambda c: c.carga_atual, lambda c: c.ultimo_uso):
+        menor = min(map(camada, candidatos))
+        candidatos = [c for c in candidatos if camada(c) == menor]
+    return candidatos[0]
 
 
 def classificar(exc: BaseException) -> str:
@@ -48,7 +63,7 @@ class LLMComReservas:
     """A LLM do loop com failover: fora generate/complete, responde como o candidato principal."""
 
     def __init__(self, candidatos: list[Candidato], store: Any, agora: Callable[[], float] = time.time):
-        self._candidatos, self._store, self._agora = candidatos, store, agora
+        self._candidatos, self._store, self._agora, self._trava = candidatos, store, agora, threading.Lock()
 
     def __getattr__(self, nome):
         if nome.startswith("_"):
@@ -59,28 +74,49 @@ class LLMComReservas:
     def _chamar(self, metodo: str, *a, **kw):
         agora = self._agora()
         estado = dict(self._store.get(KV) or {})
-        livres = [c for c in self._candidatos if (estado.get(c.nome) or {}).get("ate", 0) <= agora]
-        fila = (livres or self._candidatos)[:MAX_TENTATIVAS]
-        for i, c in enumerate(fila):
+        with self._trava:
+            for c in self._candidatos:
+                c.livre_em = (estado.get(c.nome) or {}).get("ate", 0)
+            restantes = [c for c in self._candidatos if c.livre_em <= agora] or list(self._candidatos)
+        c = self._pegar(restantes, agora)
+        for tentativa in range(1, MAX_TENTATIVAS + 1):
             try:
-                r = conferir_saida(getattr(c.llm, metodo)(*a, **({**kw, "model": c.modelo} if c.modelo and "model" in kw else kw)))
+                r = self._atender(c, metodo, a, kw)
             except (RuntimeError, OSError, subprocess.SubprocessError) as exc:      # o que a conta ou o serviço levantam
                 if classificar(exc) == "definitivo":
                     raise
                 falhas = int((estado.get(c.nome) or {}).get("falhas", 0)) + 1
                 estado[c.nome] = {"falhas": falhas, "ate": agora + QUARENTENA_S}
                 self._store.set(KV, estado)
-                proximo = fila[i + 1].nome if i + 1 < len(fila) else None
+                proximo = self._pegar(restantes, agora) if tentativa < MAX_TENTATIVAS else None
                 self._store.x("INSERT INTO alerts(kind,message,created_at,delivered) VALUES('saude',?,?,0)",
                               (f"LLM: o candidato {c.nome} falhou ({str(exc)[-120:]}) e fica em quarentena por "
                                f"{QUARENTENA_S // 60} min ({falhas} falha(s) seguida(s)); "
-                               + (f"troquei para {proximo}." if proximo else "não há outro candidato para esta chamada."), agora))
+                               + (f"troquei para {proximo.nome}." if proximo else "não há outro candidato para esta chamada."), agora))
                 if proximo is None:
                     raise
+                c = proximo
                 continue
             if estado.pop(c.nome, None) is not None:
                 self._store.set(KV, estado)
             return r
+
+    def _pegar(self, restantes: list[Candidato], agora: float) -> Candidato | None:
+        """Tira de `restantes` o próximo candidato da chamada, já contando a carga dela; None quando acabaram."""
+        with self._trava:
+            if not restantes:
+                return None
+            c = escolher_candidato(restantes, agora)
+            restantes.remove(c)
+            c.carga_atual, c.ultimo_uso = c.carga_atual + 1, agora
+            return c
+
+    def _atender(self, c: Candidato, metodo: str, a: tuple, kw: dict):
+        try:
+            return conferir_saida(getattr(c.llm, metodo)(*a, **({**kw, "model": c.modelo} if c.modelo and "model" in kw else kw)))
+        finally:
+            with self._trava:
+                c.carga_atual -= 1
 
 
 def com_reservas(llm: Any, store: Any) -> Any:
@@ -95,5 +131,5 @@ def com_reservas(llm: Any, store: Any) -> Any:
             continue
         reserva = AssinaturaLLM(llm.cmd, llm.timeout, env={"CLAUDE_CODE_OAUTH_TOKEN": token} if token else None)
         reserva.default_model = modelo or reserva.default_model
-        candidatos.append(Candidato(entrada, reserva, modelo or None))
+        candidatos.append(Candidato(entrada, reserva, modelo or None, len(candidatos)))
     return LLMComReservas(candidatos, store) if len(candidatos) > 1 else llm
