@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from circulo.disjuntor import LLMProtegida, protegida
-from circulo.failover import KV, MAX_TENTATIVAS, QUARENTENA_S, RESERVAS, Candidato, LLMComReservas, classificar, com_reservas
+from circulo.failover import KV, MAX_TENTATIVAS, QUARENTENA_S, RESERVAS, Candidato, LLMComReservas, classificar, com_reservas, escolher_candidato
 from circulo.llm import AssinaturaLLM, ContaDeslogada
 
 LOGIN = "claude -p: Failed to authenticate. API Error: 401"
@@ -158,3 +158,64 @@ def test_reservas_do_ambiente_viram_candidatos_e_o_loop_chama_por_eles(monkeypat
     assert r.text == "oi" and vistos == [("tok-a", "claude-sonnet-5-5"), ("tok-b", "claude-sonnet-5-5")]
     assert "principal" in store[KV] and "CONTA_B" in store["alertas"][0] and "tok-b" not in store["alertas"][0]
     assert llm.busca_web is True and llm.nome == "assinatura"
+
+
+def _cand(nome, prioridade=0, carga=0, uso=0.0, livre_em=0.0):
+    return Candidato(nome, Falso(), prioridade=prioridade, carga_atual=carga, ultimo_uso=uso, livre_em=livre_em)
+
+
+def test_escolha_em_camadas_prioridade_depois_menor_carga_depois_o_usado_ha_mais_tempo():
+    # prioridade: o número menor vence, mesmo ocupado e recém-usado
+    quatro = [_cand("a", 1), _cand("b", 1), _cand("c", 0, carga=5, uso=900.0), _cand("d", 2)]
+    assert escolher_candidato(quatro, 1000.0).nome == "c"
+    # empate de prioridade: vence o de menor carga
+    quatro = [_cand("a", 1), _cand("b", 0, carga=2, uso=10.0), _cand("c", 0, carga=1, uso=900.0), _cand("d", 0, carga=3)]
+    assert escolher_candidato(quatro, 1000.0).nome == "c"
+    # empate de prioridade e de carga: vence o usado há mais tempo
+    quatro = [_cand("a", 1), _cand("b", 0, carga=2, uso=10.0), _cand("c", 0, carga=1, uso=50.0), _cand("d", 0, carga=1, uso=20.0)]
+    assert escolher_candidato(quatro, 1000.0).nome == "d"
+    # a mesma entrada devolve o mesmo candidato, e a lista não muda
+    antes = list(quatro)
+    assert escolher_candidato(quatro, 1000.0) is escolher_candidato(quatro, 1000.0) and quatro == antes
+    # empate total: o primeiro da lista
+    assert escolher_candidato([_cand("x"), _cand("y")], 1000.0).nome == "x"
+
+
+def test_escolha_com_todos_em_quarentena_prefere_o_que_volta_antes():
+    cands = [_cand("a", livre_em=1500.0), _cand("b", livre_em=1200.0, carga=3), _cand("c", 1, livre_em=1100.0)]
+    assert escolher_candidato(cands, 1000.0).nome == "b"
+    assert escolher_candidato(cands, 1300.0).nome == "b"       # b já voltou
+    assert escolher_candidato(cands, 2000.0).nome == "a"       # todos de volta: a quarentena vencida não pesa
+
+
+def test_candidatos_de_mesma_prioridade_se_revezam_e_a_carga_conta_a_chamada_em_curso():
+    relogio = [1000.0]
+    primeiro, segundo = Falso(), Falso()
+    llm, _ = montar(primeiro, segundo, agora=lambda: relogio[0])
+    a, b = llm._candidatos
+    cargas = []
+    original = primeiro.generate
+    primeiro.generate = lambda **kw: (cargas.append((a.carga_atual, b.carga_atual)), original(**kw))[1]
+
+    for _ in range(4):
+        llm.generate(model="m")
+        relogio[0] += 1
+
+    assert len(primeiro.chamadas) == 2 and len(segundo.chamadas) == 2
+    assert cargas == [(1, 0), (1, 0)] and (a.carga_atual, b.carga_atual) == (0, 0)
+    assert (a.ultimo_uso, b.ultimo_uso) == (1002.0, 1003.0)
+
+
+def test_carga_volta_a_zero_quando_a_chamada_falha():
+    primeiro, segundo = Falso(ContaDeslogada(LOGIN)), Falso(RuntimeError("claude -p: Prompt is too long"))
+    llm, _ = montar(primeiro, segundo)
+    with pytest.raises(RuntimeError, match="too long"):
+        llm.generate(model="m")
+    assert [c.carga_atual for c in llm._candidatos] == [0, 0]
+
+
+def test_ordem_da_lista_de_reservas_continua_sendo_a_prioridade(monkeypatch):
+    monkeypatch.setenv(RESERVAS, "CONTA_B, @claude-haiku-5-5")
+    monkeypatch.setenv("CONTA_B", "tok-b")
+    cands = com_reservas(AssinaturaLLM(), Kv())._candidatos
+    assert [(c.nome, c.prioridade) for c in cands] == [("principal", 0), ("CONTA_B", 1), ("@claude-haiku-5-5", 2)]
