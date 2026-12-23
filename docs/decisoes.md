@@ -14,7 +14,7 @@ código (`circulo/jev_cobertura.py`). Tipos: **noul** (probabilidade de uma afir
 | `agents.py:228` | choice | português | Este PR pode ser mergeado automaticamente? |
 | `assuntos.py:135` | choice | inglês | Which subject of the user's workspace does this `note` belong to? Pick the subject the note is about (a team, a service  |
 | `capacidade.py:196` | noul | português | Vale colocar mais um trabalhador em paralelo no agente `agente` (hoje `trabalhadores`)? |
-| `configuracao.py:110` | noul | português | Este é um teste de conexão? |
+| `configuracao.py:112` | noul | português | Este é um teste de conexão? |
 | `decision.py:869` | choice | português | Qual o degrau mais barato da cascata que resolve: {…}? |
 | `decision.py:900` | choice | português | Dada a complexidade desta tarefa, qual modelo é suficiente para o papel '{…}'? |
 | `decision.py:917` | noul | português | A saída está no formato esperado ({…}) e completa? |

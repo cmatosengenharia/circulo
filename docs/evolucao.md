@@ -50,12 +50,19 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 90 · **correcao** 41 · **documentacao** 31 · **seguranca** 24 · **observabilidade** 11 · **velocidade** 3.
+Por tipo: **funcionalidade** 92 · **correcao** 41 · **documentacao** 27 · **seguranca** 26 · **observabilidade** 11 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #500 | 22/12/2026 | seguranca (84%) | sim | Portar a cota com aviso e corte por pedido de new-api: o loop para limpo ao chegar no teto de tokens | item #499 (referencia) |
+| #499 | 22/12/2026 | seguranca (62%) | sim | Portar o registro de uso por requisição com custo calculado de new-api: o loop grava tokens e custo… | item #498 (referencia) |
+| #497 | 22/12/2026 | observabilidade (40%) | sim | Portar o failover por candidatos com prioridade e nova tentativa de new-api: o loop troca de conta/modelo ao f | item #497 (referencia) |
+| #495 | 22/12/2026 | funcionalidade (98%) | sim | Portar o compactar-e-repetir-uma-vez ao estourar o contexto de LibreChat: o loop trata a rejeição… | item #495 (referencia) |
+| #494 | 22/12/2026 | funcionalidade (88%) | sim | Portar a poda progressiva de saídas antigas de ferramenta (corte suave, depois limpeza total) de LibreChat: o  | item #494 (referencia) |
+| #493 | 22/12/2026 | documentacao (66%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #492 | 22/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #491 | 22/12/2026 | documentacao (66%) | — | Portar a especificação por componente antes da construção de ai-website-cloner-template: o… | item #492 (referencia) |
+| #490 | 22/12/2026 | documentacao (100%) | — | Portar o skill de comando único com URL de entrada e fases fixas de ai-website-cloner-template: o loop passa a | item #491 (referencia) |
 | #489 | 22/12/2026 | seguranca (41%) | sim | Portar a etapa de QA visual do alvo contra o resultado de ai-website-cloner-template: o gate de PR de UI exige | item #493 (referencia) |
 | #488 | 22/12/2026 | seguranca (28%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #487 | 22/12/2026 | observabilidade (98%) | sim | Painel: cartão 'Por que parou' com a última razão do gate por PR, separando recusa real de CI em… | pergunta do tech_lead: “Como tech lead, o que na Equipe ao vivo ou no painel me faria entender em 10 seg” |
@@ -247,10 +254,3 @@ Por tipo: **funcionalidade** 90 · **correcao** 41 · **documentacao** 31 · **s
 | #292 | 31/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #291 | 31/10/2026 | documentacao (0%) | sim | Métrica 'lancamentos_reais' com mínimo exigido: faltam N lançamentos e M meses para a 1ª resposta | pergunta do financeiro: “A métrica 'lancamentos' é 1.0 (falta total de dados reais), mas não diz quanto f” |
 | #290 | 31/10/2026 | observabilidade (80%) | — | Latência pedido→merge: etapa dominante dos 5 PRs mais lentos, derivada das decisões do gate já… | pergunta do tech_lead: “Nos pedidos do humano da última semana, quanto tempo passou entre o pedido e o P” |
-| #289 | 31/10/2026 | observabilidade (78%) | sim | Estagnação: gravar item, estado e etapa parados no registro de cada disparo e usar como causa | pergunta do analista_reincidencia: “A lição #47 (loop:estagnado: trabalho pendente e nada avançou em 10 giros) reinc” |
-| #288 | 31/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #287 | 31/10/2026 | documentacao (100%) | — | Simulação de estagnação: pendência sintética parada N giros prova limiar e recuperação, e registra… | pergunta do auditor: “A métrica 'estagnacao' já chegou a disparar algum alerta ou ação (escalar, pausa” |
-| #286 | 31/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #285 | 31/10/2026 | documentacao (94%) | sim | Curador: lição com 'checagem:' vazia não fecha como corrigida e volta a sem_prevencao | pergunta do curador_licoes: “A lição #47 (loop:estagnado) consta como 'Já corrigido (PR #244 mergeado)' mas c” |
-| #284 | 31/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #283 | 31/10/2026 | documentacao (93%) | sim | Planejador: pular a LLM em pergunta repetida (hash + evidência) e dividir item grande por regra | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
