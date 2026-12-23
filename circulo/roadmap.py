@@ -63,6 +63,8 @@ def gravar_item(store, origem: Origem, titulo: str, detalhe: str, evidencia: str
                   "pergunta_id,origem_status) VALUES(?,?,'loop',?,?,?,?,?,?,?,'ok')",
                   (titulo, detalhe[:2000], status, evidencia, ordem, agora, agora, modulo, pid))
     store.x("UPDATE perguntas SET item_id=?, updated_at=? WHERE id=?", (rid, agora, pid))
+    from .etapas_pedido import Etapa, registrar_etapa
+    registrar_etapa(store, rid, Etapa.PLANEJAR)
     return rid
 
 

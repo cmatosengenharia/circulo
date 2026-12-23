@@ -256,6 +256,18 @@ def pre_voo(estado: dict | None = None, erro: BaseException | None = None) -> st
     return f"adiar:{max(causas, key=causas.count)}" if causas else "executar"
 
 
+def etapa_do_gate(store, vereditos) -> None:
+    """O veredito do gate fecha a etapa checar do item do PR: mergeado conclui o pedido, recusado trava com a razão.
+    PR que só espera (o CI ou a main) continua em checar."""
+    from .caminho import CI_EM_CURSO
+    from .etapas_pedido import Etapa, registrar_etapa
+    espera = (*CI_EM_CURSO, *(trecho for trecho, _ in ESPERA_DO_ESTADO))
+    for v in vereditos:
+        row = store.one("SELECT item_id FROM prs WHERE number=?", (v.number,))
+        if row and row["item_id"] is not None and (v.merge or not any(trecho in v.reason for trecho in espera)):
+            registrar_etapa(store, row["item_id"], Etapa.CONCLUIDO if v.merge else Etapa.TRAVADO, v.reason)
+
+
 def espera_em_giros(tentativa: int, rng=random.random) -> int:
     """Backoff exponencial com teto e jitter completo: os giros idle não voltam todos juntos."""
     return max(1, math.ceil(rng() * min(ADIAR_TETO_GIROS, 2 ** tentativa)))
@@ -304,6 +316,7 @@ def revisar(store, gate, rng=random.random, repo: Path | None = None) -> str:
         vereditos, erro = [], exc
     gravar_conflitos(store, repo, vereditos)
     causa_do_ci(store, getattr(gate, "gh", None), vereditos)
+    etapa_do_gate(store, vereditos)
     causa = pre_voo(erro=erro) if erro is not None else pre_voo({"motivos": [v.reason for v in vereditos]})
     tentativa = int((store.get(ADIADO) or {}).get("tentativas", 0)) + 1
     if causa == "executar" or tentativa > ADIAR_MAX_TENTATIVAS:
@@ -323,6 +336,8 @@ def antes_do_pr(ctx, wt: Path, item: dict, arquivos: list[str], autor: tuple[str
     """Revisão no worktree, antes de abrir o PR. Devolve {ok, motivo, aguarda_pr, evidencia, jev}.
     `verificar(wt)` roda lint e testes (os mesmos do CI) e devolve (ok, saida)."""
     s = ctx.store
+    from .etapas_pedido import Etapa, registrar_etapa
+    registrar_etapa(s, item["id"], Etapa.CHECAR)
     outros = prs_abertos(s)
     ev: dict[str, Any] = {"pr": f"item #{item['id']}", "item_id": item["id"], "arquivos": arquivos, "prs_abertos": [o["number"] for o in outros],
                           "compartilhados": [], "conflito_main": False, "conflito_prs": [], "testes_na_main": None, "base": "medido",
@@ -365,6 +380,8 @@ def antes_do_pr(ctx, wt: Path, item: dict, arquivos: list[str], autor: tuple[str
         motivo = f"Jev: risco de entrar junto com os PRs abertos (p={jev['p']:.2f}, confiança {jev['conf']:.2f})"
     veredito = "rejeitado" if motivo else "aprovado"
     registrar(s, None, item["id"], "antes_do_pr", veredito, motivo or "seguro para abrir", ev, jev)
+    if motivo:
+        registrar_etapa(s, item["id"], Etapa.TRAVADO, motivo)
     return {"ok": not motivo, "motivo": motivo, "aguarda_pr": aguarda, "evidencia": ev, "jev": jev}
 
 
