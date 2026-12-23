@@ -23,7 +23,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Callable
 
-from . import conflitos, financeiro, jobs, jtbd, pedido_claro, pedidos_repetidos, persona_cliente
+from . import conflitos, financeiro, jobs, jtbd, pedido_claro, pedidos_repetidos, persona_cliente, questionador
 from .curador_licoes import sem_checagem
 from .custo import tokens_com_e_sem_pr, tokens_por_desfecho, tokens_por_veredito
 from .decision import Question
@@ -428,7 +428,9 @@ def _m_falha_neuronio(s, agora):
     return (min(1.0, (r["f"] or 0) / max(r["n"], 1) + 0.1),
             {"ponto": r["ponto"], "falhas": r["f"], "total": r["n"], "causas": causas,
              "fracao_transitoria": round(causas["transitoria"] / r["f"], 2),
-             "fracao_deterministica": round(causas["deterministica"] / r["f"], 2), "tokens_retry_7d": tokens_retry(s)})
+             "fracao_deterministica": round(causas["deterministica"] / r["f"], 2), "tokens_retry_7d": tokens_retry(s),
+             "perguntas_mesma_chave_7d": questionador.repetidas(
+                 s, {"metrica": "falha_neuronio", "ponto": r["ponto"], "causas": causas}, agora)})
 
 
 def _m_tokens_por_pr(s, agora):
@@ -569,7 +571,9 @@ def gerar(ctx) -> list[int]:
     if llm is None or not _gerar_devido(s, esgotado):
         return []
     s.set("conselho_gerado", {"em": agora})
-    catalogo = {k: {"mede": d, "valor_agora": round(fn(s, agora)[0], 2)} for k, (d, fn) in METRICAS.items()}
+    medidas = {k: fn(s, agora) for k, (_, fn) in METRICAS.items()}
+    catalogo = {k: {"mede": METRICAS[k][0], "valor_agora": round(v, 2)} for k, (v, ev) in medidas.items()
+                if not questionador.respondidas(s, {"metrica": k, **ev}, agora=agora)}    # chave já respondida: não pergunta de novo
     existentes = [r["texto"] for r in s.q("SELECT texto FROM perguntas_modelo")] + \
                  [p.texto for p in Conselho(ctx).candidatas()]
     placar = Conselho(ctx).pesos()
@@ -597,7 +601,7 @@ def gerar(ctx) -> list[int]:
     for q in novas[:3]:
         persona = str(q.get("persona") or "").strip().lower().replace(" ", "_")[:40]
         texto_q, met = str(q.get("texto") or "").strip(), str(q.get("metrica") or "")
-        if not persona or not texto_q or met not in METRICAS or norm(texto_q) in ja:
+        if not persona or not texto_q or met not in catalogo or norm(texto_q) in ja:
             continue
         if persona not in personas(s) and q.get("objetivo_da_persona"):
             s.x("INSERT INTO personas(cerebro,chave,objetivo,origem,created_at) VALUES('loop',?,?,'gerada',?)",
