@@ -338,7 +338,7 @@ def antes_do_pr(ctx, wt: Path, item: dict, arquivos: list[str], autor: tuple[str
     s = ctx.store
     from .etapas_pedido import Etapa, registrar_etapa
     registrar_etapa(s, item["id"], Etapa.CHECAR)
-    outros = prs_abertos(s)
+    outros = [o for o in prs_abertos(s) if o["item_id"] != item["id"]]      # o PR aberto do próprio pedido recebe este commit
     ev: dict[str, Any] = {"pr": f"item #{item['id']}", "item_id": item["id"], "arquivos": arquivos, "prs_abertos": [o["number"] for o in outros],
                           "compartilhados": [], "conflito_main": False, "conflito_prs": [], "testes_na_main": None, "base": "medido",
                           **estado_do_diff(_git(["diff", "--numstat", "origin/main...HEAD"], wt).stdout)}

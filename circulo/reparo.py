@@ -57,7 +57,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import contexto_por_etapa, contratos, disjuntor, espera, falhas, limite, mapa, pedido_claro, reserva
+from . import contexto_por_etapa, contratos, disjuntor, espera, falhas, limite, mapa, pedido_claro, pedidos_abertos, reserva
 from .condensador import comprimir_prosa, limitar_saida
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fecho, convencoes, corrigir_fecho, passos_usados,
@@ -300,6 +300,7 @@ class DeveloperComReparo(SelfDeveloper):
         self._rodada, self._cortado, self._base_quebrada, self._disjuntor, self._escalada = 0, "", "", "", ""
         self._teto_bloqueado = None
         r = super().run_once(item_id=item_id, autorizado=autorizado)
+        pedidos_abertos.acertar_prs(self.s)
         if item:
             disjuntor.passo(self.s, disjuntor.evento_do_developer(r.status, r.detalhe))
         if r.status == "agente_falhou" and (pausa := self._pausa_configuracao()):
