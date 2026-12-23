@@ -197,7 +197,9 @@ def diff_do_worktree(wt: Path, base: str, git) -> tuple[list[dict], dict[str, li
 def portoes_natos_pr(arquivos: list[dict], adicionadas: dict[str, list[str]] | None = None,
                      wt: Path | None = None) -> list[Resultado]:
     """O mesmo que o gate do merge exige, checado ANTES de o PR existir. Com o worktree, também o frontmatter de
-    cada skill que o diff instala ou cria (`skills.validar_skill`)."""
+    cada skill que o diff instala ou cria (`skills.validar_skill`) e as chamadas novas a nome ou argumento que não existe
+    no módulo chamado (`contratos.chamadas_inexistentes`)."""
+    from .contratos import INEXISTENTE, chamadas_inexistentes
     from .merge_gate import MAX_LINES, tem_teste, touches_constitution
     from .segredos import internas, problemas
     from .skills import erros_no_diff
@@ -207,13 +209,15 @@ def portoes_natos_pr(arquivos: list[dict], adicionadas: dict[str, list[str]] | N
     const = touches_constitution(nomes)
     linhas = sum(a["additions"] + a["deletions"] for a in arquivos)
     skill = [] if wt is None else [Resultado("skill válida", not (e := erros_no_diff(wt, nomes)), "; ".join(e)[:700])]
+    contrato = [] if wt is None else [Resultado("contratos reais", not (c := chamadas_inexistentes(wt, adicionadas or {})),
+                                               f"{INEXISTENTE}: {'; '.join(c)}"[:700] if c else "")]
     return [
         Resultado("constituição intacta", not const, f"altera a constituição: {', '.join(const)}" if const else ""),
         Resultado("tamanho", linhas <= MAX_LINES, f"{linhas} linhas > {MAX_LINES}: quebre em partes" if linhas > MAX_LINES else ""),
         Resultado("teste novo", tem_teste(nomes), "" if tem_teste(nomes) else "nenhum teste novo em tests/"),
         Resultado("sem marcador de conflito", not marcas, f"marcadores de conflito em: {', '.join(marcas)}" if marcas else ""),
         Resultado("sem segredo em claro", not segredos, "; ".join(segredos)[:700]),
-    ] + skill
+    ] + skill + contrato
 
 
 def cita_constituicao(texto: str) -> list[str]:
