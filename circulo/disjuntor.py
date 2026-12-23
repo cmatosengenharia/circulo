@@ -17,6 +17,7 @@ import random
 import time
 from typing import Any, Callable
 
+from .cota import com_cota
 from .failover import com_reservas
 from .llm import EXTERNA, FalhaExterna, conferir_saida
 
@@ -124,4 +125,4 @@ def protegida(store: Any, llm: Any) -> LLMProtegida | None:
     if llm is None:
         from .llm import build_llm
         llm = build_llm()
-    return None if llm is None else LLMProtegida(com_reservas(llm, store), store)
+    return None if llm is None else LLMProtegida(com_cota(com_reservas(llm, store), store), store)
