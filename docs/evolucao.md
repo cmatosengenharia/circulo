@@ -50,10 +50,15 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 92 · **correcao** 41 · **documentacao** 27 · **seguranca** 26 · **observabilidade** 11 · **velocidade** 3.
+Por tipo: **funcionalidade** 95 · **correcao** 41 · **seguranca** 26 · **documentacao** 24 · **observabilidade** 11 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #505 | 23/12/2026 | funcionalidade (98%) | sim | Portar o rascunho único por app com branching e PR de ToolJet: o loop reaproveita a branch aberta… | item #503 (referencia) |
+| #504 | 23/12/2026 | funcionalidade (96%) | sim | Portar o ancoramento em contratos reais de ToolJet: o Developer recebe assinaturas extraídas do… | item #502 (referencia) |
+| #503 | 23/12/2026 | funcionalidade (74%) | sim | Portar as etapas nomeadas Planejar/Construir/Checar de ToolJet: o loop publica o estágio atual de cada pedido  | item #501 (referencia) |
+| #502 | 23/12/2026 | observabilidade (76%) | sim | Questionador: chave de deduplicação por métrica+neurônio+causa, sem o campo 'ponto' variável | pergunta do editor_de_perguntas: “A pergunta sobre o loop:progresso (5 falhas em 9 chamadas) foi gerada 4 vezes (#” |
+| #501 | 23/12/2026 | documentacao (99%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #500 | 22/12/2026 | seguranca (84%) | sim | Portar a cota com aviso e corte por pedido de new-api: o loop para limpo ao chegar no teto de tokens | item #499 (referencia) |
 | #499 | 22/12/2026 | seguranca (62%) | sim | Portar o registro de uso por requisição com custo calculado de new-api: o loop grava tokens e custo… | item #498 (referencia) |
 | #497 | 22/12/2026 | observabilidade (40%) | sim | Portar o failover por candidatos com prioridade e nova tentativa de new-api: o loop troca de conta/modelo ao f | item #497 (referencia) |
@@ -249,8 +254,3 @@ Por tipo: **funcionalidade** 92 · **correcao** 41 · **documentacao** 27 · **s
 | #297 | 31/10/2026 | funcionalidade (52%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #296 | 31/10/2026 | correcao (81%) | sim | Lição com 'já corrigido' e checagem sem id caminho::nome vira sem_prevencao e pede teste | pergunta do curador_licoes: “A lição #47 (loop:estagnado, 'nada avançou em 10 giros') está marcada como reinc” |
 | #295 | 31/10/2026 | correcao (82%) | sim | Fechar todo disparo de estagnação com desfecho (destravou/expirou) para medir os 13 sem resultado | pergunta do operador: “A lição #47 (loop:estagnado, 'sem recusa registrada') reincidiu mesmo com o PR #” |
-| #294 | 31/10/2026 | documentacao (56%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #293 | 31/10/2026 | documentacao (100%) | — | Entrada manual em lote: colar várias linhas de uma vez, com resumo por linha e pergunta nas ambíguas | pergunta do financeiro: “Hoje há zero lançamentos reais. Dá para criar uma entrada manual de uma linha (p” |
-| #292 | 31/10/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #291 | 31/10/2026 | documentacao (0%) | sim | Métrica 'lancamentos_reais' com mínimo exigido: faltam N lançamentos e M meses para a 1ª resposta | pergunta do financeiro: “A métrica 'lancamentos' é 1.0 (falta total de dados reais), mas não diz quanto f” |
-| #290 | 31/10/2026 | observabilidade (80%) | — | Latência pedido→merge: etapa dominante dos 5 PRs mais lentos, derivada das decisões do gate já… | pergunta do tech_lead: “Nos pedidos do humano da última semana, quanto tempo passou entre o pedido e o P” |
