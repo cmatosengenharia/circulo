@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import __version__, finance
 from . import atividade as atv
-from . import alavancas, lacunas, modelo_menor, motivo, mutacao, planos, registro, repo_stats, tecnicas
+from . import alavancas, lacunas, modelo_menor, motivo, mutacao, planos, registro, repo_stats, tecnicas, uso
 from .budget import TZ
 from .falhas_painel import (_falhas_antes, agrupar_por_causa, causas_vs_antes, falhas_por_causa, falhas_por_componente,
                             variacao)
@@ -373,7 +373,7 @@ def pagina_saude(h: dict) -> bytes:
             ".delta{font-style:normal;font-weight:600;font-size:13px}.delta.ruim{color:var(--bad)}.delta.bom{color:var(--ok)}"
             ".delta.neutro{color:var(--muted)}"
             f".sem{{border-left:5px solid var(--{tom});color:var(--{tom})}}.causa{{margin:14px 0 0}}{COMPONENTES}</style></head><body>"
-            f'<main>{componentes}{pedido}{falhas}{sem_uso}{contest}{plano}{modelo_menor.card(h["modelos_menores"])}{alavancas.card(h["tokens_papel"])}{lacunas.card(h["lacunas"])}{mutacao.card(h["mutacao"])}<div class="faixa" role="region" aria-label="Saúde do loop"><div class="card sem"><span>Semáforo</span>'
+            f'<main>{componentes}{pedido}{falhas}{sem_uso}{contest}{plano}{modelo_menor.card(h["modelos_menores"])}{alavancas.card(h["tokens_papel"])}{uso.card(h.get("custo_pedido", []))}{lacunas.card(h["lacunas"])}{mutacao.card(h["mutacao"])}<div class="faixa" role="region" aria-label="Saúde do loop"><div class="card sem"><span>Semáforo</span>'
             f'<b>{glifo} {h["semaforo"]}</b></div>{incid}'
             + "".join(f'<div class="card"><span>{escape(n)}</span><b>{escape(v)}</b></div>' for n, v in nums)
             + f"</div>{causa}</main></body></html>").encode()
@@ -429,7 +429,7 @@ def make_handler(db_path: str):
                 self.end_headers()
                 self.wfile.write(body)
             elif u.path == "/painel":
-                body = pagina_saude({**saude((st := self._store()).db), "pedidos": pedidos(st)})
+                body = pagina_saude({**saude((st := self._store()).db), "pedidos": pedidos(st), "custo_pedido": uso.por_pedido(uso.do(st))})
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")
