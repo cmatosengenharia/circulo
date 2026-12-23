@@ -17,7 +17,7 @@ import re
 import time
 from typing import Any
 
-from . import motivo, nomes
+from . import etapas_pedido, motivo, nomes
 from .state import Store
 
 # ------------------------------------------------------------------ o time
@@ -337,10 +337,13 @@ def quadro(store: Store) -> list[dict]:
     dia = time.time() - 86400
 
     def cards(sql, args, dono, status_card):
+        rows = store.q(sql, args)
+        etapas = etapas_pedido.atual(store, [r["id"] for r in rows])
         return [{"id": r["id"], "titulo": (r["titulo"] or "")[:110], "dono": dono, "desde": float(r["updated_at"] or 0), "origem": r["origem"],
-                 "pr": _pr_de(r["evidencia"]), "estado": status_card, "evidencia": (r["evidencia"] or "")[:140],
-                 "motivo": _motivo(store, r["evidencia"], status_card)}
-                for r in store.q(sql, args)]
+                 "pr": _pr_de(r["evidencia"]), "estado": status_card,
+                 "evidencia": (f"etapa: {etapas[r['id']]['resumo']} · " if r["id"] in etapas else "") + (r["evidencia"] or "")[:140],
+                 "motivo": _motivo(store, r["evidencia"], status_card), "etapa": etapas.get(r["id"])}
+                for r in rows]
     perguntas = [{"id": f"p{p['id']}", "titulo": p["texto"][:110], "dono": "indagar", "desde": float(p["created_at"]), "origem": "pergunta",
                   "pr": None, "estado": "valida", "evidencia": f"eixo {p['eixo']} · pertinência {int(float(p['pertinencia'] or 0) * 100)}%"}
                  for p in store.q("SELECT id, texto, eixo, pertinencia, created_at FROM perguntas WHERE status='valida' ORDER BY score DESC LIMIT 8")]
