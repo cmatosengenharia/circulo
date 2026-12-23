@@ -221,15 +221,15 @@ class AssinaturaLLM:
     nome = "assinatura"
     busca_web = True
 
-    def __init__(self, cmd: str = "claude", timeout: float = 600.0):
-        self.cmd, self.timeout = cmd, timeout
+    def __init__(self, cmd: str = "claude", timeout: float = 600.0, env: dict | None = None):
+        self.cmd, self.timeout, self.env = cmd, timeout, env or {}      # env: o que muda na conta reserva (failover)
         self.default_model = modelos_do_provedor("assinatura")["pequena"]
 
     def generate(self, *, system, prompt, model, max_tokens, web_search=0):
         import subprocess
         import tempfile
         from .conta import ambiente, erro_de_login
-        env = ambiente()
+        env = {**ambiente(), **self.env}
         ferramentas = ["--allowedTools", "WebSearch,WebFetch", "--max-turns", str(2 * int(web_search) + 2)] if web_search \
             else ["--disallowedTools", "Bash,Edit,Write,Read,Glob,Grep,WebSearch,WebFetch,Task,NotebookEdit", "--max-turns", "1"]
         # a API corta a resposta em max_tokens; o Claude Code ERRA ("exceeded the N output token maximum"). Por isso o
