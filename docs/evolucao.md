@@ -50,10 +50,13 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 95 · **correcao** 41 · **seguranca** 26 · **documentacao** 24 · **observabilidade** 11 · **velocidade** 3.
+Por tipo: **funcionalidade** 96 · **correcao** 39 · **seguranca** 26 · **documentacao** 25 · **observabilidade** 11 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #508 | 23/12/2026 | funcionalidade (98%) | sim | Portar a seleção de candidatos em camadas (prioridade, menor carga, menos usado recentemente) de sub2api: o lo | item #504 (referencia) |
+| #507 | 23/12/2026 | funcionalidade (92%) | sim | Portar a regra de cobrança que só aceita um custo recalculado se ele não for maior nem zerar um valor positivo | item #506 (referencia) |
+| #506 | 23/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #505 | 23/12/2026 | funcionalidade (98%) | sim | Portar o rascunho único por app com branching e PR de ToolJet: o loop reaproveita a branch aberta… | item #503 (referencia) |
 | #504 | 23/12/2026 | funcionalidade (96%) | sim | Portar o ancoramento em contratos reais de ToolJet: o Developer recebe assinaturas extraídas do… | item #502 (referencia) |
 | #503 | 23/12/2026 | funcionalidade (74%) | sim | Portar as etapas nomeadas Planejar/Construir/Checar de ToolJet: o loop publica o estágio atual de cada pedido  | item #501 (referencia) |
@@ -251,6 +254,3 @@ Por tipo: **funcionalidade** 95 · **correcao** 41 · **seguranca** 26 · **docu
 | #300 | 01/11/2026 | funcionalidade (98%) | sim | Arquivar nota sem assunto pela tela: 3 opções, 1 clique, e aprender a escolha | pergunta do cassio: “Meu trabalho: quando a regra local não sabe o assunto de uma nota (trabalho.anot” |
 | #299 | 01/11/2026 | funcionalidade (98%) | sim | Meu trabalho: botão 'Importar CSV do Cursor' na tela /trabalho que envia o arquivo (POST… | pergunta do cassio: “Meu trabalho: botão 'Importar CSV do Cursor' na tela /trabalho que envia o arqui” |
 | #298 | 31/10/2026 | funcionalidade (98%) | sim | Meu trabalho: a pauta da daily (circulo/daily.py) inclui as pendências abertas e as decisões de… | pergunta do cassio: “Meu trabalho: a pauta da daily (circulo/daily.py) inclui as pendências abertas e” |
-| #297 | 31/10/2026 | funcionalidade (52%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #296 | 31/10/2026 | correcao (81%) | sim | Lição com 'já corrigido' e checagem sem id caminho::nome vira sem_prevencao e pede teste | pergunta do curador_licoes: “A lição #47 (loop:estagnado, 'nada avançou em 10 giros') está marcada como reinc” |
-| #295 | 31/10/2026 | correcao (82%) | sim | Fechar todo disparo de estagnação com desfecho (destravou/expirou) para medir os 13 sem resultado | pergunta do operador: “A lição #47 (loop:estagnado, 'sem recusa registrada') reincidiu mesmo com o PR #” |
