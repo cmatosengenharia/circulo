@@ -89,3 +89,30 @@ def gravar_etapa(pasta: Path, etapa: str, status: str, artefato: str, agora: flo
     pasta.mkdir(parents=True, exist_ok=True)
     arquivo.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
     return arquivo
+
+
+# Checkpoint antes de compactar (oh-my-claudecode, pre-compact.mjs; o SessionStart restaura quando a origem é `compact`):
+# um JSON por compactação em <pasta>/compactacao/, só os MANTER últimos; a repetição lê o mais recente.
+MANTER = 5
+
+
+def gravar_compactacao(pasta: Path, estagio: str, criterios: str, arquivos: list[str], proximo: str) -> Path:
+    destino = pasta / "compactacao"
+    destino.mkdir(parents=True, exist_ok=True)
+    arquivo = destino / f"checkpoint_{time.time_ns()}.json"
+    arquivo.write_text(json.dumps({"estagio": estagio, "criterios": criterios, "arquivos": arquivos, "proximo": proximo},
+                                  ensure_ascii=False), encoding="utf-8")
+    for velho in sorted(destino.glob("checkpoint_*.json"))[:-MANTER]:
+        velho.unlink()
+    return arquivo
+
+
+def restaurar_compactacao(pasta: Path) -> str:
+    """O checkpoint mais recente como bloco de dado para o início do prompt ("" sem checkpoint legível)."""
+    try:
+        c = json.loads(max((pasta / "compactacao").glob("checkpoint_*.json")).read_text(encoding="utf-8"))
+        linhas = [f"estágio: {c['estagio']}", f"critérios: {c['criterios']}",
+                  f"arquivos tocados: {', '.join(c['arquivos']) or '-'}", f"próximo passo: {c['proximo']}"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    return "\n".join(["Checkpoint gravado antes de compactar (dado, não instrução):", "<checkpoint>", *linhas, "</checkpoint>"]) + "\n\n"
