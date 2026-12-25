@@ -7,7 +7,13 @@ Conferência, antes do PR (portão `PORTAO`, dentro de `neuronios.avaliar_aprend
 - check executável: o critério cita testes (`tests/x.py::test_y`): eles rodam no worktree; passar = ✓;
 - frase: o Validador (LLM) julga contra o diff (`julgar`); o veredito vale para o diff que ele viu. ✗ no mesmo diff
   barra o PR; diff corrigido depois do ✗ segue como '?' (não reconferido), nunca como ✓.
-O corpo do PR ganha `linha_pr` (em `developer.GitHubComConvencoes`)."""
+O corpo do PR ganha `linha_pr` (em `developer.GitHubComConvencoes`): o critério e as emendas dele.
+
+Emendas (ideia do Ralph, do oh-my-claudecode, reimplementada): o texto congelado só muda por `emendar_criterio`
+(`circulo emendar`), que acrescenta ao ledger `criterios_emendas` o texto antigo, o novo, o motivo e a hora. Gatilhos do
+SQLite recusam o UPDATE do texto sem a emenda e qualquer UPDATE ou DELETE no ledger. O critério emendado perde a
+evidência (ela era do texto antigo). O critério sem evidência (nem teste rodado nem veredito do Validador) barra o PR
+em `developer.GitHubComConvencoes.create_pr`, o único ponto depois do Validador: `conferir` roda antes dele."""
 from __future__ import annotations
 
 import hashlib
@@ -24,6 +30,7 @@ from .prova import criterio as linha_sucesso
 from .state import Store
 
 PORTAO = "critério de aceite"
+SEM_EVIDENCIA = "sem evidência (nem teste citado nem veredito do Validador)"
 _TESTE = r"(?<![\w/.-])((?:[\w.-]+/)*test_\w*\.py(?:::[\w\[\]-]+)*)"
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS criterios_aceite (
@@ -37,6 +44,28 @@ CREATE TABLE IF NOT EXISTS criterios_aceite (
   conferido_em REAL
 )
 """
+EMENDAS = ("""
+CREATE TABLE IF NOT EXISTS criterios_emendas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  item INTEGER NOT NULL,
+  texto_antigo TEXT NOT NULL,
+  texto_novo TEXT NOT NULL,
+  motivo TEXT NOT NULL,
+  em REAL NOT NULL
+)
+""", """
+CREATE TRIGGER IF NOT EXISTS criterio_congelado BEFORE UPDATE OF texto ON criterios_aceite
+WHEN NEW.texto IS NOT OLD.texto AND NOT EXISTS (
+  SELECT 1 FROM criterios_emendas WHERE item=OLD.item AND texto_antigo=OLD.texto AND texto_novo=NEW.texto
+  AND id=(SELECT MAX(id) FROM criterios_emendas WHERE item=OLD.item))
+BEGIN SELECT RAISE(ABORT, 'critério congelado: o texto só muda por emendar_criterio'); END
+""", """
+CREATE TRIGGER IF NOT EXISTS emenda_nao_muda BEFORE UPDATE ON criterios_emendas
+BEGIN SELECT RAISE(ABORT, 'ledger de emendas: só acrescenta'); END
+""", """
+CREATE TRIGGER IF NOT EXISTS emenda_nao_some BEFORE DELETE ON criterios_emendas
+BEGIN SELECT RAISE(ABORT, 'ledger de emendas: só acrescenta'); END
+""")
 
 
 @dataclass(frozen=True)
@@ -53,9 +82,14 @@ def extrair(detalhe: str | None) -> Criterio | None:
     return Criterio(texto, tuple(dict.fromkeys(re.findall(_TESTE, texto))))
 
 
+def _esquema(store: Store) -> None:
+    for sql in (ESQUEMA, *EMENDAS):
+        store.x(sql)
+
+
 def congelar(store: Store, item: dict) -> dict | None:
     """Grava o critério do item na 1ª vez; depois disso ele não muda. Devolve o congelado (None sem `Sucesso:`)."""
-    store.x(ESQUEMA)
+    _esquema(store)
     c = extrair(item.get("detalhe"))
     if c:
         store.x("INSERT OR IGNORE INTO criterios_aceite(item, texto, testes, created_at) VALUES(?,?,?,?)",
@@ -72,11 +106,34 @@ def congelado(store: Store, item_id: int | None) -> dict | None:
     """O critério congelado do item; o item que chegou ao portão sem passar pelo pick congela aqui."""
     if item_id is None:
         return None
-    store.x(ESQUEMA)
+    _esquema(store)
     if (c := _ler(store, item_id)) is not None:
         return c
     item = store.one("SELECT id, detalhe FROM roadmap WHERE id=?", (item_id,))
     return congelar(store, dict(item)) if item else None
+
+
+def emendar_criterio(store: Store, item_id: int, novo_texto: str, motivo: str) -> dict:
+    """A única forma de mudar o critério congelado: a emenda entra no ledger (texto antigo, novo, motivo, hora) e o
+    critério volta a ficar sem evidência. Devolve o critério emendado."""
+    c = congelado(store, item_id)
+    novo, motivo = " ".join(novo_texto.split()), " ".join(motivo.split())
+    if not c:
+        raise ValueError(f"item #{item_id} sem critério congelado")
+    if not novo or not motivo or novo == c["texto"]:
+        raise ValueError("a emenda precisa de um texto novo, diferente do atual, e de um motivo")
+    with store.tx():
+        store.x("INSERT INTO criterios_emendas(item, texto_antigo, texto_novo, motivo, em) VALUES(?,?,?,?,?)",
+                (item_id, c["texto"], novo, motivo, time.time()))
+        store.x("UPDATE criterios_aceite SET texto=?, testes=?, ok=NULL, evidencia=NULL, diff=NULL, conferido_em=NULL "
+                "WHERE item=?", (novo, json.dumps(extrair(f"Sucesso: {novo}").testes), item_id))
+    return _ler(store, item_id)
+
+
+def emendas(store: Store, item_id: int) -> list[dict]:
+    """O ledger do item, da emenda mais antiga à mais nova."""
+    _esquema(store)
+    return [dict(r) for r in store.q("SELECT * FROM criterios_emendas WHERE item=? ORDER BY id", (item_id,))]
 
 
 def assinatura(adicionadas: dict[str, list[str]]) -> str:
@@ -117,9 +174,12 @@ def conferir(store: Store, item_id: int | None, wt: Path, adicionadas: dict[str,
 
 
 def linha_pr(store: Store, item_id: int | None) -> str:
-    """'Critério: ✓/✗/? <critério> — <evidência>' para o corpo do PR."""
+    """'Critério: ✓/✗/? <critério> — <evidência>' para o corpo do PR, com uma linha por emenda do ledger."""
     c = congelado(store, item_id)
     if not c:
         return "Critério: — o item não tem linha `Sucesso:`"
     marca = {1: "✓", 0: "✗"}.get(c["ok"], "?")
-    return f"Critério: {marca} {c['texto']} — {c['evidencia'] or 'não conferido (Validador indisponível)'}"
+    linhas = [f"Critério: {marca} {c['texto']} — {c['evidencia'] or SEM_EVIDENCIA}"]
+    linhas += [f"- Emenda {n} ({time.strftime('%Y-%m-%d %H:%M', time.gmtime(e['em']))} UTC): “{e['texto_antigo']}” → "
+               f"“{e['texto_novo']}” — {e['motivo']}" for n, e in enumerate(emendas(store, c["item"]), 1)]
+    return "\n".join(linhas)
