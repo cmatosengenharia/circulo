@@ -279,7 +279,8 @@ class GitHubComConvencoes:
         ev = (self._s.get(CONVENCOES) or {}).get(title)
         m = re.match(rf"{re.escape(PREFIXO_BRANCH)}(\d+)-", head)
         criterio = criterio_aceite.linha_pr(self._s, int(m.group(1)) if m else None)
-        if criterio.startswith("Critério: ✗"):
+        congelado = criterio_aceite.congelado(self._s, int(m.group(1)) if m else None)
+        if congelado and (congelado["ok"] == 0 or not congelado["evidencia"]):
             raise RuntimeError(f"PR não aberto: {criterio}")
         body = lacunas.completar(self._s, int(m.group(1)) if m else None, body)
         ok, texto = lacunas.checar(body)

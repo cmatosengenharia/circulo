@@ -65,6 +65,10 @@ def main(argv: list[str] | None = None) -> None:
     dv.add_argument("--item", type=int, default=None)
     rd = sub.add_parser("redrive", help="reabre um item descartado pelo portão de reincidência (os PRs fechados até aqui não contam)")
     rd.add_argument("--item", type=int, required=True)
+    em = sub.add_parser("emendar", help="muda o critério de aceite congelado de um item; o texto antigo e o motivo ficam no ledger de emendas")
+    em.add_argument("--item", type=int, required=True)
+    em.add_argument("--texto", required=True)
+    em.add_argument("--motivo", required=True)
     sub.add_parser("digest", help="o que o time ganhou na semana: PRs de produto com o pedido de origem e a métrica")
     sub.add_parser("relatorio", help="relatório semanal de entrega: produto/infra com o pedido de origem e a fração de produto")
     sub.add_parser("verificar", help="verificação de ponta a ponta do painel pelo mapa de funcionalidades")
@@ -220,6 +224,13 @@ def main(argv: list[str] | None = None) -> None:
         from .portao_previo import redrive
         from .state import Store
         print(redrive(Store(os.path.join(args.data, "circulo.db")), args.item))
+        return
+    if args.cmd == "emendar":
+        from .criterio_aceite import emendar_criterio, linha_pr
+        from .state import Store
+        store = Store(os.path.join(args.data, "circulo.db"))
+        emendar_criterio(store, args.item, args.texto, args.motivo)
+        print(linha_pr(store, args.item))
         return
     if args.cmd == "restaurar":
         from .guardrails import restore
