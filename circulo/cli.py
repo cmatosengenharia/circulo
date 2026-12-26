@@ -328,8 +328,10 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "tecnicas":
         from pathlib import Path
 
+        from .skills import recusas
         from .tecnicas import escada, texto_relatorio
         print(texto_relatorio(c.store))
+        print(f"- skills malformadas recusadas antes do PR (portão 'skill válida'): {recusas(c.store)}")
         print(f"- escada (não escreva o que já existe): {escada(c.store, Path.cwd())['motivo']}")
     elif args.cmd == "respostas":
         rows = c.store.q("SELECT id, message FROM alerts WHERE kind='resposta' AND delivered=0 ORDER BY id")
