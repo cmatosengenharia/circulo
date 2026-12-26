@@ -466,7 +466,8 @@ def _m_licoes_abertas(s, agora):
     sombra = s.get("curador_silencio") or {}           # gravado pelo curador a cada giro
     return (min(1.0, n / 6), {"licoes_abertas": n, "licoes_telemetria": len(licoes_de_telemetria(s)),
                               "licoes_elegiveis_silencio": sombra.get("licoes_elegiveis_silencio"),
-                              "ultima_ocorrencia": sombra.get("elegiveis"), "sem_checagem": sem_checagem(s)})
+                              "ultima_ocorrencia": sombra.get("elegiveis"), "sem_checagem": sem_checagem(s),
+                              "validade": s.get("validade_licoes")})
 
 
 def _m_lancamentos(s, agora):

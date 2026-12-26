@@ -641,7 +641,7 @@ class Store:
                   ("perguntas", "cerebro", "TEXT"), ("projects", "paralelo", "INTEGER"),
                   ("projects", "pausada", "INTEGER"), ("projects", "pausada_em", "REAL"), ("licoes", "camada", "TEXT"),
                   ("decisions", "probabilidades", "TEXT"), ("licoes", "node_id", "TEXT"), ("licoes", "origens", "TEXT"),
-                  ("licoes", "checagens", "TEXT"), ("licoes", "aberta_em", "REAL"),
+                  ("licoes", "checagens", "TEXT"), ("licoes", "aberta_em", "REAL"), ("licoes", "validade", "TEXT"),
                   ("perguntas", "eixo", "TEXT"), ("perguntas", "pertinencia", "REAL"), ("perguntas", "acionavel", "INTEGER"),
                   ("perguntas", "classificacao", "TEXT"), ("roadmap", "pai", "INTEGER"), ("perguntas", "motivo", "TEXT"),
                   ("verificacoes", "item_id", "INTEGER"), ("verificacoes", "item_titulo", "TEXT"),
