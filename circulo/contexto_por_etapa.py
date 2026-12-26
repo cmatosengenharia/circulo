@@ -4,7 +4,9 @@ lista as referências que carrega, e carregar mais do que isso é o maior custo 
 `ETAPAS` diz quais SKILL.md de `.claude/skills` entram no prompt do Developer em cada etapa: a primeira sessão do
 item planeja e edita (`planejar` + `editar`), as rodadas de correção são `validar`. `planejar` leva também o índice
 (nome e uma linha de cada skill instalada, gravado em `.claude/skills/indice.json`) para o agente abrir só a skill que
-precisa (`carregar_skill` lê o corpo sob demanda; `economia` mede o que o índice poupou, registrado no log). Arquivo acima de `TETO_BYTES` não entra: vira aviso no log e no prompt. `medir` dá a métrica do item: tokens
+precisa (`carregar_skill` lê o corpo sob demanda; `economia` mede o que o índice poupou, registrado no log). O
+Developer pede o corpo com `[[skill:nome]]` na resposta e `ativar` o põe no prompt da rodada seguinte, até 1/3 do
+orçamento, gravando as ativadas em `KV_ATIVADAS` (agentskills.io/specification). Arquivo acima de `TETO_BYTES` não entra: vira aviso no log e no prompt. `medir` dá a métrica do item: tokens
 do Developer por PR mergeado e merge_sem_conserto, as 10 últimas execuções antes da mudança contra as de depois.
 """
 from __future__ import annotations
@@ -16,8 +18,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .condensador import _grupo
-from .skills import PASTA, instaladas
+from .condensador import _grupo, limitar_saida
+from .skills import NOME_SKILL, PASTA, instaladas
 
 TETO_BYTES = 8 * 1024                 # o teto de um tema no hallmark
 LIMITE_RESUMO = 100
@@ -25,6 +27,8 @@ ETAPAS = {"planejar": ("karpathy-guidelines",), "editar": ("pytest-skill",), "va
 INDICE = PASTA / "indice.json"
 BASE_EXECUCOES = 10
 QUEDA_ALVO = 0.2
+MARCA = re.compile(rf"\[\[skill:({NOME_SKILL.pattern})\]\]")
+KV_ATIVADAS = "skills_ativadas"       # {título do item: [nomes das skills cujo corpo entrou no prompt]}
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +46,18 @@ def carregar_skill(repo_dir: Path | str, nome: str) -> str:
     except (OSError, UnicodeDecodeError):
         return ""
     return re.sub(r"\A---\r?\n.*?\n---\r?\n", "", bruto, count=1, flags=re.S)
+
+
+def ativar(store, repo_dir: Path | str, titulo: str, resposta: str, orcamento: int, log: Path) -> str:
+    """Os corpos das skills que `resposta` pede com `[[skill:nome]]`, para o prompt da rodada seguinte: juntos ocupam
+    até 1/3 de `orcamento` (`limitar_saida`); as ativadas do item ficam em KV_ATIVADAS. "" sem pedido de skill instalada."""
+    corpos = {n: c for n in dict.fromkeys(MARCA.findall(resposta)) if (c := carregar_skill(repo_dir, n))}
+    if not corpos:
+        return ""
+    ativadas = store.get(KV_ATIVADAS) or {}
+    store.set(KV_ATIVADAS, {**ativadas, titulo[:120]: sorted({*ativadas.get(titulo[:120], ()), *corpos})})
+    return "\n" + limitar_saida("\n\n".join(f"Skill {n} (pedida com [[skill:{n}]]):\n{c.strip()}" for n, c in corpos.items()),
+                                orcamento, log) + "\n"
 
 
 def economia(repo_dir: Path | str) -> dict:
@@ -75,7 +91,7 @@ def texto(repo_dir: Path | str, etapa: str) -> str:
         arq, conteudo = Path(repo_dir) / INDICE, json.dumps(linhas, ensure_ascii=False, indent=1) + "\n"
         if not arq.is_file() or arq.read_text(encoding="utf-8") != conteudo:
             arq.write_text(conteudo, encoding="utf-8")
-        partes.append(f"Índice das skills em {PASTA} (abra só o SKILL.md que a tarefa pedir):\n"
+        partes.append(f"Índice das skills em {PASTA} (abra só o SKILL.md que a tarefa pedir, ou escreva [[skill:nome]] na resposta e o corpo vem na rodada seguinte):\n"
                       + "\n".join(f"- {s['nome']}: {s['resumo']}" for s in linhas))
         e = economia(repo_dir)
         log.info("índice de %d skills: %d tokens no prompt; economizou %d tokens frente aos corpos",

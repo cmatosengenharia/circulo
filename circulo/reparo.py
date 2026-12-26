@@ -275,7 +275,9 @@ class DeveloperComReparo(SelfDeveloper):
             vizinhos = f"Aviso: mapa {atras} commits atrás do HEAD: rode classificar_mudanca\n" + vizinhos
         assinaturas = contratos.para_prompt(self.repo, pedido, ORCAMENTO_REPARO, Path(self.ctx.data_dir) / "saidas" / "contratos.log")
         return txt + vizinhos + assinaturas + conv["texto"] + skills.texto_para_prompt(escolhidas) + "".join(
-            contexto_por_etapa.texto(self.repo, e) for e in (("validar",) if self._rodada else ("planejar", "editar")))
+            contexto_por_etapa.texto(self.repo, e) for e in (("validar",) if self._rodada else ("planejar", "editar"))) + (
+            contexto_por_etapa.ativar(self.s, self.repo, item["titulo"], (getattr(self, "ultima_saida", None) or {}).get("resposta", ""),
+                                      ORCAMENTO_REPARO, Path(self.ctx.data_dir) / "saidas" / "skills.log") if self._rodada else "")
 
     def run_once(self, item_id: int | None = None, autorizado: bool = False) -> DevResult:
         self._reabrir()
