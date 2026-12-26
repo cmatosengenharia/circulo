@@ -706,7 +706,8 @@ class DeveloperComReparo(SelfDeveloper):
         if not nomes & {"tamanho", DUPLA}:
             return ""
         from .licoes import registrar as monitorar
-        monitorar(self.ctx, REPETIDA, False, sujeito=wt.name, licao=False, motivo=texto[:300])
+        monitorar(self.ctx, REPETIDA, False, sujeito=wt.name, licao=False, motivo=texto[:300],
+                  causa=next((f.causa for f in falhas if f.causa), None))
         self._repetida = True                            # o fatiador pega o item: sem disjuntor da mesma barra
         porque = "grande demais para uma rodada" if "tamanho" in nomes else "revisão dupla esgotou as rodadas sem acordo"
         return f"\n(reparo não chamado: {porque}; o item vai para o fatiador)"

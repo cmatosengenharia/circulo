@@ -368,3 +368,85 @@ def test_licao_112_licao_reincidente_nao_impede_o_pr_o_turno_barato_poe_o_fecho(
     r = dev.run_once()
     assert r.status == "proposto" and gh.prs, r.detalhe
     assert len(agent.tasks) == 2 and agent.tasks[1].startswith("Sua resposta final foi barrada antes de abrir o PR")
+
+
+def test_reprovacao_da_revisao_dupla_que_cita_timeout_nao_vira_causa_rede(circle, repo, tmp_path, monkeypatch):  # noqa: F811
+    """Pergunta #1913: 17 barradas em 24 h com top_causa=rede, todas do item #505. Nenhuma foi erro de transporte: o
+    Validador reprovou um diff sobre retry, e a causa saía do texto dele ('timeout', 'connection reset'). O portão
+    declara a causa (reprovação) e ela vale em developer:abrir_pr:revisao_dupla_validador_jev e developer:falha_repetida."""
+    from circulo import revisao_dupla
+    achados = ["Regressão em classificar(): um erro transitório (transporte/timeout) com código 400 passa a 'definitivo'. "
+               "O teste com 'API Error: connection reset' fixa esse comportamento"]
+    item = erro_recorrente(circle)
+    dev, gh = dev_de(circle, repo, tmp_path, FixAgent())
+    real = revisao_dupla.portao
+
+    def esgotada(store, item_id, wt):
+        store.x(revisao_dupla.ESQUEMA)
+        store.x("INSERT INTO revisao_dupla(item, wt, rodada, llm, jev, decisao, achados, created_at) "
+                "VALUES(?,?,2,0,NULL,'devolver',?,?)", (item_id, str(Path(wt).resolve()), json.dumps(achados), time.time()))
+        return real(store, item_id, wt)
+    monkeypatch.setattr(revisao_dupla, "portao", esgotada)
+    r = dev.run_once(item_id=item["id"], autorizado=True)
+    assert not gh.prs and "sem acordo entre Validador e Jev" in r.detalhe
+    dupla = f"{ABRIR_PR}:revisao_dupla_validador_jev"
+    causas = {x["ponto"]: x["causa"] for x in circle.store.q(
+        "SELECT ponto, causa FROM verificacoes WHERE ok=0 AND ponto IN (?, 'developer:falha_repetida')", (dupla,))}
+    assert causas == {dupla: "reprovacao", "developer:falha_repetida": "reprovacao"}
+
+
+class RevisorComRede:
+    """O `chamar(system, prompt)` do Validador: cai por rede `quedas` vezes e depois aprova."""
+
+    def __init__(self, quedas: int):
+        self.quedas, self.chamadas = quedas, 0
+
+    def __call__(self, system, prompt):
+        self.chamadas += 1
+        if self.chamadas <= self.quedas:
+            raise ConnectionError("connection reset by peer")
+        return '{"aprovado": true, "problemas": [], "risco": "baixo"}'
+
+
+def test_revisor_que_cai_por_rede_2_vezes_e_depois_aprova_abre_o_pr(circle, repo, tmp_path, monkeypatch):  # noqa: F811
+    """Pergunta #1913: o erro de transporte na revisão é refeito (3 tentativas, backoff) em vez de encerrar a revisão
+    na 1ª queda; o PR abre com o diff revisado de verdade."""
+    from circulo import validador
+    revisor, esperas = RevisorComRede(quedas=2), []
+    assert developer.revisar_com_retry(lambda: revisor("s", "p"), esperas.append).startswith('{"aprovado": true')
+    assert revisor.chamadas == 3 and esperas == [developer.ESPERA_REVISAO, 2 * developer.ESPERA_REVISAO]
+
+    revisor = RevisorComRede(quedas=2)
+    monkeypatch.setattr(developer, "ESPERA_REVISAO", 0)
+    monkeypatch.setattr(validador, "_chamar_llm", lambda ctx, item: revisor)
+    item = erro_recorrente(circle)
+    dev, gh = dev_de(circle, repo, tmp_path, FixAgent())
+    r = dev.run_once(item_id=item["id"], autorizado=True)
+    assert r.status == "proposto" and gh.prs, r.detalhe
+    assert revisor.chamadas == 3
+    assert not circle.store.q("SELECT 1 FROM verificacoes WHERE ponto LIKE ?", (f"%{developer.REVISAO_INDISPONIVEL}",))
+
+
+def test_revisao_que_cai_por_rede_3_vezes_fica_indisponivel_e_nao_conta_como_barrada(circle, tmp_path, monkeypatch):
+    """Pergunta #1913: esgotadas as 3 tentativas, a revisão fica registrada como 'revisao_indisponivel' (não é
+    reprovação): nada em developer:falha_repetida nem na revisão dupla. Erro que não é de transporte não é refeito."""
+    from test_revisao_dupla import ITEM, _wt
+
+    from circulo import validador
+    monkeypatch.setattr(developer, "ESPERA_REVISAO", 0)
+    wt, base = _wt(tmp_path)
+    revisor = RevisorComRede(quedas=99)
+    v = validador.revisar_pr(circle.ctx, wt, base, dict(ITEM), chamar=revisor, externo=lambda s, p: None)
+    assert revisor.chamadas == developer.TENTATIVAS_REVISAO == 3 and v["aprovado"] and v["fonte"] == "indisponivel"
+    r = circle.store.one("SELECT ok, causa, motivo FROM verificacoes WHERE ponto=?", (f"{ABRIR_PR}:{developer.REVISAO_INDISPONIVEL}",))
+    assert r["ok"] == 1 and r["causa"] == "revisao_indisponivel" and "3 tentativas" in r["motivo"]
+    assert not circle.store.q("SELECT 1 FROM verificacoes WHERE ok=0 AND ponto IN ('developer:falha_repetida', ?)",
+                              (f"{ABRIR_PR}:revisao_dupla_validador_jev",))
+
+    chamadas = []
+
+    def quebrado(system, prompt):
+        chamadas.append(1)
+        raise ValueError("resposta sem JSON")
+    validador.revisar_pr(circle.ctx, wt, base, dict(ITEM), chamar=quebrado, externo=lambda s, p: None)
+    assert len(chamadas) == 1

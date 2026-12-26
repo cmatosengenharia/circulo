@@ -50,6 +50,9 @@ FRACAO_CONTROLE = 0.2                       # tarefas sem o arquivo, para compar
 CUSTO_ACEITO = 1.2                          # o grupo com convenções pode custar até 20% a mais por tarefa
 TITULO_MD = re.compile(r"#{1,6}\s+(.+?)[\s#]*$")
 
+TENTATIVAS_REVISAO, ESPERA_REVISAO = 3, 2.0     # a espera dobra a cada queda: 2 s, 4 s
+REVISAO_INDISPONIVEL = "revisao_indisponivel"   # o revisor não respondeu: não é reprovação nem barra o PR
+
 
 def estimar_passos(arquivos, funcoes, limite: int = LIMITE_PASSOS) -> float:
     """A fração do limite de passos que a tarefa deve usar, pelos arquivos e funções citados."""
@@ -231,6 +234,20 @@ def linha_pr(ev: dict | None) -> str:
         "grupo de controle, nada injetado"
     return (f"Convenções ({ARQUIVO_CONVENCOES} `{ev['hash']}`, {ev['linhas']} linhas, {ev['bytes']} bytes): {grupo} "
             f"(com_convencoes={int(ev['com_convencoes'])}).")
+
+
+def revisar_com_retry(chamar, esperar=time.sleep):
+    """Pergunta #1913: a revisão do diff refeita só no erro de transporte (`falhas.classificar`: rede, timeout, 5xx,
+    limite de taxa), até TENTATIVAS_REVISAO vezes com a espera dobrando. O resto, e a última queda, sobem para quem chamou."""
+    from .falhas import classificar
+    for n in range(TENTATIVAS_REVISAO):
+        try:
+            return chamar()
+        except Exception as exc:
+            if n < TENTATIVAS_REVISAO - 1 and classificar(exc).retentavel:
+                esperar(ESPERA_REVISAO * 2 ** n)
+                continue
+            raise
 
 
 FECHO_CORRECAO = """Sua resposta final foi barrada antes de abrir o PR: {motivo}. Não mude código. Responda só com a
