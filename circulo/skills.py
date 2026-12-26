@@ -35,6 +35,7 @@ MAX_ITENS_POR_DIA = 3
 KV_PEDIDOS = "skills_pedidas"       # {nome: {"item", "em"}}
 PERGUNTA = "skills_para_tarefa"
 NOME_SKILL = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+MAX_NOME = 64
 MAX_DESCRICAO = 1024
 CAMPOS_SKILL = frozenset({"name", "description", "license", "allowed-tools", "metadata", "compatibility",
                           "disable-model-invocation", "user-invocable"})                # os 6 da spec + os do Claude Code
@@ -118,8 +119,10 @@ def _campo(cab: str, chave: str) -> str:
 
 
 def validar_skill(pasta: Path | str) -> list[str]:
-    """Portão de saída de uma skill (quick_validate de ComposioHQ/awesome-claude-skills, reimplementado): erros do
-    frontmatter do SKILL.md; lista vazia é skill pronta."""
+    """Portão de saída de uma skill (quick_validate de ComposioHQ/awesome-claude-skills e a spec Agent Skills,
+    agentskills.io/specification, reimplementados): erros do frontmatter do SKILL.md — `name` no padrão, até
+    MAX_NOME caracteres e igual à pasta, `description` até MAX_DESCRICAO — e do tamanho do arquivo; lista vazia é
+    skill pronta."""
     arq = Path(pasta) / "SKILL.md"
     try:
         texto = arq.read_text(encoding="utf-8")
@@ -134,10 +137,16 @@ def validar_skill(pasta: Path | str) -> list[str]:
         erros.append("sem name no frontmatter")
     elif not NOME_SKILL.fullmatch(nome):
         erros.append(f"name {nome!r} fora do padrão: só minúsculas, dígitos e hífens")
+    elif len(nome) > MAX_NOME:
+        erros.append(f"name com {len(nome)} caracteres (máximo {MAX_NOME})")
+    elif nome != arq.parent.name:
+        erros.append(f"name {nome!r} diferente da pasta {arq.parent.name!r}")
     if not desc:
         erros.append("sem description no frontmatter")
     elif len(desc) > MAX_DESCRICAO:
         erros.append(f"description com {len(desc)} caracteres (máximo {MAX_DESCRICAO})")
+    if (linhas := texto.count("\n")) >= MAX_LINHAS_SKILL:
+        erros.append(f"SKILL.md com {linhas} linhas (limite: menos de {MAX_LINHAS_SKILL})")
     return erros
 
 
@@ -150,20 +159,17 @@ def _na_origem(pasta: Path) -> str:
 
 def estrutura(pasta: Path | str) -> list[str]:
     """Guard estrutural (tests/_meta de K-Dense-AI/scientific-agent-skills, reimplementado): `validar_skill` mais
-    campos fora da lista fechada, `name` diferente da pasta, SKILL.md longo, link local quebrado e script que não
+    campos fora da lista fechada, link local quebrado e script que não
     passa no `ast.parse` ou chama eval/exec/os.system — tudo lido, nada importado."""
     pasta = Path(pasta)
     erros = validar_skill(pasta)
-    if erros:
+    arq = pasta / "SKILL.md"
+    m = re.match(r"---\r?\n(.*?\n)---", arq.read_text(encoding="utf-8", errors="replace"), re.S) if arq.is_file() else None
+    if not m:
         return erros
-    texto = (pasta / "SKILL.md").read_text(encoding="utf-8")
-    cab = re.match(r"---\r?\n(.*?\n)---", texto, re.S).group(1)
+    cab = m.group(1)
     erros += [f"campo {c!r} fora da lista fechada do frontmatter" for c in re.findall(r"^([^\s:#][^:\n]*):", cab, re.M)
               if c not in CAMPOS_SKILL]
-    if (nome := _campo(cab, "name")) != pasta.name:
-        erros.append(f"name {nome!r} diferente da pasta {pasta.name!r}")
-    if (linhas := texto.count("\n")) >= MAX_LINHAS_SKILL:
-        erros.append(f"SKILL.md com {linhas} linhas (limite: menos de {MAX_LINHAS_SKILL})")
     origem = _na_origem(pasta)
     for md in sorted(pasta.rglob("*.md")):
         for alvo in re.findall(r"\]\(([^)\s]+)", md.read_text(encoding="utf-8", errors="replace")):
@@ -210,6 +216,11 @@ def erros_no_diff(repo_dir: Path | str, nomes: list[str]) -> list[str]:
     pastas = sorted({Path(n).parts[2] for n in nomes if Path(n).parts[:2] == PASTA.parts and len(Path(n).parts) > 3})
     return [f"{p}: {e}" for p in pastas if (Path(repo_dir) / PASTA / p / "SKILL.md").exists()
             for e in validar_skill(Path(repo_dir) / PASTA / p)]
+
+
+def recusas(store) -> int:
+    """Quantas vezes o portão 'skill válida' recusou uma skill malformada antes do PR."""
+    return store.one("SELECT COUNT(*) n FROM verificacoes WHERE ponto LIKE '%:skill_valida' AND ok=0")["n"]
 
 
 def instaladas(repo_dir: Path | str) -> list[dict]:
