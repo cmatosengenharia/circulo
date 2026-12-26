@@ -57,13 +57,14 @@ import sys
 import time
 from pathlib import Path
 
-from . import contexto_por_etapa, contratos, disjuntor, espera, falhas, limite, mapa, pedido_claro, pedidos_abertos, reserva
+from . import checkpoint, contexto_por_etapa, contratos, disjuntor, espera, falhas, limite, mapa, pedido_claro, pedidos_abertos, reserva
 from .condensador import comprimir_prosa, limitar_saida
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fecho, convencoes, corrigir_fecho, passos_usados,
                         registrar_convencoes, registrar_passos_usados)
 from .fatiador import CORTES
 from .merge_gate import CONSTITUICAO
+from .prova import criterio
 from .self_dev import (CORRECAO_LOCAL, LINT_CMD, TESTES_PRAZO, ClaudeCodeAgent, DevResult, SelfDeveloper, _git, ambiente_isolado,
                        build_self_dev, garantir_ruff)
 
@@ -829,12 +830,28 @@ class DeveloperComReparo(SelfDeveloper):
 
 class AgenteQueCompacta(ClaudeCodeAgent):
     """O `claude -p` do Developer com `falhas.compactar_e_repetir`: no contexto estourado, a repetição única começa
-    uma sessão nova (a conversa retomada é o histórico que não coube) com o pedido sem enchimento (`comprimir_prosa`)."""
+    uma sessão nova (a conversa retomada é o histórico que não coube) com o pedido sem enchimento (`comprimir_prosa`),
+    precedido do checkpoint gravado antes de compactar (oh-my-claudecode): o que a sessão perdida já tinha feito."""
 
     def run(self, task, workdir, sessao: str | None = None, ferramentas: tuple[str, ...] | None = None):
         rodar = super().run
-        return falhas.compactar_e_repetir(lambda h: rodar(h[0], workdir, sessao=h[1], ferramentas=ferramentas),
-                                          (task, sessao), lambda h: (comprimir_prosa(h[0]), None))
+
+        def compactar(h):
+            curto = (comprimir_prosa(h[0]), None)
+            return curto if curto == h else (self._checkpoint(task, Path(workdir)) + curto[0], None)
+
+        return falhas.compactar_e_repetir(lambda h: rodar(h[0], workdir, sessao=h[1], ferramentas=ferramentas), (task, sessao), compactar)
+
+    def _checkpoint(self, task: str, wt: Path) -> str:
+        """Grava o estado do pedido na pasta git do worktree (fora do que o PR comita) e devolve o bloco a injetar."""
+        pasta = _git(["rev-parse", "--absolute-git-dir"], wt, check=False)
+        if not pasta:
+            return ""
+        passos = getattr(self, "_passos", [])
+        tocados = [x.split(maxsplit=1)[-1] for x in _git(["status", "--porcelain", "--untracked-files=all"], wt, check=False).splitlines()]
+        checkpoint.gravar_compactacao(Path(pasta), f"{len(passos)} passos dados; último: {passos[-1] if passos else '-'}", criterio(task) or "-",
+                                      tocados, "continuar dos arquivos tocados (as edições estão no worktree), sem recomeçar o pedido")
+        return checkpoint.restaurar_compactacao(Path(pasta))
 
 
 def build_developer(ctx) -> DeveloperComReparo | None:
