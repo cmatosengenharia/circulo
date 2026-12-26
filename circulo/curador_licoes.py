@@ -30,6 +30,14 @@ ARQUIVAR_DIAS = 30         # obsoleta sem uso por tanto tempo é arquivada e sai
 OBSOLETA_POR_ORCAMENTO = "Obsoleta por orçamento"   # reincide se a assinatura voltar
 PODAVEIS = ("validada", "evidenciada")
 CABECALHO = "Erros que o círculo já cometeu (lições). Não repita nenhum deles:"
+VALIDADE_DIAS = 7          # a lição `7d` (falha transitória) parada há mais que isso não entra no prompt; a `permanente` fica
+TRANSITORIA = re.compile(r"(?i)JSONDecodeError|deslogad|not logged in|failed to authenticate|OAuth session expired|/login\b")
+VIGENTE = "(COALESCE(validade,'permanente')!='7d' OR updated_at>=?)"   # o parâmetro é agora - VALIDADE_DIAS dias
+
+
+def validade_de(assinatura: str, motivo: str) -> str:
+    """`7d` para a falha transitória (conta deslogada, JSON que veio quebrado uma vez); `permanente` para o resto."""
+    return "7d" if TRANSITORIA.search(f"{assinatura} {motivo}") else "permanente"
 
 
 def linha_licao(r) -> str:
@@ -50,13 +58,21 @@ def no_orcamento(linhas: list[str]) -> list[str]:
 
 def podar(store, agora: float) -> list[str]:
     """Curator do hermes-agent, a cada giro: a obsoleta sem uso há ARQUIVAR_DIAS é arquivada (sai do prompt); se as
-    lições ativas do bloco passam do ORCAMENTO, as fechadas de menor confiança e mais tempo sem uso ficam obsoletas."""
+    lições ativas do bloco passam do ORCAMENTO, as fechadas de menor confiança e mais tempo sem uso ficam obsoletas.
+    Grava em `validade_licoes` a medida do giro: tamanho do bloco ativo e a média corrida dele, quantas `7d` venceram,
+    os caracteres que elas poupam e quantas vezes uma falha transitória reincidiu (a métrica licoes_abertas mostra)."""
     velhas = [r["id"] for r in store.q("SELECT id FROM licoes WHERE status='obsoleta' AND updated_at < ?",
                                        (agora - ARQUIVAR_DIAS * 86400,))]
     for lid in velhas:
         store.x("UPDATE licoes SET status='arquivada', updated_at=? WHERE id=?", (agora, lid))
-    ativas = store.q("SELECT id, status, assinatura, prevencao, reincidencias, confianca, 0 resolvida FROM licoes "
-                     "WHERE classe!='ambiente' AND status NOT IN ('unida','obsoleta','arquivada') ORDER BY confianca, updated_at")
+    for r in store.q("SELECT id, assinatura, descricao, reincidencias FROM licoes WHERE validade IS NULL"):
+        store.x("UPDATE licoes SET validade=? WHERE id=?",
+                ("permanente" if r["reincidencias"] else validade_de(r["assinatura"], r["descricao"]), r["id"]))
+    do_bloco = ("SELECT id, status, assinatura, prevencao, reincidencias, confianca, 0 resolvida FROM licoes "
+                "WHERE classe!='ambiente' AND status NOT IN ('unida','obsoleta','arquivada') AND ")
+    corte = (agora - VALIDADE_DIAS * 86400,)
+    ativas = store.q(f"{do_bloco}{VIGENTE} ORDER BY confianca, updated_at", corte)
+    poupado = [len(linha_licao(r)) + 1 for r in store.q(f"{do_bloco}NOT {VIGENTE}", corte)]   # as `7d` vencidas: fora do prompt
     total = len(CABECALHO) + sum(len(linha_licao(r)) + 1 for r in ativas)
     log = [f"lição #{lid} arquivada" for lid in velhas]
     for r in (r for r in ativas if r["status"] in PODAVEIS):
@@ -66,6 +82,12 @@ def podar(store, agora: float) -> list[str]:
         store.x("UPDATE licoes SET status='obsoleta', prevencao=?, updated_at=? WHERE id=?",
                 (f"{OBSOLETA_POR_ORCAMENTO}: {r['prevencao']}"[:500], agora, r["id"]))
         log.append(f"lição #{r['id']} obsoleta por orçamento")
+    antes = store.get("validade_licoes") or {"bloco_medio": 0, "amostras": 0}
+    n = antes["amostras"] + 1
+    voltaram = sum(r["reincidencias"] for r in store.q("SELECT assinatura, descricao, reincidencias FROM licoes WHERE reincidencias>0")
+                   if validade_de(r["assinatura"], r["descricao"]) == "7d")
+    store.set("validade_licoes", {"bloco_chars": total, "bloco_medio": antes["bloco_medio"] + (total - antes["bloco_medio"]) / n,
+                                  "amostras": n, "vencidas": len(poupado), "poupado_chars": sum(poupado), "reincidencias": voltaram})
     return log
 
 

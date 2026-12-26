@@ -43,7 +43,7 @@ import time
 from pathlib import Path
 
 from .causas import node_por_causa
-from .curador_licoes import CABECALHO, OBSOLETA_POR_ORCAMENTO, linha_licao, no_orcamento
+from .curador_licoes import CABECALHO, OBSOLETA_POR_ORCAMENTO, VALIDADE_DIAS, VIGENTE, linha_licao, no_orcamento, validade_de
 from .telemetria_sem_erro import CAUSA as CAUSA_TELEMETRIA, telemetria_sem_erro
 
 EVID_GIROS = 200            # sem reaparecer por tantos giros depois de corrigida = evidenciada
@@ -422,10 +422,10 @@ class Licoes:
             return self._obsoleta(row, sig, ponto, classe, descricao, node, sumido)
         if row is None:
             lid = self.s.x("""INSERT INTO licoes(assinatura,ponto,classe,descricao,prevencao,status,ocorrencias,reincidencias,
-                              primeira_tick,ultima_tick,created_at,updated_at,camada,node_id,origens)
-                              VALUES(?,?,?,?,?,'aberta',1,0,?,?,?,?,'regra',?,?)""",
+                              primeira_tick,ultima_tick,created_at,updated_at,camada,node_id,origens,validade)
+                              VALUES(?,?,?,?,?,'aberta',1,0,?,?,?,?,'regra',?,?,?)""",
                            (sig, ponto, classe, descricao, f"Não repetir: {descricao}", tick, tick, agora, agora,
-                            node, json.dumps([sig])))
+                            node, json.dumps([sig]), validade_de(sig, motivo)))
             lic = dict(self.s.one("SELECT * FROM licoes WHERE id=?", (lid,)))
             self.reply(f"Erro novo registrado como lição #{lid} ({classe}): {descricao[:160]}", "licao")
             if classe == "estrutural":
@@ -441,7 +441,7 @@ class Licoes:
         obsoleta_que_reincide = lic["classe"] == "estrutural" or (lic["prevencao"] or "").startswith((OBSOLETA_POR_PRAZO, OBSOLETA_POR_ORCAMENTO))
         reincidiu = (lic["status"] in ("validada", "evidenciada", "sem_prevencao", "arquivada") or (lic["status"] == "obsoleta" and obsoleta_que_reincide)) and not alvo_de(lic)
         if reincidiu:
-            self.s.x("UPDATE licoes SET status='reincidente', reincidencias=reincidencias+1, ocorrencias=ocorrencias+1, "
+            self.s.x("UPDATE licoes SET status='reincidente', validade='permanente', reincidencias=reincidencias+1, ocorrencias=ocorrencias+1, "
                      "ultima_tick=?, updated_at=? WHERE id=?", (tick, agora, lic["id"]))
             self.reply(f"REINCIDÊNCIA da lição #{lic['id']} ({lic['classe']}): {lic['descricao'][:160]}. "
                        "Um erro já corrigido voltou: prioridade máxima.", "saude")
@@ -758,8 +758,8 @@ class Licoes:
         """resolvidas_so_titulo: obsoleta/evidenciada já foram corrigidas, vão depois das ativas e só com o título."""
         resolvida = "status IN ('obsoleta','evidenciada')" if resolvidas_so_titulo else "0"
         rows = self.s.q(f"SELECT id, status, assinatura, prevencao, reincidencias, {resolvida} resolvida FROM licoes "
-                        "WHERE classe!='ambiente' AND status NOT IN ('unida','arquivada') "
-                        "ORDER BY status='obsoleta', resolvida, reincidencias DESC, ocorrencias DESC, id DESC LIMIT ?", (limite,))
+                        f"WHERE classe!='ambiente' AND status NOT IN ('unida','arquivada') AND {VIGENTE} "
+                        "ORDER BY status='obsoleta', resolvida, reincidencias DESC, ocorrencias DESC, id DESC LIMIT ?", (time.time() - VALIDADE_DIAS * 86400, limite))
         linhas = no_orcamento([linha_licao(r) for r in rows])
         erros = CABECALHO + "\n" + "\n".join(linhas) if rows else ""
         from .praticas import bloco   # as práticas ativas (≤ 3) vão a cada prompt que leva as lições: Planejador e Developer
