@@ -20,7 +20,7 @@ def _skill(raiz, pasta, cabecalho):
 
 
 def test_so_a_skill_valida_devolve_lista_vazia(tmp_path):
-    valida = _skill(tmp_path, "boa", "name: boa-skill\ndescription: Gera relatórios de teste.\n")
+    valida = _skill(tmp_path, "boa-skill", "name: boa-skill\ndescription: Gera relatórios de teste.\n")
     sem_name = _skill(tmp_path, "sem-name", "description: Gera relatórios.\n")
     sem_desc = _skill(tmp_path, "sem-desc", "name: sem-desc\n")
     maiuscula = _skill(tmp_path, "maiuscula", "name: Boa-Skill\ndescription: Gera relatórios.\n")
