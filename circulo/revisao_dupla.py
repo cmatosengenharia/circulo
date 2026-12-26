@@ -18,6 +18,7 @@ from .state import Store
 
 PORTAO = "revisão dupla (Validador + Jev)"
 PREFIXO = "dupla_"
+CAUSA = "reprovacao"             # o veredito dos revisores; o texto deles pode citar timeout sem ser erro de rede
 TETO = 2                         # rodadas sem acordo antes de o item voltar
 LIMIAR = 0.5                     # Score abaixo disso (nível 0 de 0..2) é achado
 MAX_DIFF = 9000
@@ -83,7 +84,7 @@ def portao(store: Store, item_id: int | None, wt: Path):
     if r is None:
         return None
     achados = "; ".join(json.loads(r["achados"]))
-    return Resultado(PORTAO, False, f"{r['rodada']} rodadas sem acordo entre Validador e Jev: {achados}"[:1500])
+    return Resultado(PORTAO, False, f"{r['rodada']} rodadas sem acordo entre Validador e Jev: {achados}"[:1500], causa=CAUSA)
 
 
 def medir(store: Store) -> dict:

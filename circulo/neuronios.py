@@ -53,6 +53,7 @@ class Resultado:
     ok: bool
     motivo: str = ""
     aprendido: int | None = None     # id do portão aprendido (None = nato)
+    causa: str | None = None         # declarada pelo portão: vale sobre a causa lida do texto do motivo
 
 
 @dataclass(frozen=True)
@@ -251,7 +252,7 @@ def registrar(ctx, neuronio: str, resultados: list[Resultado], sujeito: str = ""
     for r in resultados:
         from .decision import norm
         monitorar(ctx, f"{neuronio}:{'aprendido' if r.aprendido else re.sub(r'[^a-z]+', '_', norm(r.portao)).strip('_')}",
-                  r.ok, sujeito=sujeito, motivo=r.motivo, licao=False)
+                  r.ok, sujeito=sujeito, motivo=r.motivo, licao=False, causa=r.causa)
     return [r for r in resultados if not r.ok]
 
 
