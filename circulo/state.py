@@ -5,6 +5,7 @@ import json
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -684,6 +685,16 @@ class Store:
     # ---------- utilidades ----------
     def tx(self):
         return _Tx(self.db, self.lock)
+
+    @contextmanager
+    def so_leitura(self):
+        """Quem só monta texto de prompt lê: dentro do bloco a conexão recusa qualquer escrita (lição #122)."""
+        with self.lock:
+            self.db.execute("PRAGMA query_only=ON")
+            try:
+                yield
+            finally:
+                self.db.execute("PRAGMA query_only=OFF")
 
     def q(self, sql: str, args: Iterable[Any] = ()) -> list[sqlite3.Row]:
         with self.lock:
