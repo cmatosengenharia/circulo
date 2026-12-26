@@ -757,13 +757,13 @@ class Licoes:
     def contexto(self, limite: int = 15, resolvidas_so_titulo: bool = False) -> str:
         """resolvidas_so_titulo: obsoleta/evidenciada já foram corrigidas, vão depois das ativas e só com o título."""
         resolvida = "status IN ('obsoleta','evidenciada')" if resolvidas_so_titulo else "0"
-        rows = self.s.q(f"SELECT id, status, assinatura, prevencao, reincidencias, {resolvida} resolvida FROM licoes "
-                        f"WHERE classe!='ambiente' AND status NOT IN ('unida','arquivada') AND {VIGENTE} "
-                        "ORDER BY status='obsoleta', resolvida, reincidencias DESC, ocorrencias DESC, id DESC LIMIT ?", (time.time() - VALIDADE_DIAS * 86400, limite))
-        linhas = no_orcamento([linha_licao(r) for r in rows])
-        erros = CABECALHO + "\n" + "\n".join(linhas) if rows else ""
         from .praticas import bloco   # as práticas ativas (≤ 3) vão a cada prompt que leva as lições: Planejador e Developer
-        return "\n\n".join(t for t in (bloco(self.s), erros) if t)
+        with self.s.so_leitura():
+            rows = self.s.q(f"SELECT id, status, assinatura, prevencao, reincidencias, {resolvida} resolvida FROM licoes "
+                            f"WHERE classe!='ambiente' AND status NOT IN ('unida','arquivada') AND {VIGENTE} "
+                            "ORDER BY status='obsoleta', resolvida, reincidencias DESC, ocorrencias DESC, id DESC LIMIT ?", (time.time() - VALIDADE_DIAS * 86400, limite))
+            erros = CABECALHO + "\n" + "\n".join(no_orcamento([linha_licao(r) for r in rows])) if rows else ""
+            return "\n\n".join(t for t in (bloco(self.s), erros) if t)
 
     def resumo(self) -> dict:
         por_status = {r["status"]: r["n"] for r in self.s.q("SELECT status, COUNT(*) n FROM licoes GROUP BY status")}
