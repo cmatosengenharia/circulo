@@ -34,6 +34,7 @@ PONTO_WORKTREE = "validador:worktree"
 PONTO_FORA = "validador:fora_do_worktree"
 PONTO_REVISAO = "validador:revisao"
 PONTO_PROVA = "validador:prova"
+PONTO_CONFIRMACAO = "validador:confirmacao"
 MAX_DIFF = 24_000                # caracteres do diff que vão ao revisor (o resto é resumido pelo numstat)
 MAX_TOKENS = 2000                # o veredito pode trazer até 3 testes de prova
 SYSTEM = ("Você é o Validador do círculo autoevolutivo: um revisor de código independente do Developer. Responda SÓ com JSON: "
@@ -203,6 +204,17 @@ def niveis_documentados(md: str) -> dict[str, str]:
     return dict(re.findall(r"^\|\s*`(\w+)`\s*\|\s*(piso|reflexo|acabamento)\s*\|", md, re.M))
 
 
+def _confirmados(ctx, item: dict, achados: list[str], diff: str, chamar) -> tuple[list[str], int]:
+    """(achados que o Verificador confirmou no diff, quantos descartou); a contagem vai para o console."""
+    from . import revisao_dupla
+    from .licoes import registrar as monitorar
+    conf = revisao_dupla.confirmar_achados(achados, diff, chamar)
+    monitorar(ctx, PONTO_CONFIRMACAO, True, sujeito=f"roteiro #{item.get('id')}", licao=False,
+              motivo=f"{len(conf['descartados'])} descartado(s) de {len(achados)} achado(s) sem prova: "
+                     + "; ".join(conf["descartados"])[:400])
+    return conf["confirmados"], len(conf["descartados"])
+
+
 def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) -> dict:
     """Agente 2: revisão independente do diff. Devolve {aprovado, problemas, risco, fonte}. `chamar(system, prompt)`
     -> texto; por padrão a LLM do ctx. `externo(system, prompt)` -> veredito ou None; por padrão `revisor_externo`.
@@ -236,6 +248,8 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         for p in pr["provas"]:
             monitorar(ctx, PONTO_PROVA, p["estado"] == prova_achado.PROVADO, sujeito=f"roteiro #{item.get('id')}", licao=False,
                       motivo=f"{p['estado']}: {p['achado']} ({p['motivo']})\n$ {p['comando']}\n{p['saida'][-600:]}")
+    if falhas["prova"]:                           # o provado por teste já barra; o informativo só é publicado se confirmado
+        falhas["prova"], v["descartados"] = _confirmados(ctx, item, falhas["prova"], diff, chamar or _chamar_llm(ctx, item))
     ext = (externo or revisor_externo)(SYSTEM, prompt)        # 1.75 (octopus): um segundo revisor de outro fornecedor, só se existir no PATH
     if ext is not None:
         v["externo"] = ext

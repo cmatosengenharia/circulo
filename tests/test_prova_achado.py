@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from circulo import prova_achado, validador
+from circulo import prova_achado, revisao_dupla, validador
 from circulo.prova_achado import INSTAVEL, PROVADO, RETIRADO, Prova, provar, provar_achado
 
 CERTO = "def soma(a, b):\n    return a + b\n"
@@ -142,7 +142,8 @@ def test_revisar_pr_nao_barra_por_achado_instavel_retirado_ou_sem_teste(circle, 
     v = validador.revisar_pr(circle.ctx, repo, base, {"id": 8, "titulo": "x"}, chamar=chamar, externo=lambda s, p: None)
     assert v["aprovado"] and v["problemas"] == []
     assert len(v["acabamento"]) == 2 and "instável" in v["acabamento"][0] and "sem prova" in v["acabamento"][1]   # informativo: vai ao relatório
-    assert chamadas == [validador.SYSTEM, prova_achado.SYSTEM, prova_achado.SYSTEM]   # a revisão e os 2 turnos de correção
+    assert chamadas == [validador.SYSTEM, prova_achado.SYSTEM, prova_achado.SYSTEM,   # a revisão e os 2 turnos de correção
+                        *[revisao_dupla.CONFIRMADOR] * 2]                             # e a confirmação de cada informativo
     estados = [r["motivo"].split(":")[0] for r in circle.store.q("SELECT motivo FROM verificacoes WHERE ponto=? ORDER BY id",
                                                                  (validador.PONTO_PROVA,))]
     assert estados == [INSTAVEL, RETIRADO]
