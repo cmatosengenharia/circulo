@@ -162,7 +162,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `pedidos.py` | 73 | Canal de origem de cada pedido (pergunta do conselho #441): só mede, não integra Slack nem GitHub. |
 | `pedidos_abertos.py` | 64 | Um PR aberto por pedido (porte do rascunho único por app do Git Sync do ToolJet; lida só a documentação: https://docs.tooljet.com/docs/gitsync e https://docs.tooljet.com/docs/beta/branching-and-pr/). |
 | `pedidos_repetidos.py` | 52 | Pergunta #399 (entrevistador_jtbd): pedido do humano que reformula um anterior é sinal de que a entrega não resolveu. |
-| `perguntas.py` | 682 | Conselho de perguntas: a autoevolução do loop parte de PERGUNTAS, feitas por quem tem o olhar certo. |
+| `perguntas.py` | 686 | Conselho de perguntas: a autoevolução do loop parte de PERGUNTAS, feitas por quem tem o olhar certo. |
 | `persona_cliente.py` | 60 | Persona `cliente` do conselho: entrevista no formato Mom Test para cada produto da fábrica. |
 | `planejador.py` | 623 | Planejador do roteiro: o loop nunca fica sem o que evoluir. |
 | `planejador_cache.py` | 94 | A mesma pergunta do conselho com a métrica quase igual em 7 dias não volta à LLM do Planejador. |
@@ -175,7 +175,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `produto_novo.py` | 108 | Produto novo: pedido → repo gerado de `modelos/<tipo>/` (dados com `{{variáveis}}`, CI próprio; tipos em `modelos/tipos.json`) → `circulo init` + `git init` + `origin` (bare local ou GitHub por token) → registro (kit 'repo') → pedido na fila (`circulo/<n>`). O primeiro PR: `repo_cliente.entregar` desse pedido roda o CI e empurra a branch. |
 | `projects.py` | 314 | Projetos vivos: cada pedido vira um projeto que o círculo evolui com o propósito dele. |
 | `prova.py` | 72 | Prova de melhora por item mergeado (pergunta do conselho #57): a métrica do critério de sucesso do item, lida no planejamento (antes) e 7 dias depois do merge (depois), gravada na trilha (`elos`: item:N → medicao:N:antes|depois). |
-| `questionador.py` | 41 | A chave de deduplicação da pergunta sobre a falha de um neurônio: métrica + neurônio + causa dominante. |
+| `questionador.py` | 52 | A chave de deduplicação da pergunta sobre a falha de um neurônio: métrica + neurônio + causa dominante. |
 | `rastro.py` | 451 | Rastreabilidade de ponta a ponta: de onde veio cada mudança do loop até a prova de que ela funciona rodando. |
 | `reconciliacao.py` | 47 | Reconciliação de contagem e bloco de procedência de uma coleta externa (database-lookup de K-Dense-AI/scientific-agent-skills). |
 | `rede_fechada.py` | 36 | Rede externa fechada nos testes (lição #19). |

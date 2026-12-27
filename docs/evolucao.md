@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 94 · **correcao** 42 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
+Por tipo: **funcionalidade** 92 · **correcao** 44 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #519 | 27/12/2026 | correcao (51%) | sim | Questionador: consultar a chave de deduplicação antes da chamada ao LLM, não depois | pergunta do editor_de_perguntas: “A pergunta sobre o loop:progresso foi gerada 4 vezes (#527, #999, #1116, #1625) ” |
+| #518 | 27/12/2026 | correcao (45%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #517 | 26/12/2026 | correcao (99%) | sim | Lição #122: developer:abrir_pr: - revisão dupla (Validador + Jev): ra (contexto); isso não é… | item #515 (erro) |
 | #516 | 26/12/2026 | correcao (78%) | sim | Revisão dupla: falha de rede vira 'revisão indisponível' com retry, sem contar como barrada | pergunta do operador: “Por que o neurônio developer:abrir_pr:revisao_dupla_validador_jev é barrado tant” |
 | #515 | 26/12/2026 | correcao (66%) | sim | Portar a divulgação progressiva de skills (índice só com nome+descrição, corpo sob demanda) de… | item #513 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 94 · **correcao** 42 · **documentacao** 26 · **s
 | #311 | 01/11/2026 | funcionalidade (75%) | sim | Fábrica: `[tool.circulo.etapas]` do repositório cliente roda em cada etapa (kit.checar) e o… | pergunta do cassio: “Fábrica: `[tool.circulo.etapas]` do repositório cliente roda em cada etapa (kit.” |
 | #310 | 01/11/2026 | funcionalidade (96%) | sim | Fábrica: sincronizar AGENTS.md/.cursor/rules no repo cliente só com lições não inferíveis, via PR | pergunta do cassio: “Fábrica: para um projeto de kit 'repo', o loop gera AGENTS.md e .cursor/rules a ” |
 | #309 | 01/11/2026 | funcionalidade (93%) | sim | Fábrica: na Equipe ao vivo, filtrar por pedido mostra a linha do tempo daquele pedido (caixa → item… | pergunta do cassio: “Fábrica: na Equipe ao vivo, filtrar por pedido mostra a linha do tempo daquele p” |
-| #308 | 01/11/2026 | funcionalidade (84%) | sim | Critério de aceite verificável por pedido: Arquiteto define, Validador confere, PR mostra ✓/✗ | pergunta do cassio: “Fábrica: todo pedido em uma frase (circulo pedir / caixa) ganha um critério de a” |
-| #307 | 01/11/2026 | funcionalidade (88%) | sim | Fábrica: `circulo init <pasta>` registra repo cliente (kit 'repo') e pedido `projeto: <id>` abre PR… | pergunta do cassio: “Fábrica: `circulo init <pasta>` num repositório Python de exemplo (tests/fixture” |
