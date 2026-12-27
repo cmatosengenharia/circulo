@@ -26,7 +26,7 @@ import subprocess
 from pathlib import Path
 
 from . import prova_achado
-from .revisao_dupla import RUBRICA
+from .revisao_dupla import INCOMPLETA, RUBRICA, veredito_seguro
 
 LIXO = ("\\.shim\\d*", "__pycache__", "\\.pytest_cache", "\\.ruff_cache", "\\.mypy_cache", "node_modules", "\\.venv")
 PADRAO_LIXO = re.compile("^(?:" + "|".join(LIXO) + ")$")
@@ -120,7 +120,10 @@ def veredito_de(texto: str) -> dict | None:
     if d is None:
         return None
     problemas = [str(x)[:300] for x in (d.get("problemas") or []) if str(x).strip()]
-    aprovado = bool(d["aprovado"]) or not problemas       # reprovar sem problema concreto não é reprovar
+    ok = veredito_seguro(d["aprovado"]) == "ok"
+    if not ok and not problemas and d["aprovado"] is not False:
+        return None                                        # veredito inválido e nenhum problema concreto: não há veredito
+    aprovado = ok or not problemas      # reprovar sem problema concreto não é reprovar
     return {"aprovado": aprovado, "problemas": problemas, "risco": str(d.get("risco") or "baixo")[:10]}
 
 
@@ -259,13 +262,15 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
     duas =rigor.REVISOES[nivel] > 1
     v = revisao_dupla.combinar(ctx.store, item.get("id"), wt, v, revisao_dupla.opinar(ctx.dl, item, diff) if duas else None)
     v["rigor"], v["revisoes"] = nivel, rigor.REVISOES[nivel]
+    v["incompleta"] = v["fonte"] in ("indisponivel", "sem_veredito")
+    v["veredito"] = veredito_seguro(v["aprovado"] and not v["incompleta"])
     with contextlib.suppress(Exception):          # teste de mutação: só aviso no kv/painel, nunca reprova
         from . import mutacao
         v["mutacao"] = mutacao.medir(ctx.store, wt, base, item.get("id"))
     with contextlib.suppress(Exception):
         from .licoes import registrar as monitorar
         monitorar(ctx, PONTO_REVISAO, v["aprovado"], sujeito=f"roteiro #{item.get('id')}", licao=False,
-                  motivo="" if v["aprovado"] else "; ".join(v["problemas"])[:400])
+                  motivo="; ".join(v["problemas"])[:400] if not v["aprovado"] else f"{INCOMPLETA} ({v['fonte']})" if v["incompleta"] else "")
         if v["fonte"] == "indisponivel":
             from .developer import REVISAO_INDISPONIVEL, TENTATIVAS_REVISAO
             from .neuronios import ABRIR_PR
@@ -304,4 +309,8 @@ def revisor_externo(system: str, prompt: str, executar=None) -> dict | None:
 
 def feedback_validador(v: dict) -> str:
     """O texto que vai para a rodada de correção local do Developer."""
-    return "Validador (revisão independente do diff) reprovou:\n" + "\n".join(f"- {p}" for p in v.get("problemas", []))
+    c = v.get("continuidade") or {}
+    desde = [f"{rotulo} desde a revisão anterior ({len(c[k])}): " + "; ".join(c[k])
+             for k, rotulo in (("resolvidos", "Resolvidos"), ("novos", "Novos"), ("persistentes", "Persistentes"))
+             if c.get(k) and (c.get("resolvidos") or c.get("persistentes"))]
+    return "\n".join(["Validador (revisão independente do diff) reprovou:", *(f"- {p}" for p in v.get("problemas", [])), *desde])
