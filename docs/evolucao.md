@@ -50,10 +50,18 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 95 · **correcao** 39 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 11 · **velocidade** 3.
+Por tipo: **funcionalidade** 94 · **correcao** 42 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #517 | 26/12/2026 | correcao (99%) | sim | Lição #122: developer:abrir_pr: - revisão dupla (Validador + Jev): ra (contexto); isso não é… | item #515 (erro) |
+| #516 | 26/12/2026 | correcao (78%) | sim | Revisão dupla: falha de rede vira 'revisão indisponível' com retry, sem contar como barrada | pergunta do operador: “Por que o neurônio developer:abrir_pr:revisao_dupla_validador_jev é barrado tant” |
+| #515 | 26/12/2026 | correcao (66%) | sim | Portar a divulgação progressiva de skills (índice só com nome+descrição, corpo sob demanda) de… | item #513 (referencia) |
+| #514 | 26/12/2026 | funcionalidade (57%) | sim | Portar as notas com validade (temporária de 7 dias ou permanente) de oh-my-claudecode: o loop… | item #511 (referencia) |
+| #513 | 25/12/2026 | funcionalidade (54%) | sim | Portar a validação de SKILL.md (nome, descrição, tamanho) de agentskills/awesome-agent-skills: o… | item #512 (referencia) |
+| #512 | 25/12/2026 | funcionalidade (54%) | sim | Portar o checkpoint antes de compactar e a restauração na retomada de oh-my-claudecode: o loop… | item #510 (referencia) |
+| #511 | 25/12/2026 | funcionalidade (57%) | sim | Portar critérios de aceite congelados com ledger de emendas de oh-my-claudecode (Ralph): o loop… | item #509 (referencia) |
+| #510 | 25/12/2026 | funcionalidade (62%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #509 | 24/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #508 | 23/12/2026 | funcionalidade (98%) | sim | Portar a seleção de candidatos em camadas (prioridade, menor carga, menos usado recentemente) de sub2api: o lo | item #504 (referencia) |
 | #507 | 23/12/2026 | funcionalidade (92%) | sim | Portar a regra de cobrança que só aceita um custo recalculado se ele não for maior nem zerar um valor positivo | item #506 (referencia) |
@@ -246,11 +254,3 @@ Por tipo: **funcionalidade** 95 · **correcao** 39 · **documentacao** 26 · **s
 | #309 | 01/11/2026 | funcionalidade (93%) | sim | Fábrica: na Equipe ao vivo, filtrar por pedido mostra a linha do tempo daquele pedido (caixa → item… | pergunta do cassio: “Fábrica: na Equipe ao vivo, filtrar por pedido mostra a linha do tempo daquele p” |
 | #308 | 01/11/2026 | funcionalidade (84%) | sim | Critério de aceite verificável por pedido: Arquiteto define, Validador confere, PR mostra ✓/✗ | pergunta do cassio: “Fábrica: todo pedido em uma frase (circulo pedir / caixa) ganha um critério de a” |
 | #307 | 01/11/2026 | funcionalidade (88%) | sim | Fábrica: `circulo init <pasta>` registra repo cliente (kit 'repo') e pedido `projeto: <id>` abre PR… | pergunta do cassio: “Fábrica: `circulo init <pasta>` num repositório Python de exemplo (tests/fixture” |
-| #306 | 01/11/2026 | observabilidade (71%) | sim | Meu trabalho: no card do orçamento de IA, para cada tipo de tarefa mostrar o modelo mais usado e o… | pergunta do cassio: “Meu trabalho: no card do orçamento de IA, para cada tipo de tarefa mostrar o mod” |
-| #305 | 01/11/2026 | observabilidade (74%) | sim | Meu trabalho: a pauta da daily tem botão 'Copiar' (texto puro de até 10 linhas) e mostra a hora em… | pergunta do cassio: “Meu trabalho: a pauta da daily tem botão 'Copiar' (texto puro de até 10 linhas) ” |
-| #304 | 01/11/2026 | funcionalidade (100%) | sim | Meu trabalho: marcar uma pendência como feita pela tela (POST /api/trabalho/pendencia {id, feita})… | pergunta do cassio: “Meu trabalho: marcar uma pendência como feita pela tela (POST /api/trabalho/pend” |
-| #303 | 01/11/2026 | funcionalidade (99%) | sim | Meu trabalho: página /trabalho/assunto/<nome> com a ficha completa (assuntos.ver): descrição… | pergunta do cassio: “Meu trabalho: página /trabalho/assunto/<nome> com a ficha completa (assuntos.ver” |
-| #302 | 01/11/2026 | funcionalidade (95%) | sim | Meu trabalho: card de links agrupado por assunto (colapsável), com o total por assunto e busca… | pergunta do cassio: “Meu trabalho: card de links agrupado por assunto (colapsável), com o total por a” |
-| #301 | 01/11/2026 | funcionalidade (95%) | sim | Meu trabalho: 'o que decidimos sobre X?' usa o Graft (assuntos.perguntar) e, quando a palavra não… | pergunta do cassio: “Meu trabalho: 'o que decidimos sobre X?' usa o Graft (assuntos.perguntar) e, qua” |
-| #300 | 01/11/2026 | funcionalidade (98%) | sim | Arquivar nota sem assunto pela tela: 3 opções, 1 clique, e aprender a escolha | pergunta do cassio: “Meu trabalho: quando a regra local não sabe o assunto de uma nota (trabalho.anot” |
-| #299 | 01/11/2026 | funcionalidade (98%) | sim | Meu trabalho: botão 'Importar CSV do Cursor' na tela /trabalho que envia o arquivo (POST… | pergunta do cassio: “Meu trabalho: botão 'Importar CSV do Cursor' na tela /trabalho que envia o arqui” |
