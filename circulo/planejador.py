@@ -90,7 +90,7 @@ Marque a base do problema que o item resolve: "medido" (um número da evidência
 
 Responda só com JSON numa linha, sem markdown: {"titulo": "até 100 caracteres", "detalhe": "até 3 frases: o que mudar e onde",
 "sucesso": "métrica e alvo", "base": "medido|inferido|chutado", "dado": "o número da evidência que mostra o problema",
-"modulo": "circulo/arquivo.py", "experimento": {"hipotese": "o que muda e por quê", "metrica": "uma de: """ + METRICAS_PROMPT + """",
+"modulo": "circulo/<arquivo>.py", "experimento": {"hipotese": "o que muda e por quê", "metrica": "uma de: """ + METRICAS_PROMPT + """",
 "baseline": número de hoje, "alvo": número esperado, "margem": tolerância de não inferioridade (> 0, na unidade da métrica),
 "janela_h": horas até medir, "n_min": eventos mínimos na janela}}
 Item sem experimento completo é recusado. Se a resposta já existe ou exige mexer na constituição, responda {"sem_item": "por quê, em 1 frase"}."""
