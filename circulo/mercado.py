@@ -14,7 +14,7 @@ import json
 import sqlite3
 import time
 
-from . import conta
+from . import conta, vistos
 from .json_llm import objeto_ou_corte
 from .llm import ContaDeslogada
 
@@ -187,7 +187,7 @@ def estudar_repositorio(ctx) -> dict | None:
     for p in perguntas:
         p["fontes"] = p["fontes"] or [repo]
         p["repositorio"] = repo
-    itens = _itens_do_repo(s, objeto_ou_corte(out.text, _aceita_itens) or [], repo, t0)
+    itens = _itens_do_repo(s, ctx.data_dir, objeto_ou_corte(out.text, _aceita_itens) or [], repo, t0)
     try:
         from .registro import registrar
         registrar(s, tick=s.tick, project_id=ctx.dl.project_id, papel="mercado", modelo=escolha["modelo"], escolha=escolha, uso=out,
@@ -217,15 +217,13 @@ def _aceita_itens(d: dict, cortado: bool):
     return out or None
 
 
-def _itens_do_repo(s, itens: list[dict], repo: str, agora: float) -> list[int]:
+def _itens_do_repo(s, pasta, itens: list[dict], repo: str, agora: float) -> list[int]:
     """Técnica estudada vira item de origem `referencia`, já estudado (o Pesquisador leu a fonte): o Developer pega direto,
-    com prioridade de produto. Título repetido não entra duas vezes."""
-    from .decision import norm
-    existentes = {norm(r["titulo"]) for r in s.q("SELECT titulo FROM roadmap")}
+    com prioridade de produto. Título com a chave canônica de um item do backlog não entra duas vezes."""
+    vistos.store(pasta, [dict(r) for r in s.q("SELECT titulo, status FROM roadmap")])
+    novos = vistos.select(pasta, itens)
     ids = []
-    for it in itens:
-        if norm(it["titulo"]) in existentes:
-            continue
+    for it in novos:
         fontes = it["fontes"] or [repo]
         detalhe = (f"Técnica trazida de {repo} pelo Pesquisador (estudo com fontes).\n{it['detalhe']}\nSucesso: {it['sucesso'] or 'teste que prova a técnica no loop'}"
                    f"\nFontes: {', '.join(fontes)}")
@@ -233,7 +231,7 @@ def _itens_do_repo(s, itens: list[dict], repo: str, agora: float) -> list[int]:
         ids.append(s.x("INSERT INTO roadmap(titulo,detalhe,origem,status,evidencia,ordem,estudo,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
                        (it["titulo"], detalhe[:4000], "referencia", "pendente", f"referência: {repo}", ordem,
                         f"estudado pelo Pesquisador em {time.strftime('%d/%m %H:%M', time.localtime(agora))}; fontes: {', '.join(fontes)}", agora, agora)))
-        existentes.add(norm(it["titulo"]))
+    vistos.store(pasta, novos)
     return ids
 
 
