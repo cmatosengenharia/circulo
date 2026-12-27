@@ -106,6 +106,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `impressao_pr.py` | 30 | Impressão digital de PR: título normalizado + conjunto de checks falhos, num hash. |
 | `incidents.py` | 134 | Registro de erros e autocorreção em tempo de execução. |
 | `indagador.py` | 562 | Indagador: o agente da autoevolução. Faz as perguntas certas para cada missão, e o Jev classifica cada uma. |
+| `indice_simbolos.py` | 45 | Índice de símbolos por arquivo e o portão de perda na reanálise incremental (técnica do Understand-Anything, reimplementada com o `ast` da stdlib): símbolo que some do índice novo só é deleção se também saiu do fonte. |
 | `ingestao.py` | 116 | Pedido ao humano quando a pasta de extratos não dá lançamentos: o código de ingestão existe, falta o arquivo. |
 | `insistencia.py` | 67 | Não insistir: a regra que o Cássio deu em 25/10 ("se não evoluiu, reescreva a solução"), aplicada ao que o loop repete sem resultado. Em 31/10 a lição #47 (estagnação) tinha 9 reincidências e 5 PRs no mesmo dia tentando fechá-la; 9 sub-itens esperavam na fila desde 22/10 sem ninguém pegar (e, por serem 9, mantinham o roteiro "cheio" e o Planejador descartando pergunta nova); 12 itens estavam 'bloqueado' pelo disjuntor de lint desde 25/10 sem sonda que os reabrisse. Tudo aqui é regra de tempo e contagem, sem LLM, e roda na higiene do SRE (uma vez por hora). |
 | `intencoes.py` | 104 | Trilha write-ahead das ações do loop: a intenção é gravada ANTES de a ação rodar. |
@@ -133,7 +134,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `llm.py` | 345 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
 | `llm_cache.py` | 86 | Cache exato das respostas da LLM, por (neurônio + modelo + prompt normalizado), com TTL curto. |
 | `loop.py` | 900 | O círculo: loop infinito, Jev First, retoma de onde parou, pausa só por orçamento. |
-| `mapa.py` | 285 | Mapa do repositório por AST (técnica do graphify, reimplementada com o `ast` da stdlib): imports, definições e chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vizinho dos arquivos-alvo do item. |
+| `mapa.py` | 296 | Mapa do repositório por AST (técnica do graphify, reimplementada com o `ast` da stdlib): imports, definições e chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vizinho dos arquivos-alvo do item. |
 | `medico.py` | 338 | O Médico do loop: plano de controle que diagnostica gargalos por PADRÃO medido e responde pela escada mais barata. |
 | `memoria.py` | 495 | Memória de trabalho do time: o que o círculo já viu, recuperado por relevância na hora em que um agente precisa. |
 | `memoria_sync.py` | 57 | Exportar/importar a memória do loop (lições) entre repositórios, com a mescla por data de atualização do NextChat. |

@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 92 · **correcao** 44 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
+Por tipo: **funcionalidade** 90 · **correcao** 46 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #521 | 27/12/2026 | correcao (60%) | sim | Portar o portão de perda de símbolos na reanálise incremental de Understand-Anything: o loop bloqueia a public | item #516 (referencia) |
+| #520 | 27/12/2026 | correcao (35%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #519 | 27/12/2026 | correcao (51%) | sim | Questionador: consultar a chave de deduplicação antes da chamada ao LLM, não depois | pergunta do editor_de_perguntas: “A pergunta sobre o loop:progresso foi gerada 4 vezes (#527, #999, #1116, #1625) ” |
 | #518 | 27/12/2026 | correcao (45%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #517 | 26/12/2026 | correcao (99%) | sim | Lição #122: developer:abrir_pr: - revisão dupla (Validador + Jev): ra (contexto); isso não é… | item #515 (erro) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 92 · **correcao** 44 · **documentacao** 26 · **s
 | #313 | 01/11/2026 | funcionalidade (63%) | sim | Fábrica: o digest semanal existente ganha uma versão 'para o time' em markdown copiável (o que… | pergunta do cassio: “Fábrica: o digest semanal existente ganha uma versão 'para o time' em markdown c” |
 | #312 | 01/11/2026 | funcionalidade (81%) | sim | Experimento universal: item com hipótese, métrica, margem e janela; Vigia mede e grava veredito | pergunta do cassio: “Autoevolução: experimento universal. Todo item do loop carrega hipótese + métric” |
 | #311 | 01/11/2026 | funcionalidade (75%) | sim | Fábrica: `[tool.circulo.etapas]` do repositório cliente roda em cada etapa (kit.checar) e o… | pergunta do cassio: “Fábrica: `[tool.circulo.etapas]` do repositório cliente roda em cada etapa (kit.” |
-| #310 | 01/11/2026 | funcionalidade (96%) | sim | Fábrica: sincronizar AGENTS.md/.cursor/rules no repo cliente só com lições não inferíveis, via PR | pergunta do cassio: “Fábrica: para um projeto de kit 'repo', o loop gera AGENTS.md e .cursor/rules a ” |
-| #309 | 01/11/2026 | funcionalidade (93%) | sim | Fábrica: na Equipe ao vivo, filtrar por pedido mostra a linha do tempo daquele pedido (caixa → item… | pergunta do cassio: “Fábrica: na Equipe ao vivo, filtrar por pedido mostra a linha do tempo daquele p” |
