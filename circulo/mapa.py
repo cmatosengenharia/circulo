@@ -3,6 +3,7 @@ chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vi
 from __future__ import annotations
 
 import ast
+import contextlib
 import hashlib
 import json
 import os
@@ -11,10 +12,13 @@ import subprocess
 from collections import Counter, deque
 from pathlib import Path
 
+from .indice_simbolos import Simbolo, extrair_simbolos, verificar_perda
+
 LIMITE_DEFS = 15
 EXTRAIDO, INFERIDO, AMBIGUO = "EXTRAÍDO", "INFERIDO", "AMBÍGUO"
 ETIQUETAS = (EXTRAIDO, INFERIDO, AMBIGUO)
 ARQUIVO = "mapa_fingerprints.json"      # dentro do .git (git rev-parse --git-path): nunca vai para um commit
+RELATORIO = "mapa_simbolos_perdidos.json"   # ao lado do ARQUIVO: a última publicação barrada; some quando o mapa avança
 SKIP, PARTIAL, FULL = "SKIP", "PARTIAL", "FULL"
 LIMITE_PARCIAL = 0.3                    # fração dos arquivos do mapa acima da qual PARTIAL vira FULL
 
@@ -30,9 +34,10 @@ def extrair(path: Path | str, raiz: Path | str, texto: str | None = None) -> dic
     path, raiz = Path(path), Path(raiz)
     rel = path.relative_to(raiz)
     try:
-        arvore = ast.parse(path.read_text(encoding="utf-8") if texto is None else texto)
+        texto = path.read_text(encoding="utf-8") if texto is None else texto
+        arvore = ast.parse(texto)
     except (SyntaxError, ValueError, OSError):      # arquivo quebrado vira nó sem arestas, não derruba o prompt
-        return {"arquivo": rel.as_posix(), "imports": [], "defs": [], "chamadas": []}
+        return {"arquivo": rel.as_posix(), "imports": [], "defs": [], "chamadas": [], "simbolos": []}
     pacote = _modulo(rel) if rel.name == "__init__.py" else _modulo(rel)[:-1]
     imports, chamadas = [], set()
     for no in ast.walk(arvore):
@@ -49,7 +54,8 @@ def extrair(path: Path | str, raiz: Path | str, texto: str | None = None) -> dic
             elif isinstance(f, ast.Attribute):
                 chamadas.add(f.attr)
     defs = [n.name for n in arvore.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
-    return {"arquivo": rel.as_posix(), "imports": imports, "defs": defs, "chamadas": sorted(chamadas)}
+    return {"arquivo": rel.as_posix(), "imports": imports, "defs": defs, "chamadas": sorted(chamadas),
+            "simbolos": extrair_simbolos(rel.as_posix(), texto)}
 
 
 def definicoes(extracoes: list[dict]) -> dict[str, list[str]]:
@@ -173,27 +179,25 @@ def mapa_defasado(raiz: Path | str, pacote: str = "circulo") -> int:
         return 0
 
 
-def simbolos_perdidos(raiz: Path, commit_base: str, commit_atual: str, antes: list[dict],
-                      depois: dict[str, dict | None]) -> list[str]:
-    """`arquivo:nome` das definições do baseline que sumiram do mapa novo sem `def`/`class` removido no diff do
-    arquivo de `commit_base` a `commit_atual` (técnica do Understand-Anything: símbolo órfão barra a publicação)."""
-    novos = {(a, n) for a, e in depois.items() if e for n in e["defs"]}
-    orfaos = []
-    for e in antes:
-        if nomes := [n for n in e["defs"] if (e["arquivo"], n) not in novos]:
-            diff = _git(raiz, "diff", "-U0", commit_base, commit_atual, "--", e["arquivo"])
-            orfaos += [f"{e['arquivo']}:{n}" for n in nomes
-                       if not re.search(rf"^-(?:async def|def|class) {re.escape(n)}\b", diff, re.M)]
-    return orfaos
+def simbolos_perdidos(raiz: Path, commit_atual: str, antes: list[dict], depois: dict[str, dict | None]) -> list[Simbolo]:
+    """Funções, classes e métodos do baseline que sumiram do mapa novo e que o fonte em `commit_atual` ainda define
+    (técnica do Understand-Anything: só deleção confirmada no fonte passa; símbolo órfão barra a publicação)."""
+    velhos = [tuple(x) for e in antes for x in e["simbolos"]]
+    novos = [tuple(x) for e in depois.values() if e for x in e["simbolos"]]
+    fonte = {}
+    for arquivo in {a for a, _, _ in set(velhos) - set(novos)}:
+        with contextlib.suppress(subprocess.CalledProcessError):      # arquivo apagado: nada no fonte
+            fonte[arquivo] = _git(raiz, "show", f"{commit_atual}:{arquivo}")
+    return verificar_perda(velhos, novos, fonte)
 
 
 def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], list[str]]:
     """As extrações do mapa (e os arquivos reanalisados) a partir das salvas no commit-base: SKIP reaproveita tudo sem
     gravar, PARTIAL reextrai só os arquivos mudados, FULL (sem mapa salvo ou base sumida) reextrai o pacote. O
     commit-base só avança junto com o mapa, numa troca atômica do arquivo; edições ainda não commitadas são lidas do
-    disco por cima, sem entrar no salvo. Antes de gravar, símbolo do baseline sumido sem remoção no diff ganha uma
-    única reextração do commit; se continuar órfão, o mapa salvo não avança e o motivo vira lição. Fora de um
-    repositório git, extrai tudo."""
+    disco por cima, sem entrar no salvo. Antes de gravar, símbolo do baseline sumido que o fonte ainda define ganha uma
+    única reextração do commit; se continuar órfão, o mapa salvo não avança, o RELATORIO é gravado e o motivo vira
+    lição (a chamada seguinte tenta de novo). Fora de um repositório git, extrai tudo."""
     try:
         atual = _git(raiz, "rev-parse", "HEAD").strip()
         arquivo = raiz / _git(raiz, "rev-parse", "--git-path", ARQUIVO).strip()
@@ -201,6 +205,8 @@ def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], lis
         extracoes = _extracoes(raiz, pacote)
         return extracoes, [e["arquivo"] for e in extracoes]
     salvo = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else None
+    if salvo and not all("simbolos" in e for e in salvo["extracoes"]):
+        salvo = None                        # mapa de antes do índice de símbolos: refaz inteiro
     base = salvo["commit"] if salvo else None
     try:
         classe, mudados = (classificar_mudanca(raiz, base, atual, salvo["impressoes"], pacote)
@@ -209,20 +215,25 @@ def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], lis
         classe, mudados, base = FULL, {}, None     # base sumida: não há diff contra o que conferir perdas
     sujos = {a for a in _git(raiz, "diff", "--name-only", "-z", "HEAD", "--", pacote).split("\0")
              + _git(raiz, "ls-files", "-o", "--exclude-standard", "-z", "--", pacote).split("\0") if a.endswith(".py")}
+    relatorio = arquivo.with_name(RELATORIO)
     if classe == SKIP:
+        relatorio.unlink(missing_ok=True)
         return _no_disco(raiz, salvo["extracoes"], sujos, [])
     if classe == PARTIAL:
         por_arquivo = {e["arquivo"]: e for e in salvo["extracoes"]} | mudados
     else:                                   # o disco, menos o que ainda não foi commitado: o salvo é o do commit
         por_arquivo = {e["arquivo"]: e for e in _extracoes(raiz, pacote)} | {a: _no_commit(raiz, atual, a) for a in sujos}
-    if base and (orfaos := simbolos_perdidos(raiz, base, atual, salvo["extracoes"], por_arquivo)):
-        por_arquivo |= {a: _no_commit(raiz, atual, a) for a in {o.rsplit(":", 1)[0] for o in orfaos}}
-        if orfaos := simbolos_perdidos(raiz, base, atual, salvo["extracoes"], por_arquivo):
+    if base and (orfaos := simbolos_perdidos(raiz, atual, salvo["extracoes"], por_arquivo)):
+        por_arquivo |= {a: _no_commit(raiz, atual, a) for a in {o[0] for o in orfaos}}
+        if orfaos := simbolos_perdidos(raiz, atual, salvo["extracoes"], por_arquivo):
             from .licoes import Licoes
+            relatorio.write_text(json.dumps({"base": base, "commit": atual, "perdidos": orfaos}), encoding="utf-8")
             Licoes(s).verificar("mapa:simbolos", False, sujeito=f"mapa {base[:7]}..{atual[:7]}",
-                                motivo="símbolo sumiu do mapa sem remoção no diff: " + ", ".join(orfaos[:10]),
+                                motivo="símbolo sumiu do mapa e continua no fonte: "
+                                + ", ".join(f"{a}:{n}" for a, _, n in orfaos[:10]),
                                 assinatura="mapa:simbolo_orfao")
             return _no_disco(raiz, salvo["extracoes"], sujos, [])
+    relatorio.unlink(missing_ok=True)
     extracoes = [por_arquivo[a] for a in sorted(por_arquivo) if por_arquivo[a] is not None]
     temp = arquivo.with_suffix(".tmp")
     temp.write_text(json.dumps({"commit": atual, "impressoes": {e["arquivo"]: impressao(e) for e in extracoes},
