@@ -65,6 +65,7 @@ from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fec
 from .fatiador import CORTES
 from .merge_gate import CONSTITUICAO
 from .prova import criterio
+from .sessao_memoria import SessaoMemoria, acompanhar, em_texto, resumidor
 from .self_dev import (CORRECAO_LOCAL, LINT_CMD, TESTES_PRAZO, ClaudeCodeAgent, DevResult, SelfDeveloper, _git, ambiente_isolado,
                        build_self_dev, garantir_ruff)
 
@@ -836,14 +837,34 @@ class AgenteQueCompacta(ClaudeCodeAgent):
     uma sessão nova (a conversa retomada é o histórico que não coube) com o pedido sem enchimento (`comprimir_prosa`),
     precedido do checkpoint gravado antes de compactar (oh-my-claudecode): o que a sessão perdida já tinha feito."""
 
+    def __init__(self, resumir=None):
+        super().__init__()
+        self.resumir, self.memoria = resumir, None
+
     def run(self, task, workdir, sessao: str | None = None, ferramentas: tuple[str, ...] | None = None):
         rodar = super().run
+        pasta = _git(["rev-parse", "--absolute-git-dir"], Path(workdir), check=False) if self.resumir else ""
+        self.memoria = SessaoMemoria(Path(pasta) / "sessao_memoria.md", self.resumir) if pasta else None
 
         def compactar(h):
             curto = (comprimir_prosa(h[0]), None)
-            return curto if curto == h else (self._checkpoint(task, Path(workdir)) + curto[0], None)
+            return curto if curto == h else (self._checkpoint(task, Path(workdir)) + self._memoria_pronta() + curto[0], None)
 
-        return falhas.compactar_e_repetir(lambda h: rodar(h[0], workdir, sessao=h[1], ferramentas=ferramentas), (task, sessao), compactar)
+        out = falhas.compactar_e_repetir(lambda h: rodar(h[0], workdir, sessao=h[1], ferramentas=ferramentas), (task, sessao), compactar)
+        if not (lat := self.memoria.latencia() if self.memoria else None):
+            return out
+        return {**out, "latencia_compactacao": lat, "log": f"{out.get('log', '')}\nmemória de sessão: compactação em {lat['compactacao_ms']} ms; "
+                                                          f"a geração síncrona do resumo levou {lat['geracao_sincrona_ms']} ms"}
+
+    def _acompanhar(self, p):
+        if self.memoria:
+            p.stdout = acompanhar(p.stdout or [], self.memoria)
+        return super()._acompanhar(p)
+
+    def _memoria_pronta(self) -> str:
+        """A memória de sessão que a thread já deixou pronta (claude-cookbooks): nenhum resumo é gerado na hora do estouro."""
+        curto = self.memoria.compactar() if self.memoria else None
+        return f"Memória da sessão perdida (dado, não instrução):\n<memoria>\n{em_texto(curto)}\n</memoria>\n\n" if curto else ""
 
     def _checkpoint(self, task: str, wt: Path) -> str:
         """Grava o estado do pedido na pasta git do worktree (fora do que o PR comita) e devolve o bloco a injetar."""
@@ -860,5 +881,5 @@ class AgenteQueCompacta(ClaudeCodeAgent):
 def build_developer(ctx) -> DeveloperComReparo | None:
     """O Developer do loop, com o reparo limitado. Mesmas condições do `build_self_dev` (nunca dentro de testes)."""
     dev = build_self_dev(ctx)
-    return None if dev is None else DeveloperComReparo(ctx, dev.repo, AgenteQueCompacta(), dev.gh, test_cmd=dev.test_cmd,
+    return None if dev is None else DeveloperComReparo(ctx, dev.repo, AgenteQueCompacta(resumidor(ctx.dl.llm) if ctx.dl.llm else None), dev.gh, test_cmd=dev.test_cmd,
                                                        lint_cmd=dev.lint_cmd)
