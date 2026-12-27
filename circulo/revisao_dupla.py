@@ -10,11 +10,13 @@ Só o Jev remoto opina: a regra local não lê diff, e sem opinião o Validador 
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
 from .decision import DecisionLayer, Question
 from .state import Store
+from .vistos import chave_canonica
 
 PORTAO = "revisão dupla (Validador + Jev)"
 PREFIXO = "dupla_"
@@ -60,19 +62,49 @@ def opinar(dl: DecisionLayer, item: dict, diff: str) -> dict | None:
     return {"aprovado": not achados, "achados": achados, "notas": notas}
 
 
+INCOMPLETA = "revisão incompleta"   # o revisor estourou o teto de tentativas ou não deu veredito: nunca conta como 'ok'
+_NOTA = re.compile(r"=\d+(?:\.\d+)?")
+
+
+def veredito_seguro(valor) -> str:
+    """'ok' só com aprovação explícita; veredito ausente, desconhecido ou que não deu para ler é 'concerns'."""
+    return "ok" if valor is True or valor == "ok" else "concerns"
+
+
+def _por_id(achados) -> dict[str, str]:
+    """{id: achado}. O id é a chave canônica do texto sem a nota do Jev; lista malformada não tem achado nenhum."""
+    if not isinstance(achados, list):
+        return {}
+    return {k: a for a in achados if isinstance(a, str) and (k := chave_canonica(_NOTA.sub("", a)))}
+
+
+def ids_de(achados) -> list[str]:
+    return list(_por_id(achados))
+
+
 def combinar(store: Store, item_id: int | None, wt: Path, v: dict, jev: dict | None) -> dict:
-    """Junta os dois vereditos em `v` (aprovado só se os dois aprovam), grava a rodada e marca `revisao_dupla`."""
+    """Junta os dois vereditos em `v` (aprovado só se os dois aprovam), grava a rodada e marca `revisao_dupla`.
+    `continuidade` compara os achados com os da rodada anterior do item: resolvidos, novos e persistentes."""
     store.x(ESQUEMA)
     aprovado = v["aprovado"] and (jev is None or jev["aprovado"])
-    anteriores = [r["decisao"] for r in store.q("SELECT decisao FROM revisao_dupla WHERE item IS ? ORDER BY id", (item_id,))]
+    linhas = store.q("SELECT decisao, achados FROM revisao_dupla WHERE item IS ? ORDER BY id", (item_id,))
+    anteriores = [r["decisao"] for r in linhas]
     corte = max((i for i, d in enumerate(anteriores) if d != "corrigir"), default=-1)
     rodada = len(anteriores) - corte
     decisao = "acordo" if aprovado else ("devolver" if rodada >= TETO else "corrigir")
     problemas = [*v["problemas"], *(jev["achados"] if jev else [])]
+    try:
+        antes = _por_id(json.loads(linhas[-1]["achados"])) if linhas else {}
+    except ValueError:
+        antes = {}
+    agora = _por_id(problemas)
+    continuidade = {"resolvidos": [a for k, a in antes.items() if k not in agora],
+                    "novos": [a for k, a in agora.items() if k not in antes],
+                    "persistentes": [a for k, a in agora.items() if k in antes]}
     store.x("INSERT INTO revisao_dupla(item, wt, rodada, llm, jev, decisao, achados, created_at) VALUES(?,?,?,?,?,?,?,?)",
             (item_id, str(Path(wt).resolve()), rodada, int(v["aprovado"]), None if jev is None else int(jev["aprovado"]),
              decisao, json.dumps(problemas, ensure_ascii=False), time.time()))
-    return {**v, "aprovado": aprovado, "problemas": problemas, "revisao_dupla": decisao}
+    return {**v, "aprovado": aprovado, "problemas": problemas, "revisao_dupla": decisao, "continuidade": continuidade}
 
 
 def portao(store: Store, item_id: int | None, wt: Path):
