@@ -245,9 +245,9 @@ def test_simbolo_com_def_removido_no_diff_mas_vivo_no_fonte_bloqueia_grava_o_rel
     assert json.loads(relatorio.read_text()) == {"base": json.loads(antes)["commit"], "commit": atual,
                                                  "perdidos": [["pkg/solta.py", "funcao", "nada"]]}
     solta.write_text(corpo)
-    _commit(raiz)
-    mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")                 # fonte legível e mesma estrutura: SKIP
-    assert salvo.read_text() == antes and not relatorio.exists()
+    atual = _commit(raiz)
+    mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")                 # fonte legível, assinatura nova: PARTIAL
+    assert json.loads(salvo.read_text())["commit"] == atual and not relatorio.exists()
     solta.write_text(corpo + "y = (\n")
     _commit(raiz)
     mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
@@ -269,6 +269,43 @@ def test_mapa_salvo_sem_simbolos_e_refeito_inteiro(repo_git):
     assert "vazio" in mapa.para_tarefa(s, raiz, "mudar pkg/solta.py", pacote="pkg")
     gravado = {e["arquivo"]: e["simbolos"] for e in json.loads(salvo.read_text())["extracoes"]}
     assert gravado["pkg/base.py"] == [["pkg/base.py", "funcao", "soma"]]
+
+
+def test_pr_de_tres_arquivos_so_reanalisa_o_de_assinatura_mudada_e_gasta_menos_da_metade_dos_tokens(repo_git, monkeypatch):
+    raiz, s, texto, salvo = repo_git
+    monkeypatch.setattr(mapa, "_extracoes", lambda *a: pytest.fail("PR de até 3 arquivos não reanalisa o pacote"))
+    pkg = raiz / "pkg"
+    (pkg / "base.py").write_text('# soma\ndef soma(\n    a,\n    b,\n):\n    """Soma."""\n\n    return (a + b)  # ok\n')
+    (pkg / "meio.py").write_text("from .base import soma  # usa a base\n\n\ndef dobro( x ):\n    return soma(x,x)\n")
+    (pkg / "solta.py").write_text((pkg / "solta.py").read_text() + "\n# fim\n")
+    _commit(raiz)                                            # 3 arquivos, só comentário, docstring e formatação
+    (relatorio := salvo.with_name(mapa.RELATORIO)).write_text("{}")
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto
+    assert s.get("mapa_tokens")["reanalisado"] == 0          # nenhum token de arquivo relido
+    assert not relatorio.exists()                            # SKIP com o fonte legível apaga o relatório de perda
+    (pkg / "base.py").write_text("# soma dois\ndef soma(a, b):\n    return a + b\n")
+    (pkg / "meio.py").write_text("from .base import soma\n\n\ndef dobro(x):\n    return soma(x, x)  # dobra\n")
+    (pkg / "solta.py").write_text("import json\n\n\ndef nada(padrao=None):\n    return json.dumps({})\n")
+    atual = _commit(raiz)                                    # 3 arquivos de novo; só solta.py muda a assinatura
+    base = json.loads(salvo.read_text())
+    classe, mudados = mapa.classificar_mudanca(raiz, base["commit"], atual, base["impressoes"], "pkg")
+    assert (classe, list(mudados)) == (mapa.PARTIAL, ["pkg/solta.py"])
+    mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
+    medida = s.get("mapa_tokens")
+    assert 0 < medida["reanalisado"] <= 0.5 * medida["pacote"]      # queda de pelo menos 50% nos tokens relidos
+    assert json.loads(salvo.read_text())["commit"] == atual
+
+
+def test_politica_de_impressao_mudada_refaz_o_mapa_inteiro_e_a_mesma_politica_reaproveita(repo_git, monkeypatch):
+    raiz, s, texto, salvo = repo_git
+    assert json.loads(salvo.read_text())["politica"] == mapa.POLITICA
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto
+    assert s.get("mapa_tokens")["reanalisado"] == 0          # mesma política, mesmo commit: nada é lido de novo
+    monkeypatch.setattr(mapa, "POLITICA", mapa.POLITICA + 1)
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto
+    medida = s.get("mapa_tokens")
+    assert medida["reanalisado"] == medida["pacote"] > 0     # impressões da política antiga não valem: FULL
+    assert json.loads(salvo.read_text())["politica"] == mapa.POLITICA
 
 
 def test_mapa_tres_commits_atras_do_head(repo_git):
