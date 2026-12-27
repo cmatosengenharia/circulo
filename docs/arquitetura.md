@@ -55,7 +55,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `criterio_aceite.py` | 185 | Critério de aceite verificável por pedido: o Arquiteto define, o portão confere, o PR mostra ✓/✗. |
 | `curador_licoes.py` | 239 | Curador de lições (pergunta do conselho #190): a lição que cita um node id de pytest que não existe em tests/ não tem o que corrigir. Ela fecha (`obsoleta`) com a causa e reabre se o teste citado aparecer. |
 | `custo.py` | 146 | Custo do Developer por desfecho do item: quanto do gasto virou PR e quanto foi para item sem PR. |
-| `dado_externo.py` | 27 | Fronteira instrução/dado em entradas de terceiros (academic-research-skills, PR #893). |
+| `dado_externo.py` | 28 | Fronteira instrução/dado em entradas de terceiros (academic-research-skills, PR #893). |
 | `daily.py` | 140 | Pauta da daily às 8h, por assunto: o que fiz ontem (das notas), o que farei hoje (pendências) e o que me bloqueia. |
 | `decision.py` | 1000 | DecisionLayer — Jev First: todo ponto do círculo que vai gastar recurso pergunta primeiro aqui. JevHttpClient (API da TypeSafe, POST /v1/systemone) e LocalJev (regra determinística) têm o MESMO contrato. |
 | `decisoes.py` | 62 | Log de decisões que só cresce, por pedido, em JSONL (OpenMontage, decision_log.json e skills/meta/reviewer.md). |
@@ -67,7 +67,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `digest_semanal.py` | 150 | Digest semanal do que o time ganhou: os PRs de produto mergeados em 7 dias, cada um com o pedido ou a pergunta de origem e o antes/depois da métrica que a motivou. PR de produto sem origem sai marcado 'sem pedido', nunca omitido: o buraco no rastro é o que o time precisa ver. Cada leitura (`circulo digest`) fica em `digest_leituras`. O idle publica o digest uma vez por semana (`publicar`); com a fração de produto abaixo da meta, o próximo roteiro parte de uma pergunta de produto (`prioriza_produto`, lido pelo Indagador). `markdown` é a versão 'para o time' (o que entrou, quem pediu, tempo pedido→merge), servida em /api/digest?formato=md e copiada pelo botão de Meu trabalho. |
 | `disjuntor.py` | 128 | Disjuntor de LLM: a conta sem crédito ("credit balance is too low") não volta sozinha, e cada chamada repetida só gasta tentativa e enche o log de falhas do Developer. |
 | `doctor.py` | 108 | `circulo doctor`: confere o que o loop precisa na máquina (Python, git, Claude Code, Jev, GitHub) e diz exatamente o que falta, com o comando que corrige. |
-| `documentador.py` | 339 | O Redator técnico: documentação profissional do loop, gerada do que o loop é e do que ele fez, publicada por PR. |
+| `documentador.py` | 346 | O Redator técnico: documentação profissional do loop, gerada do que o loop é e do que ele fez, publicada por PR. |
 | `duvidas.py` | 132 | Dúvidas do Jev viram estudo: a pergunta que o Jev não soube classificar vai para o Arquiteto antes de voltar a ele. |
 | `eficacia.py` | 131 | Veredito de eficácia por PR mergeado: o critério de sucesso do item melhorou de verdade ou só oscilou? |
 | `engine.py` | 639 | Motor genérico de projetos: o "kit geral" que atende qualquer tipo de pedido. |
@@ -131,6 +131,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `limite_uso.py` | 100 | Limite de uso do Claude Code: até quando não chamar a LLM, lido da própria mensagem de erro. |
 | `links.py` | 130 | Catálogo de links da empresa por assunto: colo o link com um rótulo curto e acho em segundos. |
 | `lint_fix.py` | 79 | Autofix determinístico do lint do CI nos testes alterados, antes do commit do Developer: só o que sobra vai para a LLM. |
+| `lint_prompts.py` | 60 | Lint dos prompts e comandos do próprio loop (tools/lint_skills.py de ai-job-search, reimplementado; lá o alvo são .claude/commands e .claude/skills, aqui o prompt é a string de várias linhas, em aspas triplas, de circulo/ e fabrica/). Cada violação sai como `arquivo:linha: motivo`: prompt que cita arquivo do repositório ou comando `circulo <nome>` que não existe, placeholder sem preencher e comando da CLI sem `help`. Só lê (tokenize e ast); docstring e string de uma linha (dado, fixture) ficam de fora. |
 | `llm.py` | 345 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
 | `llm_cache.py` | 86 | Cache exato das respostas da LLM, por (neurônio + modelo + prompt normalizado), com TTL curto. |
 | `loop.py` | 900 | O círculo: loop infinito, Jev First, retoma de onde parou, pausa só por orçamento. |
@@ -147,7 +148,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `money.py` | 45 | Dinheiro sempre em centavos (int). Nunca float. |
 | `motivo.py` | 141 | Motivo tipado de recusa/parada (pergunta #269): por que um PR foi recusado ou um item parou, em três campos. |
 | `mutacao.py` | 156 | Teste de mutação do Validador (porte do benchmark do ponytail, github.com/DietrichGebert/ponytail, benchmarks/results/2026-10-07-agentic.md): sobre as linhas que o PR adicionou injeta-se um bug pequeno (comparação invertida, `if` removido, +1 numa constante inteira), rodam-se os testes do próprio PR numa cópia temporária e o mutante conta como pego se o teste falha. No máximo MAX_MUTANTES por PR. |
-| `neuronios.py` | 304 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
+| `neuronios.py` | 306 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
 | `nomes.py` | 71 | Os nomes dos agentes, num lugar só, para todas as telas falarem a mesma língua. |
 | `norte.py` | 181 | Norte: para onde o loop evolui, em resultados mensuráveis — não em erros. |
 | `observabilidade.py` | 385 | Observabilidade do loop: sinais de ouro, SLOs com orçamento de erro, métricas no padrão Prometheus e exportação OTLP. |
@@ -178,6 +179,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `prova.py` | 72 | Prova de melhora por item mergeado (pergunta do conselho #57): a métrica do critério de sucesso do item, lida no planejamento (antes) e 7 dias depois do merge (depois), gravada na trilha (`elos`: item:N → medicao:N:antes|depois). |
 | `questionador.py` | 52 | A chave de deduplicação da pergunta sobre a falha de um neurônio: métrica + neurônio + causa dominante. |
 | `rastro.py` | 451 | Rastreabilidade de ponta a ponta: de onde veio cada mudança do loop até a prova de que ela funciona rodando. |
+| `recibos.py` | 83 | Retomada por recibos de lote e publicação transacional. Técnica de Understand-Anything (complete-batch.mjs, finalize-full.mjs, recover-publication.mjs). |
 | `reconciliacao.py` | 47 | Reconciliação de contagem e bloco de procedência de uma coleta externa (database-lookup de K-Dense-AI/scientific-agent-skills). |
 | `rede_fechada.py` | 36 | Rede externa fechada nos testes (lição #19). |
 | `registro.py` | 105 | Registro estruturado das chamadas de LLM. |
@@ -198,6 +200,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `rodadas_revisao.py` | 76 | Rodadas de comentário de revisão até o merge (pergunta do conselho #446): só mede. |
 | `rotacao.py` | 22 | Rotação anti-repetição (técnica de hallmark, reimplementada pela descrição): o Fabricante não entrega duas vezes seguidas a mesma forma de página ao mesmo cliente. Log por cliente num kv; `sortear` exclui as últimas entregas (todas menos uma das opções) e escolhe por semente, de forma determinística. |
 | `saida_json.py` | 72 | Contrato de saída JSON de um papel (lição #22): as chaves obrigatórias do esquema chegam inteiras, ou um motivo tipado. |
+| `saneamento.py` | 60 | Gate determinístico de texto não confiável (técnica do ai-job-search, tools/posting_guard.py, reimplementada). |
 | `scripts_repetidos.py` | 56 | 'Congelar código repetido em script' (awesome-claude-skills, skill-creator Step 2): o trecho que o Developer reescreve em tarefas repetidas vai para scripts/ e passa a ser chamado pelo caminho, sem entrar no contexto. |
 | `segredos.py` | 121 | Gate determinístico de segredos no diff do PR (pedido #827, fatia 1). |
 | `self_dev.py` ⚖️ | 899 | Developer do projeto zero: o círculo corrigindo o próprio código. |

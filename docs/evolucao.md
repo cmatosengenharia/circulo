@@ -50,10 +50,14 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 88 · **correcao** 46 · **documentacao** 28 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
+Por tipo: **funcionalidade** 87 · **correcao** 46 · **seguranca** 28 · **documentacao** 27 · **observabilidade** 9 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #528 | 27/12/2026 | correcao (32%) | — | Portar o lint de skills e comandos no CI de ai-job-search: o loop reprova PR que quebra o contrato… | item #521 (referencia) |
+| #527 | 27/12/2026 | correcao (28%) | sim | Portar a deduplicação por chave canônica em script de ai-job-search: o loop descarta pedidos e perguntas repet | item #520 (referencia) |
+| #526 | 27/12/2026 | seguranca (42%) | sim | Portar o gate determinístico de texto não confiável de ai-job-search: o loop higieniza pedidos e issues antes  | item #519 (referencia) |
+| #525 | 27/12/2026 | seguranca (78%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #524 | 27/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #523 | 27/12/2026 | documentacao (98%) | sim | Portar a detecção de mudança por impressão estrutural de Understand-Anything: o loop só chama o LLM… | item #518 (referencia) |
 | #522 | 27/12/2026 | funcionalidade (96%) | sim | Portar a retomada por recibos de lote e a publicação transacional de Understand-Anything: o loop grava resulta | item #517 (referencia) |
@@ -250,7 +254,3 @@ Por tipo: **funcionalidade** 88 · **correcao** 46 · **documentacao** 28 · **s
 | #320 | 01/11/2026 | funcionalidade (98%) | sim | Developer em paralelo (2 worktrees) com partição por pegada de arquivos no Escalador | pergunta do cassio: “Developer em paralelo: quando há 3 ou mais itens de produto estudados na fila, o” |
 | #319 | 01/11/2026 | funcionalidade (90%) | sim | Produto novo: gerar repositório a partir de modelos por tipo, com `circulo init` e primeiro pedido | pergunta do cassio: “Produto que cria produtos: missão do tipo "produto novo" gera um repositório nov” |
 | #318 | 01/11/2026 | funcionalidade (100%) | sim | Garimpo: triagem por pontos (licença, atividade, estrelas) e Jev só para aderência, ordenando a fila | pergunta do cassio: “Garimpo com Jev: cada repositório achado no garimpo passa pelo Jev (pergunta gar” |
-| #317 | 01/11/2026 | funcionalidade (71%) | sim | Validador com Playwright headless por tela: reprova PR com id quebrado ou erro de console | pergunta do cassio: “Frontend medido: instrumentar o painel (cliques por card, telas abertas, tempo a” |
-| #316 | 01/11/2026 | correcao (63%) | sim | Lição #72: developer:abrir_pr: --> tests/test_vigia_drena.py:93:89 | item #182 (erro) |
-| #315 | 01/11/2026 | correcao (87%) | — | Retrospectivo diário: até 3 práticas em docs/PRATICAS.md e kv praticas, com remoção por resultado | pergunta do cassio: “Autoevolução: retrospectivo diário → manual de práticas. Uma vez por dia o loop ” |
-| #314 | 01/11/2026 | documentacao (81%) | — | Veredito de experimento: regra z-score local primeiro, Jev só na fronteira (corte 0,6) | pergunta do cassio: “Autoevolução: o Jev julga o experimento. Para cada experimento fechado, o Jev de” |

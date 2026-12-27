@@ -26,8 +26,8 @@ código (`circulo/jev_cobertura.py`). Tipos: **noul** (probabilidade de uma afir
 | `decision.py:802` | noul | português | Vale a pena gastar ~{…} tokens agora na ação '{…}'? |
 | `decision.py:816` | noul | português | A evidência justifica aplicar esta evolução de nível '{…}' agora? |
 | `decision.py:948` | score | português |  |
-| `documentador.py:98` | choice | inglês | What kind of change is delivery `entregas.{…}.titulo` (files `entregas.{…}.arquivos`)? |
-| `documentador.py:99` | noul | inglês | Delivery `entregas.{…}.titulo` changes what the human sees or does in the panel or in the loop's behaviour. |
+| `documentador.py:100` | choice | inglês | What kind of change is delivery `entregas.{…}.titulo` (files `entregas.{…}.arquivos`)? |
+| `documentador.py:101` | noul | inglês | Delivery `entregas.{…}.titulo` changes what the human sees or does in the panel or in the loop's behaviour. |
 | `engine.py:175` | score | português | Valor do próximo ciclo para “{…}” (nota atual {…}) |
 | `engine.py:222` | choice | português | Qual projeto ganha mais com o próximo ciclo (maior melhoria esperada por custo)? |
 | `engine.py:320` | noul | português | Este achado é relevante para o pedido e verificável? {…} |
