@@ -50,10 +50,13 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 90 · **correcao** 46 · **documentacao** 26 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
+Por tipo: **funcionalidade** 88 · **correcao** 46 · **documentacao** 28 · **seguranca** 26 · **observabilidade** 9 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #524 | 27/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #523 | 27/12/2026 | documentacao (98%) | sim | Portar a detecção de mudança por impressão estrutural de Understand-Anything: o loop só chama o LLM… | item #518 (referencia) |
+| #522 | 27/12/2026 | funcionalidade (96%) | sim | Portar a retomada por recibos de lote e a publicação transacional de Understand-Anything: o loop grava resulta | item #517 (referencia) |
 | #521 | 27/12/2026 | correcao (60%) | sim | Portar o portão de perda de símbolos na reanálise incremental de Understand-Anything: o loop bloqueia a public | item #516 (referencia) |
 | #520 | 27/12/2026 | correcao (35%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #519 | 27/12/2026 | correcao (51%) | sim | Questionador: consultar a chave de deduplicação antes da chamada ao LLM, não depois | pergunta do editor_de_perguntas: “A pergunta sobre o loop:progresso foi gerada 4 vezes (#527, #999, #1116, #1625) ” |
@@ -251,6 +254,3 @@ Por tipo: **funcionalidade** 90 · **correcao** 46 · **documentacao** 26 · **s
 | #316 | 01/11/2026 | correcao (63%) | sim | Lição #72: developer:abrir_pr: --> tests/test_vigia_drena.py:93:89 | item #182 (erro) |
 | #315 | 01/11/2026 | correcao (87%) | — | Retrospectivo diário: até 3 práticas em docs/PRATICAS.md e kv praticas, com remoção por resultado | pergunta do cassio: “Autoevolução: retrospectivo diário → manual de práticas. Uma vez por dia o loop ” |
 | #314 | 01/11/2026 | documentacao (81%) | — | Veredito de experimento: regra z-score local primeiro, Jev só na fronteira (corte 0,6) | pergunta do cassio: “Autoevolução: o Jev julga o experimento. Para cada experimento fechado, o Jev de” |
-| #313 | 01/11/2026 | funcionalidade (63%) | sim | Fábrica: o digest semanal existente ganha uma versão 'para o time' em markdown copiável (o que… | pergunta do cassio: “Fábrica: o digest semanal existente ganha uma versão 'para o time' em markdown c” |
-| #312 | 01/11/2026 | funcionalidade (81%) | sim | Experimento universal: item com hipótese, métrica, margem e janela; Vigia mede e grava veredito | pergunta do cassio: “Autoevolução: experimento universal. Todo item do loop carrega hipótese + métric” |
-| #311 | 01/11/2026 | funcionalidade (75%) | sim | Fábrica: `[tool.circulo.etapas]` do repositório cliente roda em cada etapa (kit.checar) e o… | pergunta do cassio: “Fábrica: `[tool.circulo.etapas]` do repositório cliente roda em cada etapa (kit.” |

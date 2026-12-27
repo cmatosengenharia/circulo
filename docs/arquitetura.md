@@ -134,7 +134,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `llm.py` | 345 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
 | `llm_cache.py` | 86 | Cache exato das respostas da LLM, por (neurônio + modelo + prompt normalizado), com TTL curto. |
 | `loop.py` | 900 | O círculo: loop infinito, Jev First, retoma de onde parou, pausa só por orçamento. |
-| `mapa.py` | 296 | Mapa do repositório por AST (técnica do graphify, reimplementada com o `ast` da stdlib): imports, definições e chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vizinho dos arquivos-alvo do item. |
+| `mapa.py` | 299 | Mapa do repositório por AST (técnica do graphify, reimplementada com o `ast` da stdlib): imports, definições e chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vizinho dos arquivos-alvo do item. |
 | `medico.py` | 338 | O Médico do loop: plano de controle que diagnostica gargalos por PADRÃO medido e responde pela escada mais barata. |
 | `memoria.py` | 495 | Memória de trabalho do time: o que o círculo já viu, recuperado por relevância na hora em que um agente precisa. |
 | `memoria_sync.py` | 57 | Exportar/importar a memória do loop (lições) entre repositórios, com a mescla por data de atualização do NextChat. |
