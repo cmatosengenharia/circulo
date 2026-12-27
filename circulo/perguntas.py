@@ -571,10 +571,14 @@ def gerar(ctx) -> list[int]:
     esgotado = max((p.score for p in Conselho(ctx).candidatas()), default=0) < ESGOTADO
     if llm is None or not _gerar_devido(s, esgotado):
         return []
-    s.set("conselho_gerado", {"em": agora})
     medidas = {k: fn(s, agora) for k, (_, fn) in METRICAS.items()}
     catalogo = {k: {"mede": METRICAS[k][0], "valor_agora": round(v, 2)} for k, (v, ev) in medidas.items()
-                if not questionador.respondidas(s, {"metrica": k, **ev}, agora=agora)}    # chave já respondida: não pergunta de novo
+                if not questionador.respondidas(s, {"metrica": k, **ev}, agora=agora, de=questionador.da_entrada)}    # chave já respondida: não pergunta de novo
+    entrada = questionador.entrada({k: medidas[k][1] for k in catalogo})
+    hoje = {e: em for e, em in ((s.get("conselho_gerado") or {}).get("entradas") or {}).items() if agora - em < GERAR_A_CADA}
+    if not catalogo or entrada in hoje:
+        return []                                      # nenhuma chave sem resposta, ou a entrada já foi perguntada hoje: sem LLM
+    s.set("conselho_gerado", {"em": agora, "entradas": {**hoje, entrada: agora}})
     existentes = [r["texto"] for r in s.q("SELECT texto FROM perguntas_modelo")] + \
                  [p.texto for p in Conselho(ctx).candidatas()]
     placar = Conselho(ctx).pesos()
