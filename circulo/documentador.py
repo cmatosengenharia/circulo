@@ -20,12 +20,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import nomes, praticas
+from . import nomes, praticas, recibos
 from .state import Store
 
 KV = "documentador"
 A_CADA = 24 * 3600
 MERGES_PARA_RODAR = 1
+LOTE = 5                                 # entregas por pergunta ao Jev: a queda no meio refaz só os lotes sem recibo
 BRANCH_PREFIX = "circulo/docs-"
 TIPOS = {"funcionalidade": "o loop passa a fazer algo que não fazia (agente, tela, caminho novo)",
          "correcao": "conserta um erro, uma lição ou um comportamento errado que já existia",
@@ -89,20 +90,27 @@ def classificar(ctx, lista: list[dict]) -> dict[int, dict]:
     """{pr: {"tipo", "conf", "visivel", "fonte"}} — cache em kv; só o que ainda não foi classificado vai ao Jev."""
     s = ctx.store
     cache = dict(s.get("documentador_tipos") or {})
-    novos = [e for e in lista if str(e["pr"]) not in cache]
-    if novos:
+    novos = [e for e in lista if str(e["pr"]) not in cache][:24]
+
+    def lote(entregas: list[dict]) -> dict[str, dict]:
         from .decision import SN, Question
         qs, estado = {}, {"entregas": []}
-        for i, e in enumerate(novos[:24]):
+        for i, e in enumerate(entregas):
             estado["entregas"].append({"titulo": e["titulo"], "arquivos": [a.split("/")[-1] for a in e["arquivos"][:8]], "origem": e["origem"] or ""})
             qs[f"doc_tipo_{i}"] = Question("choice", f"What kind of change is delivery `entregas.{i}.titulo` (files `entregas.{i}.arquivos`)?", dict(TIPOS))
             qs[f"doc_visivel_{i}"] = Question("noul", f"Delivery `entregas.{i}.titulo` changes what the human sees or does in the panel or in the loop's behaviour.",
                                               SN("the title names a screen, a button, a message, a new agent or a change in what the loop decides or when",
                                                  "the change is internal: tests, refactor, metrics plumbing, a fix nobody would notice"))
-        out = ctx.dl.ask_many(estado, qs)
-        for i, e in enumerate(novos[:24]):
+        out, tipos = ctx.dl.ask_many(estado, qs), {}
+        for i, e in enumerate(entregas):
             t, v = out[f"doc_tipo_{i}"], out[f"doc_visivel_{i}"]
-            cache[str(e["pr"])] = {"tipo": str(t.value), "conf": round(float(t.confidence), 3), "visivel": float(v.value) >= 0.5, "fonte": t.source}
+            tipos[str(e["pr"])] = {"tipo": str(t.value), "conf": round(float(t.confidence), 3), "visivel": float(v.value) >= 0.5, "fonte": t.source}
+        return tipos
+
+    if novos:
+        lotes = {f"tipos-{i // LOTE}": novos[i:i + LOTE] for i in range(0, len(novos), LOTE)}
+        for tipos in recibos.em_lotes(ctx.data_dir / KV, lotes, lote).values():
+            cache.update(tipos)
         s.set("documentador_tipos", cache)
     return {e["pr"]: cache.get(str(e["pr"]), {"tipo": "funcionalidade", "conf": 0.0, "visivel": False, "fonte": "nenhuma"}) for e in lista}
 
@@ -281,9 +289,7 @@ def publicar(ctx, repo: Path, docs: dict[str, str], gh=None) -> dict[str, Any]:
     s = ctx.store
     tem_remoto = bool(_git(["remote"], repo, check=False))
     if not tem_remoto or gh is None:
-        for caminho, texto in docs.items():
-            (repo / caminho).parent.mkdir(parents=True, exist_ok=True)
-            (repo / caminho).write_text(texto, encoding="utf-8")
+        recibos.publicar(ctx.data_dir / KV, repo, docs)
         return {"modo": "local", "arquivos": sorted(docs)}
     from .pre_pr import ADIAR, antes_de_abrir
     d = antes_de_abrir(s, gh)
@@ -322,6 +328,7 @@ def rodar(ctx, repo: Path | None = None, gh=None) -> dict[str, Any] | None:
     repo = repo or (Path(os.environ["CIRCULO_REPO_DIR"]) if os.environ.get("CIRCULO_REPO_DIR") else None)
     if repo is None or not (repo / "pyproject.toml").exists():
         return None
+    recibos.recuperar(ctx.data_dir / KV, repo)
     docs = gerar(ctx, repo)
     r = publicar(ctx, repo, docs, gh)
     ultimo = s.one("SELECT COALESCE(MAX(number),0) m FROM prs WHERE status='mergeado' AND COALESCE(branch,'') NOT LIKE ?", (BRANCH_PREFIX + "%",))["m"] \
