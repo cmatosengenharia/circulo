@@ -233,6 +233,44 @@ def test_simbolo_perdido_sem_remocao_no_diff_bloqueia_com_uma_so_nova_tentativa(
     assert lic and "pkg/base.py:soma" in lic["descricao"]
 
 
+def test_simbolo_com_def_removido_no_diff_mas_vivo_no_fonte_bloqueia_grava_o_relatorio_e_aceita_nova_tentativa(repo_git):
+    raiz, s, texto, salvo = repo_git
+    antes = salvo.read_text()
+    solta, relatorio = raiz / "pkg" / "solta.py", salvo.with_name(mapa.RELATORIO)
+    corpo = "import json\n\n\ndef nada(x):\n    return json.dumps({})\n"       # assinatura mudou: `-def nada():` no diff
+    solta.write_text(corpo + "y = (\n")
+    atual = _commit(raiz)
+    assert mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg") == texto
+    assert salvo.read_text() == antes                          # o índice com a perda falsa não é publicado
+    assert json.loads(relatorio.read_text()) == {"base": json.loads(antes)["commit"], "commit": atual,
+                                                 "perdidos": [["pkg/solta.py", "funcao", "nada"]]}
+    solta.write_text(corpo)
+    _commit(raiz)
+    mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")                 # fonte legível e mesma estrutura: SKIP
+    assert salvo.read_text() == antes and not relatorio.exists()
+    solta.write_text(corpo + "y = (\n")
+    _commit(raiz)
+    mapa.para_tarefa(s, raiz, "mudar pkg/meio.py", pacote="pkg")
+    assert relatorio.exists()
+    solta.write_text(corpo + "\n\ndef outra():\n    return nada(1)\n")
+    atual = _commit(raiz)
+    assert "outra" in mapa.para_tarefa(s, raiz, "mudar pkg/solta.py", pacote="pkg")   # nova tentativa publica
+    assert json.loads(salvo.read_text())["commit"] == atual and not relatorio.exists()
+
+
+def test_mapa_salvo_sem_simbolos_e_refeito_inteiro(repo_git):
+    raiz, s, _, salvo = repo_git
+    velho = json.loads(salvo.read_text())
+    salvo.write_text(json.dumps(velho | {"extracoes": [{k: v for k, v in e.items() if k != "simbolos"}
+                                                       for e in velho["extracoes"]]}))
+    solta = raiz / "pkg" / "solta.py"
+    solta.write_text(solta.read_text().replace("def nada(", "def vazio("))
+    _commit(raiz)
+    assert "vazio" in mapa.para_tarefa(s, raiz, "mudar pkg/solta.py", pacote="pkg")
+    gravado = {e["arquivo"]: e["simbolos"] for e in json.loads(salvo.read_text())["extracoes"]}
+    assert gravado["pkg/base.py"] == [["pkg/base.py", "funcao", "soma"]]
+
+
 def test_mapa_tres_commits_atras_do_head(repo_git):
     raiz, *_ = repo_git
     solta = raiz / "pkg" / "solta.py"
