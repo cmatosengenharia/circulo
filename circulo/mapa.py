@@ -19,6 +19,7 @@ EXTRAIDO, INFERIDO, AMBIGUO = "EXTRAÍDO", "INFERIDO", "AMBÍGUO"
 ETIQUETAS = (EXTRAIDO, INFERIDO, AMBIGUO)
 ARQUIVO = "mapa_fingerprints.json"      # dentro do .git (git rev-parse --git-path): nunca vai para um commit
 RELATORIO = "mapa_simbolos_perdidos.json"   # ao lado do ARQUIVO: a última publicação barrada; some quando o mapa avança
+POLITICA = 1                            # versão do que `extrair` e `impressao` guardam: mudou, o mapa salvo é refeito
 SKIP, PARTIAL, FULL = "SKIP", "PARTIAL", "FULL"
 LIMITE_PARCIAL = 0.3                    # fração dos arquivos do mapa acima da qual PARTIAL vira FULL
 
@@ -37,11 +38,13 @@ def extrair(path: Path | str, raiz: Path | str, texto: str | None = None) -> dic
         texto = path.read_text(encoding="utf-8") if texto is None else texto
         arvore = ast.parse(texto)
     except (SyntaxError, ValueError, OSError):      # arquivo quebrado vira nó sem arestas, não derruba o prompt
-        return {"arquivo": rel.as_posix(), "imports": [], "defs": [], "chamadas": [], "simbolos": []}
+        return {"arquivo": rel.as_posix(), "imports": [], "defs": [], "chamadas": [], "simbolos": [], "assinaturas": []}
     pacote = _modulo(rel) if rel.name == "__init__.py" else _modulo(rel)[:-1]
-    imports, chamadas = [], set()
+    imports, chamadas, assinaturas = [], set(), []
     for no in ast.walk(arvore):
-        if isinstance(no, ast.Import):
+        if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            assinaturas.append(f"{no.name}({ast.unparse(no.args)})")
+        elif isinstance(no, ast.Import):
             imports += [a.name for a in no.names]
         elif isinstance(no, ast.ImportFrom):
             base = ".".join([*pacote[:len(pacote) - no.level + 1], *(no.module or "").split(".")] if no.level
@@ -55,7 +58,7 @@ def extrair(path: Path | str, raiz: Path | str, texto: str | None = None) -> dic
                 chamadas.add(f.attr)
     defs = [n.name for n in arvore.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
     return {"arquivo": rel.as_posix(), "imports": imports, "defs": defs, "chamadas": sorted(chamadas),
-            "simbolos": extrair_simbolos(rel.as_posix(), texto)}
+            "simbolos": extrair_simbolos(rel.as_posix(), texto), "assinaturas": sorted(assinaturas)}
 
 
 def definicoes(extracoes: list[dict]) -> dict[str, list[str]]:
@@ -127,9 +130,9 @@ def _extracoes(raiz: Path, pacote: str) -> list[dict]:
 
 
 def impressao(e: dict) -> str:
-    """Hash da assinatura estrutural que o mapa usa (imports, definições, nomes chamados): comentário, espaço e
-    corpo que não mudam o grafo dão o mesmo hash."""
-    return hashlib.sha1(json.dumps([e["imports"], e["defs"], e["chamadas"]]).encode()).hexdigest()
+    """Hash da assinatura estrutural do arquivo (imports, definições, nomes chamados e a assinatura de cada função e
+    método): comentário, docstring, espaço e corpo que não mudam nada disso dão o mesmo hash."""
+    return hashlib.sha1(json.dumps([e["imports"], e["defs"], e["chamadas"], e["assinaturas"]]).encode()).hexdigest()
 
 
 def _git(raiz: Path, *args: str) -> str:
@@ -193,8 +196,8 @@ def simbolos_perdidos(raiz: Path, commit_atual: str, antes: list[dict], depois: 
 
 def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], list[str]]:
     """As extrações do mapa (e os arquivos reanalisados) a partir das salvas no commit-base: SKIP reaproveita tudo sem
-    gravar, PARTIAL reextrai só os arquivos mudados, FULL (sem mapa salvo ou base sumida) reextrai o pacote. O
-    commit-base só avança junto com o mapa, numa troca atômica do arquivo; edições ainda não commitadas são lidas do
+    gravar, PARTIAL reextrai só os arquivos mudados, FULL (sem mapa salvo, POLITICA mudada ou base sumida) reextrai o
+    pacote. O commit-base só avança junto com o mapa, numa troca atômica do arquivo; edições ainda não commitadas são lidas do
     disco por cima, sem entrar no salvo. Antes de gravar, símbolo do baseline sumido que o fonte ainda define ganha uma
     única reextração do commit; se continuar órfão, o mapa salvo não avança, o RELATORIO é gravado e o motivo vira
     lição (a chamada seguinte tenta de novo). Fora de um repositório git, extrai tudo."""
@@ -205,8 +208,8 @@ def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], lis
         extracoes = _extracoes(raiz, pacote)
         return extracoes, [e["arquivo"] for e in extracoes]
     salvo = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else None
-    if salvo and not all("simbolos" in e for e in salvo["extracoes"]):
-        salvo = None                        # mapa de antes do índice de símbolos: refaz inteiro
+    if salvo and (salvo.get("politica") != POLITICA or not all("simbolos" in e for e in salvo["extracoes"])):
+        salvo = None                        # mapa de outra política ou de antes do índice de símbolos: refaz inteiro
     base = salvo["commit"] if salvo else None
     try:
         classe, mudados = (classificar_mudanca(raiz, base, atual, salvo["impressoes"], pacote)
@@ -236,7 +239,7 @@ def _extracoes_incrementais(raiz: Path, pacote: str, s) -> tuple[list[dict], lis
     relatorio.unlink(missing_ok=True)
     extracoes = [por_arquivo[a] for a in sorted(por_arquivo) if por_arquivo[a] is not None]
     temp = arquivo.with_suffix(".tmp")
-    temp.write_text(json.dumps({"commit": atual, "impressoes": {e["arquivo"]: impressao(e) for e in extracoes},
+    temp.write_text(json.dumps({"politica": POLITICA, "commit": atual, "impressoes": {e["arquivo"]: impressao(e) for e in extracoes},
                                 "extracoes": extracoes}), encoding="utf-8")
     os.replace(temp, arquivo)
     return _no_disco(raiz, extracoes, sujos, list(mudados) if classe == PARTIAL else [e["arquivo"] for e in extracoes])
