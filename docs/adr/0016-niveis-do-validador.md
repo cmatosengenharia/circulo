@@ -20,11 +20,12 @@ O corpo é lido de `item["corpo"]`.
 | `segredos` | piso | segredo em claro nas linhas adicionadas |
 | `telas` | piso | tela do painel com id quebrado ou erro de JS |
 | `criterio` | piso | critério de aceite congelado não cumprido |
-| `revisao` | reflexo | revisão LLM independente do diff |
+| `revisao` | reflexo | achado da revisão LLM que um teste reproduz (`prova_achado`) |
 | `externo` | reflexo | revisor externo de outro fornecedor |
 | `duplicadas` | reflexo | função nova quase igual a uma existente |
 | `evidencia` | reflexo | rigor full sem teste novo |
 | `discurso` | reflexo | oferta que vende "IA/plataforma" antes do resultado |
 | `mutacao` | acabamento | mutantes que os testes do PR não pegam |
+| `prova` | acabamento | achado do revisor sem prova: sem teste, além do limite de 3 ou com teste instável em 2 rodadas |
 
 `tests/test_validador.py::test_tabela_de_niveis_bate_com_a_documentacao` quebra se esta tabela e `NIVEIS` divergirem.

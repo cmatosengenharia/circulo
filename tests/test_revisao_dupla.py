@@ -89,7 +89,8 @@ def test_medir_conta_barrados_e_os_que_o_ci_confirmou(circle, tmp_path):
     validador.revisar_pr(circle.ctx, wt, base, ITEM, chamar=lambda s, p: APROVA)
     validador.revisar_pr(circle.ctx, wt, base, {**ITEM, "id": 8}, chamar=lambda s, p: APROVA)
     validador.revisar_pr(circle.ctx, wt, base, {**ITEM, "id": 9},
-                         chamar=lambda s, p: '{"aprovado": false, "problemas": ["regressão"], "risco": "alto"}')
+                         chamar=lambda s, p: '{"aprovado": false, "problemas": ["regressão"], "risco": "alto", "provas": [{"achado": 0, '
+                         '"tipo": "regression", "teste": "from app import x\\n\\n\\ndef test_x():\\n    assert x == 1\\n"}]}')   # provado: x = 2 no PR
     agora = time.time()
     circle.store.x("INSERT INTO prs(number, titulo, status, created_at, updated_at, item_id) VALUES(41,'a','fechado',?,?,7)", (agora, agora))
     circle.store.x("INSERT INTO merges(pr, sha, merged, reason, details, created_at) VALUES(41,'s',0,'checks falhando: testes','{}',?)", (agora,))

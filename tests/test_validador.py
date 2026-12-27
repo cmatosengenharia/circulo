@@ -12,6 +12,10 @@ from circulo.self_dev import SelfDeveloper
 
 from test_self_dev import TEST_CMD, FakeGH, FixAgent, erro_recorrente, git, repo  # noqa: F401 — fixture do repositório
 
+# o achado do revisor só barra com a prova (prova_achado): o teste falha no PR (x = 2) e o controle passa nele
+PROVA_X = ('"provas": [{"achado": 0, "tipo": "new_code", "teste": "from app import x\\n\\n\\ndef test_x():\\n    assert x == 1\\n", '
+           '"controle": "from app import x\\n\\n\\ndef test_c():\\n    assert x == 2\\n"}]')
+
 
 def _arvore_com_lixo(tmp_path):
     wt = tmp_path / "wt"
@@ -90,7 +94,7 @@ def test_revisar_pr_sem_llm_aprova_e_registra(circle, tmp_path):
 
     def chamar(system, prompt):
         visto["prompt"] = prompt
-        return '{"aprovado": false, "problemas": ["mudança fora do escopo em app.py"], "risco": "medio"}'
+        return '{"aprovado": false, "problemas": ["mudança fora do escopo em app.py"], "risco": "medio", ' + PROVA_X + "}"
     (wt / "app.py").write_text("x = 2\n")
     v = validador.revisar_pr(circle.ctx, wt, base, {"id": 7, "titulo": "Somar certo", "detalhe": "d"}, chamar=chamar)
     assert not v["aprovado"] and v["fonte"] == "llm" and "app.py" in visto["prompt"] and "Somar certo" in visto["prompt"]
@@ -123,7 +127,8 @@ def test_developer_reprovado_pelo_validador_corrige_uma_vez_e_segue(circle, repo
 
     def chamar(system, prompt):
         chamadas.append(prompt)
-        return '{"aprovado": false, "problemas": ["falta o caso negativo no teste"], "risco": "baixo"}'
+        return ('{"aprovado": false, "problemas": ["falta o caso negativo no teste"], "risco": "baixo", "provas": [{"achado": 0, '
+                '"tipo": "regression", "teste": "from app import soma\\n\\n\\ndef test_base():\\n    assert soma(2, 2) == 0\\n"}]}')
     monkeypatch.setattr(validador, "_chamar_llm", lambda ctx, it: chamar)
     agent, gh = FixAgent(), FakeGH()
     r = SelfDeveloper(circle.ctx, repo, agent, gh, test_cmd=TEST_CMD).run_once()
@@ -159,7 +164,7 @@ def test_revisar_pr_aceita_dispensa_de_reflexo_no_corpo(circle, tmp_path):
     (wt / "app.py").write_text("x = 2\n")
 
     def reprova(system, prompt):
-        return '{"aprovado": false, "problemas": ["mudança fora do escopo"], "risco": "medio"}'
+        return '{"aprovado": false, "problemas": ["mudança fora do escopo"], "risco": "medio", ' + PROVA_X + "}"
     sem = validador.revisar_pr(circle.ctx, wt, base, {"id": 8, "titulo": "x"}, chamar=reprova, externo=lambda s, p: None)
     assert validador.NIVEIS["revisao"] == "reflexo" and not sem["aprovado"]
     corpo = "dispensa: revisao — app.py é o próprio alvo do item"
