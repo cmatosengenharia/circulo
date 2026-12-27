@@ -14,6 +14,7 @@ Dois validadores, nenhum deles bloqueia por palpite — cada um mede e deixa ras
    Sem LLM, JSON inválido ou timeout = aprovado (o validador nunca para a entrega: CI e gate continuam depois dele).
    Dentro dela, `validador_telas.verificar` confere as telas que o diff toca (id quebrado, erro de JS) contra a base,
    e `segredos.verificar` reprova qualquer segredo em claro nas linhas adicionadas (regras internas + gitleaks).
+   O achado do revisor só barra se um teste o reproduz (`prova_achado`: 2 rodadas no PR e 2 na base); sem prova é informativo.
    Por fim a revisão dupla (`revisao_dupla`): o Jev pontua o mesmo diff contra a mesma rubrica, sem ver este veredito.
 """
 from __future__ import annotations
@@ -24,6 +25,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import prova_achado
 from .revisao_dupla import RUBRICA
 
 LIXO = ("\\.shim\\d*", "__pycache__", "\\.pytest_cache", "\\.ruff_cache", "\\.mypy_cache", "node_modules", "\\.venv")
@@ -31,13 +33,15 @@ PADRAO_LIXO = re.compile("^(?:" + "|".join(LIXO) + ")$")
 PONTO_WORKTREE = "validador:worktree"
 PONTO_FORA = "validador:fora_do_worktree"
 PONTO_REVISAO = "validador:revisao"
+PONTO_PROVA = "validador:prova"
 MAX_DIFF = 24_000                # caracteres do diff que vão ao revisor (o resto é resumido pelo numstat)
-MAX_TOKENS = 1200
+MAX_TOKENS = 2000                # o veredito pode trazer até 3 testes de prova
 SYSTEM = ("Você é o Validador do círculo autoevolutivo: um revisor de código independente do Developer. Responda SÓ com JSON: "
           '{"aprovado": true|false, "problemas": ["…"], "risco": "baixo|medio|alto"}. Reprove APENAS por problema concreto e '
           "verificável no diff: " + ", ".join(p for _, p in RUBRICA) + ". Dúvida de estilo não reprova. Se vier um "
           'critério de aceite, diga também se o diff o atende: "criterio_ok": true|false, "criterio_evidencia": "o que no '
-          'diff mostra isso".')
+          'diff mostra isso". Para até ' + str(prova_achado.MAX_PROVAS) + " problemas que um teste reproduz, junte "
+          + prova_achado.FORMATO + ". Só o problema que o teste confirma barra o PR; sem prova ele vira informativo.")
 
 
 def repositorios_aninhados(wt: Path) -> list[Path]:
@@ -169,7 +173,7 @@ def _chamar_llm(ctx, item: dict):
 
 NIVEIS = {"segredos": "piso", "telas": "piso", "criterio": "piso",      # Floor/Reflex/Finish do hallmark; ADR 0016
           "revisao": "reflexo", "externo": "reflexo", "duplicadas": "reflexo", "evidencia": "reflexo", "discurso": "reflexo",
-          "mutacao": "acabamento"}
+          "mutacao": "acabamento", "prova": "acabamento"}
 DISPENSA = re.compile(r"^[ \t]*dispensa:[ \t]*(\w+)[ \t]*[—–-]+[ \t]*(\S.*?)[ \t]*$", re.M)
 
 
@@ -220,7 +224,15 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
     if v is None:
         v, fonte = {"aprovado": True, "problemas": [], "risco": "baixo"}, ("indisponivel" if fonte == "indisponivel" else "sem_veredito")
     v["fonte"] = fonte
-    falhas = {"revisao": [] if v["aprovado"] else v["problemas"]}
+    achados = [] if v["aprovado"] else v["problemas"]
+    falhas = {"revisao": [], "prova": [prova_achado.sem_prova(a, "a prova não rodou") for a in achados]}
+    with contextlib.suppress(Exception):          # só o achado provado barra: prova que não rodou (git, LLM da correção) não prova
+        from .licoes import registrar as monitorar
+        pr = prova_achado.provar(achados, str(texto), wt, base, lambda p: (chamar or _chamar_llm(ctx, item))(prova_achado.SYSTEM, p))
+        falhas["revisao"], falhas["prova"] = pr["barram"], pr["informativos"]
+        for p in pr["provas"]:
+            monitorar(ctx, PONTO_PROVA, p["estado"] == prova_achado.PROVADO, sujeito=f"roteiro #{item.get('id')}", licao=False,
+                      motivo=f"{p['estado']}: {p['achado']} ({p['motivo']})\n$ {p['comando']}\n{p['saida'][-600:]}")
     ext = (externo or revisor_externo)(SYSTEM, prompt)        # 1.75 (octopus): um segundo revisor de outro fornecedor, só se existir no PATH
     if ext is not None:
         v["externo"] = ext
