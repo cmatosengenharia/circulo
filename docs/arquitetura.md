@@ -140,7 +140,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `memoria.py` | 495 | Memória de trabalho do time: o que o círculo já viu, recuperado por relevância na hora em que um agente precisa. |
 | `memoria_sync.py` | 57 | Exportar/importar a memória do loop (lições) entre repositórios, com a mescla por data de atualização do NextChat. |
 | `memory.py` | 112 | Memória do círculo (RAG) e playbooks por tipo de pedido. |
-| `mercado.py` | 245 | Pesquisa de mercado semanal: o que as melhores fábricas de software com IA já fazem e o loop ainda não. |
+| `mercado.py` | 243 | Pesquisa de mercado semanal: o que as melhores fábricas de software com IA já fazem e o loop ainda não. |
 | `merge_gate.py` ⚖️ | 591 | QA e release (merge) do círculo. |
 | `metrics.py` | 98 | Métricas do loop no padrão Prometheus, via prometheus_client, num registry próprio (não no global do processo). |
 | `missao.py` | 30 | Causa normalizada de cada barra em missao:verificacao_saida (pergunta #363): a falha é classificada, não só contada. |
@@ -148,7 +148,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `money.py` | 45 | Dinheiro sempre em centavos (int). Nunca float. |
 | `motivo.py` | 141 | Motivo tipado de recusa/parada (pergunta #269): por que um PR foi recusado ou um item parou, em três campos. |
 | `mutacao.py` | 156 | Teste de mutação do Validador (porte do benchmark do ponytail, github.com/DietrichGebert/ponytail, benchmarks/results/2026-10-07-agentic.md): sobre as linhas que o PR adicionou injeta-se um bug pequeno (comparação invertida, `if` removido, +1 numa constante inteira), rodam-se os testes do próprio PR numa cópia temporária e o mutante conta como pego se o teste falha. No máximo MAX_MUTANTES por PR. |
-| `neuronios.py` | 306 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
+| `neuronios.py` | 309 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
 | `nomes.py` | 71 | Os nomes dos agentes, num lugar só, para todas as telas falarem a mesma língua. |
 | `norte.py` | 181 | Norte: para onde o loop evolui, em resultados mensuráveis — não em erros. |
 | `observabilidade.py` | 385 | Observabilidade do loop: sinais de ouro, SLOs com orçamento de erro, métricas no padrão Prometheus e exportação OTLP. |
@@ -164,7 +164,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `pedidos.py` | 73 | Canal de origem de cada pedido (pergunta do conselho #441): só mede, não integra Slack nem GitHub. |
 | `pedidos_abertos.py` | 64 | Um PR aberto por pedido (porte do rascunho único por app do Git Sync do ToolJet; lida só a documentação: https://docs.tooljet.com/docs/gitsync e https://docs.tooljet.com/docs/beta/branching-and-pr/). |
 | `pedidos_repetidos.py` | 52 | Pergunta #399 (entrevistador_jtbd): pedido do humano que reformula um anterior é sinal de que a entrega não resolveu. |
-| `perguntas.py` | 686 | Conselho de perguntas: a autoevolução do loop parte de PERGUNTAS, feitas por quem tem o olhar certo. |
+| `perguntas.py` | 685 | Conselho de perguntas: a autoevolução do loop parte de PERGUNTAS, feitas por quem tem o olhar certo. |
 | `persona_cliente.py` | 60 | Persona `cliente` do conselho: entrevista no formato Mom Test para cada produto da fábrica. |
 | `planejador.py` | 623 | Planejador do roteiro: o loop nunca fica sem o que evoluir. |
 | `planejador_cache.py` | 94 | A mesma pergunta do conselho com a métrica quase igual em 7 dias não volta à LLM do Planejador. |
@@ -177,6 +177,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `produto_novo.py` | 108 | Produto novo: pedido → repo gerado de `modelos/<tipo>/` (dados com `{{variáveis}}`, CI próprio; tipos em `modelos/tipos.json`) → `circulo init` + `git init` + `origin` (bare local ou GitHub por token) → registro (kit 'repo') → pedido na fila (`circulo/<n>`). O primeiro PR: `repo_cliente.entregar` desse pedido roda o CI e empurra a branch. |
 | `projects.py` | 314 | Projetos vivos: cada pedido vira um projeto que o círculo evolui com o propósito dele. |
 | `prova.py` | 72 | Prova de melhora por item mergeado (pergunta do conselho #57): a métrica do critério de sucesso do item, lida no planejamento (antes) e 7 dias depois do merge (depois), gravada na trilha (`elos`: item:N → medicao:N:antes|depois). |
+| `prova_achado.py` | 120 | Prova de achado por teste executado: o Validador só barra o PR pelo achado que um teste reproduz. |
 | `questionador.py` | 52 | A chave de deduplicação da pergunta sobre a falha de um neurônio: métrica + neurônio + causa dominante. |
 | `rastro.py` | 451 | Rastreabilidade de ponta a ponta: de onde veio cada mudança do loop até a prova de que ela funciona rodando. |
 | `recibos.py` | 83 | Retomada por recibos de lote e publicação transacional. Técnica de Understand-Anything (complete-batch.mjs, finalize-full.mjs, recover-publication.mjs). |
@@ -184,14 +185,14 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `rede_fechada.py` | 36 | Rede externa fechada nos testes (lição #19). |
 | `registro.py` | 105 | Registro estruturado das chamadas de LLM. |
 | `regras.py` | 256 | Regras promovidas do Jev (pergunta #533): o par (entrada normalizada → decisão) que o Jev repete vira regra determinística consultada ANTES dele. |
-| `reparo.py` | 864 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
+| `reparo.py` | 885 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
 | `repo_cliente.py` | 260 | Fábrica: o loop trabalhando no repositório de um cliente — kit 'repo'. |
 | `repo_stats.py` | 65 | Números do repositório do loop (commits), lidos do clone local. Cache curto: o painel atualiza a cada poucos segundos. |
 | `reproducao.py` | 346 | Reprodução primeiro: o teste novo de uma correção precisa FALHAR no código antigo e passar no novo. |
 | `reserva.py` | 121 | Orçamento por etapa: estimar → reservar → reconciliar (de OpenMontage, tools/cost_tracker.py). |
 | `resultado.py` | 256 | Resultado do lado do cliente (1.76): o loop vende RESULTADO, não ferramenta (ADR 0015). |
 | `resumo_semanal.py` | 77 | Resumo semanal para a equipe: o changelog (produto/infra, cada PR com o pedido de origem, e a fração de produto contra a meta), os PRs sem pedido listados à parte, o uso medido (leituras do digest em 7 dias) e as consultas 7d de cada PR de produto, com os que ninguém consultou sinalizados, e os pedidos abertos ainda sem PR de produto mergeado, do mais velho ao mais novo, para a equipe ver o que vem a seguir. Cada consulta fica em `uso_resumo` (recurso, created_at): 'resumo' e 'pr:<número>' de cada PR de produto mostrado. Compõe `changelog` e `digest_semanal`; não refaz a coleta nem a classificação. |
-| `revisao_dupla.py` | 98 | Revisão dupla independente (ECC-2 do ADR 0001, portado da skill `santa-method` do everything-claude-code, MIT). |
+| `revisao_dupla.py` | 152 | Revisão dupla independente (ECC-2 do ADR 0001, portado da skill `santa-method` do everything-claude-code, MIT). |
 | `revisao_uso.py` | 112 | Pedido de revisão por entrega de produto sem uso: um por PR, para sempre. A chave é `pr_numero UNIQUE` e a abertura é `INSERT ... ON CONFLICT DO NOTHING`, então repetição (seguida ou em paralelo, de qualquer conexão) não duplica e pedido fechado não reabre: a chave não expira nem é podada. O destino (usar, ajustar ou remover) segue a regra da chave de idempotência: o primeiro fica, e uma repetição com destino diferente vira divergência registrada. |
 | `revisor.py` | 476 | Revisor: o agente que valida cada PR do Developer DENTRO do ecossistema, para vários PRs andarem em paralelo. |
 | `rigor.py` | 33 | Níveis de rigor por item (portado de `modes.rigor` do Claude-Code-Game-Studios): quantas revisões o diff exige. |
@@ -206,8 +207,9 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `self_dev.py` ⚖️ | 899 | Developer do projeto zero: o círculo corrigindo o próprio código. |
 | `sentinela.py` | 94 | Sentinela da entrega: olha o RESULTADO (o que entrou na main), não os erros. |
 | `servidor.py` | 25 | Servidor HTTP do painel e da verificação das telas: threads daemon; aba fechada no meio da resposta não vira traceback; e `encerrando` avisa os fluxos SSE — que giram até o cliente sumir — para sair quando o servidor desliga (2/11: cada painel de teste deixava threads órfãs lendo um banco já apagado a cada 0,4 s). |
+| `sessao_memoria.py` | 106 | Memória de sessão incremental pré-construída, reimplementada de claude-cookbooks (misc/session_memory_compaction.ipynb). |
 | `silencio.py` | 39 | Silêncio suspeito (pergunta #619): zero incidente aberto só é verde se o loop também não estagnou nem tem lição de estrutura aberta nos últimos 7 dias; ausência de alerta não prova saúde. |
-| `skills.py` | 351 | Skills reutilizadas: catálogo de skills prontas em repositórios públicos, instalação por PR em `.claude/skills/` e a escolha, pelo Jev, de qual skill cada tarefa do Developer deve usar. |
+| `skills.py` | 373 | Skills reutilizadas: catálogo de skills prontas em repositórios públicos, instalação por PR em `.claude/skills/` e a escolha, pelo Jev, de qual skill cada tarefa do Developer deve usar. |
 | `state.py` | 805 | Estado persistente do círculo (SQLite). Tudo que o loop precisa para retomar de onde parou. |
 | `status.py` | 106 | Estado do loop para humanos, derivado do batimento + controles + etapa. Usado pelo painel. |
 | `tecnicas.py` | 318 | Técnicas absorvidas das skills externas (1.75), como PORTÕES MEDIDOS — nunca só texto no prompt. |
@@ -218,11 +220,12 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `trabalhos.py` | 71 | Catálogo de trabalhos candidatos a vender (missão Vender resultado, item E; ADR 0015). |
 | `uso.py` | 130 | Registro de uso por chamada ao modelo, com custo estimado, num banco separado do principal (`<dados>/uso.db`). |
 | `uso_entregas.py` | 83 | Entregas de produto sem uso: os PRs de produto mergeados há 7 dias ou mais sem nenhum evento com o nome do `evento_esperado` gravado no merge depois do `merged_at`. Uso anterior ao merge não conta: é de antes da entrega. O evento esperado de cada entrega fica em `entrega_uso_esperado` (um por PR); o uso, em `entrega_uso` (gravado pela rota do painel chamada, com o último instante por nome) e nos `events` do loop (kind). |
-| `validador.py` | 295 | Validador: os agentes de validação que ficam entre o Developer e o PR (1.70). |
+| `validador.py` | 330 | Validador: os agentes de validação que ficam entre o Developer e o PR (1.70). |
 | `validador_telas.py` | 192 | Validador por tela: o PR que quebra uma tela do painel não passa (pedido #819, fatia 1: o gate antes da telemetria). |
 | `veredito_experimento.py` | 57 | Veredito de um experimento fechado: regra z-score local primeiro, o Jev (experimento_veredito) só na fronteira. |
 | `verificacao.py` | 154 | Verificação de ponta a ponta do painel, com um mapa de funcionalidades (Lauren Tan: "verification skills"). |
 | `vigia.py` | 667 | Vigia: o agente que roda em paralelo ao giro e vigia as travas da autoevolução. |
+| `vistos.py` | 58 | Deduplicação por chave canônica antes de gastar LLM. Técnica de ai-job-search (tools/job_key.py: make_key; tools/scrape_state.py: select e store). |
 
 ## Telas
 

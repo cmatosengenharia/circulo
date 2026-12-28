@@ -50,10 +50,16 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 87 · **correcao** 46 · **seguranca** 28 · **documentacao** 27 · **observabilidade** 9 · **velocidade** 3.
+Por tipo: **funcionalidade** 86 · **correcao** 46 · **documentacao** 28 · **seguranca** 28 · **observabilidade** 9 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #534 | 27/12/2026 | funcionalidade (56%) | sim | Portar a validação de cada achado por subagente com descarte do não confirmado de… | item #526 (referencia) |
+| #533 | 28/12/2026 | funcionalidade (47%) | sim | Portar o CI que valida a estrutura de cada pasta de plugin de claude-plugins-official: o loop reprova PR cuja  | item #525 (referencia) |
+| #532 | 27/12/2026 | funcionalidade (76%) | sim | Portar a memória de sessão incremental pré-construída de claude-cookbooks… | item #524 (referencia) |
+| #531 | 27/12/2026 | funcionalidade (93%) | — | Portar o veredito com fallback seguro e continuidade de achados do scheduled_repository_reviewer de… | item #523 (referencia) |
+| #530 | 27/12/2026 | funcionalidade (44%) | sim | Portar a prova de achado por teste executado duas vezes com controle de claude-cookbooks (pr-review-crew): o l | item #522 (referencia) |
+| #529 | 27/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #528 | 27/12/2026 | correcao (32%) | — | Portar o lint de skills e comandos no CI de ai-job-search: o loop reprova PR que quebra o contrato… | item #521 (referencia) |
 | #527 | 27/12/2026 | correcao (28%) | sim | Portar a deduplicação por chave canônica em script de ai-job-search: o loop descarta pedidos e perguntas repet | item #520 (referencia) |
 | #526 | 27/12/2026 | seguranca (42%) | sim | Portar o gate determinístico de texto não confiável de ai-job-search: o loop higieniza pedidos e issues antes  | item #519 (referencia) |
@@ -248,9 +254,3 @@ Por tipo: **funcionalidade** 87 · **correcao** 46 · **seguranca** 28 · **docu
 | #326 | 01/11/2026 | funcionalidade (72%) | sim | Tokens por papel e por PR mergeado + experimento de uma alavanca por vez, com guarda de qualidade | pergunta do cassio: “Economia de tokens medida: por papel (planejador, developer, validador, estudo) ” |
 | #325 | 01/11/2026 | observabilidade (60%) | sim | Validador: gate determinístico de segredos no diff; differential-review opcional para achados médios | pergunta do cassio: “Segurança com skill: todo PR do Developer passa pela skill differential-review (” |
 | #324 | 01/11/2026 | seguranca (86%) | sim | O loop como produto: multiusuário leve — cada pedido registra quem pediu (nome do remetente no… | pergunta do cassio: “O loop como produto: multiusuário leve — cada pedido registra quem pediu (nome d” |
-| #323 | 01/11/2026 | funcionalidade (94%) | sim | O loop como produto: `pip install circulo` funciona a partir do repositório (pyproject com entry… | pergunta do cassio: “O loop como produto: `pip install circulo` funciona a partir do repositório (pyp” |
-| #322 | 01/11/2026 | funcionalidade (86%) | sim | Demo de 30 s por produto: roteiro JSON versionado e mp4 renderizado fora do histórico do git | pergunta do cassio: “Produto que cria produtos: vídeo de demonstração de 30 s por produto (skill remo” |
-| #321 | 01/11/2026 | funcionalidade (89%) | sim | Produto que cria produtos: cada produto criado ganha uma landing page gerada (skill… | pergunta do cassio: “Produto que cria produtos: cada produto criado ganha uma landing page gerada (sk” |
-| #320 | 01/11/2026 | funcionalidade (98%) | sim | Developer em paralelo (2 worktrees) com partição por pegada de arquivos no Escalador | pergunta do cassio: “Developer em paralelo: quando há 3 ou mais itens de produto estudados na fila, o” |
-| #319 | 01/11/2026 | funcionalidade (90%) | sim | Produto novo: gerar repositório a partir de modelos por tipo, com `circulo init` e primeiro pedido | pergunta do cassio: “Produto que cria produtos: missão do tipo "produto novo" gera um repositório nov” |
-| #318 | 01/11/2026 | funcionalidade (100%) | sim | Garimpo: triagem por pontos (licença, atividade, estrelas) e Jev só para aderência, ordenando a fila | pergunta do cassio: “Garimpo com Jev: cada repositório achado no garimpo passa pelo Jev (pergunta gar” |
