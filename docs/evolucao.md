@@ -50,10 +50,13 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 86 · **correcao** 46 · **documentacao** 28 · **seguranca** 28 · **observabilidade** 9 · **velocidade** 3.
+Por tipo: **funcionalidade** 86 · **correcao** 46 · **documentacao** 30 · **seguranca** 27 · **observabilidade** 8 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #537 | 28/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #536 | 28/12/2026 | documentacao (93%) | — | Lição #123: corpo:atualizar: tests/test_cao_de_guarda.py:36: AssertionError | item #528 (erro) |
+| #535 | 28/12/2026 | funcionalidade (45%) | sim | Portar as regras de guarda em markdown com frontmatter de hookify: o loop carrega regras de equipe… | item #527 (referencia) |
 | #534 | 27/12/2026 | funcionalidade (56%) | sim | Portar a validação de cada achado por subagente com descarte do não confirmado de… | item #526 (referencia) |
 | #533 | 28/12/2026 | funcionalidade (47%) | sim | Portar o CI que valida a estrutura de cada pasta de plugin de claude-plugins-official: o loop reprova PR cuja  | item #525 (referencia) |
 | #532 | 27/12/2026 | funcionalidade (76%) | sim | Portar a memória de sessão incremental pré-construída de claude-cookbooks… | item #524 (referencia) |
@@ -251,6 +254,3 @@ Por tipo: **funcionalidade** 86 · **correcao** 46 · **documentacao** 28 · **s
 | #329 | 01/11/2026 | seguranca (59%) | sim | Portar a política de confirmação por risco de OpenHands: classificar as ações do Developer em… | item #367 (referencia) |
 | #328 | 01/11/2026 | seguranca (48%) | sim | Portar o condensador rolante de OpenHands: resumir o contexto do Developer mantendo keep_first e os… | item #366 (referencia) |
 | #327 | 01/11/2026 | funcionalidade (74%) | sim | Portar o detector de travamento por padrões de OpenHands: o Vigia nomeia o padrão e o limiar em cada disparo d | item #365 (referencia) |
-| #326 | 01/11/2026 | funcionalidade (72%) | sim | Tokens por papel e por PR mergeado + experimento de uma alavanca por vez, com guarda de qualidade | pergunta do cassio: “Economia de tokens medida: por papel (planejador, developer, validador, estudo) ” |
-| #325 | 01/11/2026 | observabilidade (60%) | sim | Validador: gate determinístico de segredos no diff; differential-review opcional para achados médios | pergunta do cassio: “Segurança com skill: todo PR do Developer passa pela skill differential-review (” |
-| #324 | 01/11/2026 | seguranca (86%) | sim | O loop como produto: multiusuário leve — cada pedido registra quem pediu (nome do remetente no… | pergunta do cassio: “O loop como produto: multiusuário leve — cada pedido registra quem pediu (nome d” |
