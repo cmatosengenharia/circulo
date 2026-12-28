@@ -15,6 +15,9 @@ Convenções: o AGENTS.md da raiz entra no prompt e cada tarefa grava o hash, os
 e o custo sobe mais de 20% (Gloaguen et al., arXiv 2602.11988): ~20% das tarefas, sorteadas pelo título, ficam sem o
 arquivo como controle, e `relatorio_convencoes` (`python -m circulo.developer --dias 7`) compara falha e tokens por
 tarefa nos dois grupos.
+
+Seções: o contexto do prompt é uma lista de `Secao` (nome, condição, texto, prioridade) e `montar_prompt` põe só as
+que a condição aceita, corta as menos prioritárias ao estourar o orçamento e registra no log as incluídas e as omitidas.
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ import argparse
 import ast
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -29,6 +33,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Callable, NamedTuple
+
+log = logging.getLogger(__name__)
 
 DEF = (ast.FunctionDef, ast.AsyncFunctionDef)
 REPARO = "developer:reparo"
@@ -200,6 +207,44 @@ def secoes_md(texto: str) -> list[str]:
         elif not codigo and (m := TITULO_MD.match(linha)):
             out.append(m.group(1))
     return out
+
+
+class Secao(NamedTuple):
+    """Um bloco do prompt: entra se `condicao(contexto)` aceita; `texto` pode ser uma função do contexto, chamada só então."""
+    nome: str
+    condicao: Callable[[dict], bool]
+    texto: str | Callable[[dict], str]
+    prioridade: int                         # menor = mais importante: é a ordem no prompt e a última a ser cortada
+
+
+def so_docs(contexto: dict) -> bool:
+    """A tarefa cita arquivos e todos são documentação."""
+    arquivos = contexto.get("arquivos") or []
+    return bool(arquivos) and all(a.endswith(".md") or a.startswith("docs/") for a in arquivos)
+
+
+def montar_prompt(secoes, contexto: dict, orcamento: int | None = None) -> tuple[str, list[str], list[tuple[str, str]]]:
+    """O prompt só com as seções que valem para a tarefa, em ordem de prioridade: (texto, incluídas, omitidas com o
+    motivo: "condição", "vazia" ou "orçamento"). Ao estourar `orcamento` (tokens ≈ caracteres/4) a seção e todas as
+    menos prioritárias saem; a mais prioritária entra sempre."""
+    partes, incluidas, omitidas, gasto, cortou = [], [], [], 0, False
+    for s in sorted(secoes, key=lambda s: s.prioridade):
+        if not s.condicao(contexto):
+            omitidas.append((s.nome, "condição"))
+            continue
+        texto = s.texto(contexto) if callable(s.texto) else s.texto
+        cortou = cortou or bool(orcamento is not None and incluidas and gasto + len(texto) // 4 > orcamento)
+        if not texto:
+            omitidas.append((s.nome, "vazia"))
+        elif cortou:
+            omitidas.append((s.nome, "orçamento"))
+        else:
+            partes.append(texto)
+            incluidas.append(s.nome)
+            gasto += len(texto) // 4
+    log.info("seções do prompt (%d tokens): incluídas: %s; omitidas: %s", gasto, ", ".join(incluidas) or "nenhuma",
+             ", ".join(f"{n} ({m})" for n, m in omitidas) or "nenhuma")
+    return "".join(partes), incluidas, omitidas
 
 
 def convencoes(raiz: Path | str, titulo: str, fracao_controle: float = FRACAO_CONTROLE) -> dict:
