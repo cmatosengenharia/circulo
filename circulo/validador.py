@@ -43,6 +43,8 @@ SYSTEM = ("Você é o Validador do círculo autoevolutivo: um revisor de código
           'critério de aceite, diga também se o diff o atende: "criterio_ok": true|false, "criterio_evidencia": "o que no '
           'diff mostra isso". Para até ' + str(prova_achado.MAX_PROVAS) + " problemas que um teste reproduz, junte "
           + prova_achado.FORMATO + ". Só o problema que o teste confirma barra o PR; sem prova ele vira informativo.")
+SYSTEM_CRITERIO = ("Você é o Validador do círculo autoevolutivo. Diga só se o diff atende o critério de aceite. Responda SÓ com "
+                   'JSON: {"criterio_ok": true|false, "criterio_evidencia": "o que no diff mostra isso"}.')
 
 
 def repositorios_aninhados(wt: Path) -> list[Path]:
@@ -133,6 +135,15 @@ def _criterio_de(texto: str) -> tuple[bool, str] | None:
     from .json_llm import objeto
     d = objeto(texto or "", lambda o: o if isinstance(o.get("criterio_ok"), bool) else None)
     return None if d is None else (d["criterio_ok"], str(d.get("criterio_evidencia") or "")[:300])
+
+
+def _criterio_perguntado(texto: str, prompt: str, chamar) -> tuple[bool, str] | None:
+    """Lição #124: o revisor que respondeu sem julgar o critério (JSON cortado, campo ausente) é perguntado só sobre
+    ele; None se não respondeu à revisão (fora do ar) ou seguiu sem responder."""
+    if texto:
+        with contextlib.suppress(Exception):
+            return _criterio_de(str(chamar(SYSTEM_CRITERIO, prompt)))
+    return None
 
 
 def _git_saida(args: list[str], cwd: Path) -> str:
@@ -261,7 +272,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         from . import tecnicas
         cruzada, motivo = tecnicas.revisao_cruzada(str(item.get("modelo_developer") or ""), str(item.get("modelo_validador") or ""), fonte)
         tecnicas.registrar(ctx, "revisao_cruzada", cruzada, sujeito=f"roteiro #{item.get('id')}", motivo=motivo)
-    if frase and fonte == "llm" and isinstance(cr := _criterio_de(str(texto)), tuple):
+    if frase and (cr := _criterio_de(str(texto)) or _criterio_perguntado(texto, prompt, chamar or _chamar_llm(ctx, item))):
         criterio_aceite.julgar(ctx.store, item.get("id"), *cr, adicionadas)
         if not cr[0]:
             falhas["criterio"] = [f"Critério ✗ ({frase}): {cr[1]}"[:300]]
