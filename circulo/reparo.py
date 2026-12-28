@@ -60,8 +60,8 @@ from pathlib import Path
 from . import checkpoint, contexto_por_etapa, contratos, disjuntor, espera, falhas, limite, mapa, pedido_claro, pedidos_abertos, reserva
 from .condensador import comprimir_prosa, limitar_saida
 from .corpo import rodar_com_prazo
-from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, barra_do_fecho, convencoes, corrigir_fecho, passos_usados,
-                        registrar_convencoes, registrar_passos_usados)
+from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, Secao, barra_do_fecho, convencoes, corrigir_fecho, montar_prompt,
+                        passos_usados, registrar_convencoes, registrar_passos_usados, so_docs)
 from .fatiador import CORTES
 from .merge_gate import CONSTITUICAO
 from .prova import criterio
@@ -274,11 +274,19 @@ class DeveloperComReparo(SelfDeveloper):
         self.s.set("mapa_defasado", atras := mapa.mapa_defasado(self.repo))
         if atras:
             vizinhos = f"Aviso: mapa {atras} commits atrás do HEAD: rode classificar_mudanca\n" + vizinhos
-        assinaturas = contratos.para_prompt(self.repo, pedido, ORCAMENTO_REPARO, Path(self.ctx.data_dir) / "saidas" / "contratos.log")
-        return txt + vizinhos + assinaturas + conv["texto"] + skills.texto_para_prompt(escolhidas) + "".join(
-            contexto_por_etapa.texto(self.repo, e) for e in (("validar",) if self._rodada else ("planejar", "editar"))) + (
-            contexto_por_etapa.ativar(self.s, self.repo, item["titulo"], (getattr(self, "ultima_saida", None) or {}).get("resposta", ""),
-                                      ORCAMENTO_REPARO, Path(self.ctx.data_dir) / "saidas" / "skills.log") if self._rodada else "")
+        saidas = Path(self.ctx.data_dir) / "saidas"
+        sempre, primeira, correcao = (lambda c: True), (lambda c: not c["rodada"]), (lambda c: bool(c["rodada"]))
+        return montar_prompt([
+            Secao("licoes", sempre, txt, 0), Secao("mapa", sempre, vizinhos, 1),
+            Secao("contratos", sempre, lambda c: contratos.para_prompt(self.repo, pedido, ORCAMENTO_REPARO, saidas / "contratos.log"), 2),
+            Secao("convencoes", sempre, conv["texto"], 3), Secao("skills", sempre, skills.texto_para_prompt(escolhidas), 4),
+            Secao("skill_pedida", correcao, lambda c: contexto_por_etapa.ativar(
+                self.s, self.repo, item["titulo"], (getattr(self, "ultima_saida", None) or {}).get("resposta", ""),
+                ORCAMENTO_REPARO, saidas / "skills.log"), 5),
+            Secao("etapa:validar", correcao, lambda c: contexto_por_etapa.texto(self.repo, "validar"), 6),
+            Secao("etapa:planejar", primeira, lambda c: contexto_por_etapa.texto(self.repo, "planejar"), 6),
+            Secao("etapa:editar", lambda c: primeira(c) and not so_docs(c), lambda c: contexto_por_etapa.texto(self.repo, "editar"), 7),
+        ], {"rodada": self._rodada, "arquivos": re.findall(r"[\w/.-]+\.[a-z]{2,4}\b", pedido)}, ORCAMENTO_REPARO)[0]
 
     def run_once(self, item_id: int | None = None, autorizado: bool = False) -> DevResult:
         self._reabrir()
