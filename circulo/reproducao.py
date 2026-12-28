@@ -9,6 +9,7 @@ Como confere:
 3. roda só os testes novos ali. Se TODOS passam no código antigo, a reprodução falhou: o PR não segue.
    Se pelo menos um falha (ou nem importa, porque o código que ele testa ainda não existe), a reprodução existe.
    Erro de coleta ou import de algo fora do repositório é inconclusivo (error2pass): falha igual com a correção.
+   O teste que cita uma lição é o que a segura: para cada lição citada, um dos testes que a citam precisa falhar ali.
 
 Roda em dois lugares (duas camadas): no portão do Developer antes do PR (`reproduz(wt, base)`, lendo a árvore de
 trabalho) e no CI dos PRs de agente (`python -m circulo.reproducao --base HEAD^1`), que o gate de merge exige verde.
@@ -240,6 +241,20 @@ def _reproduzem(saida: str, novos: list[str], existe) -> list[str]:
     return out
 
 
+_LICAO = re.compile(r"(?i)li[cç][aã]o[ _#-]*(\d+)")
+
+
+def licoes_citadas(fonte: str, node_id: str) -> set[str]:
+    """As lições que a função de teste cita no nome, na docstring ou em comentário do corpo."""
+    try:
+        arv = ast.parse(fonte)
+    except SyntaxError:
+        return set()
+    nome = node_id.rsplit("::", 1)[-1]
+    return {n for f in ast.walk(arv) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) and f.name == nome
+            for n in _LICAO.findall(ast.get_source_segment(fonte, f) or "")}
+
+
 def _site_packages(python: str, env: dict) -> list[str]:
     cod = "import json, site; print(json.dumps(site.getsitepackages() + ([site.getusersitepackages()] if site.ENABLE_USER_SITE else [])))"
     p = subprocess.run([python, "-c", cod], capture_output=True, text=True, env=env, check=True)
@@ -315,6 +330,13 @@ def reproduz(repo: str | Path, base: str, head: str | None = None, python: str |
             return False, ("inconclusivo: no código antigo os testes novos só deram erro de coleta ou de import de algo "
                            "fora do repositório, que falha igual com a correção (error2pass). Faça ao menos um falhar "
                            f"por asserção sem a correção.\n{saida[-400:]}"), novos
+        citam = {n: licoes_citadas(_ler(repo, head, n.split("::", 1)[0]) or "", n) for n in novos}
+        sem_prova = sorted(set().union(*citam.values()) - set().union(*(citam[n] for n in falharam)), key=int)
+        if sem_prova:
+            return False, ("lição #66: o teste novo que cita a lição #" + ", #".join(sem_prova) + " já passa no código "
+                           "antigo, então só repete o texto do erro. Faça o teste que cita a lição falhar por asserção "
+                           "sem a correção. Testes: "
+                           f"{', '.join(n for n in novos if citam[n] & set(sem_prova))}"), novos
         return True, f"reproduzido: {len(falharam)} de {len(novos)} teste(s) novo(s) falham no código antigo\n{saida[-400:]}", novos
     finally:
         _git(["worktree", "remove", "--force", str(wt)], repo, check=False)
