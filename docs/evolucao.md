@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 86 · **correcao** 46 · **documentacao** 30 · **seguranca** 27 · **observabilidade** 8 · **velocidade** 3.
+Por tipo: **funcionalidade** 85 · **correcao** 47 · **documentacao** 31 · **seguranca** 26 · **observabilidade** 8 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #539 | 28/12/2026 | correcao (75%) | sim | Portão fail-to-pass em developer:abrir_pr + teste da lição #66 | pergunta do licoes: “Lição #66: teste de regressão para developer:abrir_pr: - reprodução primeiro: os” |
+| #538 | 28/12/2026 | documentacao (76%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #537 | 28/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #536 | 28/12/2026 | documentacao (93%) | — | Lição #123: corpo:atualizar: tests/test_cao_de_guarda.py:36: AssertionError | item #528 (erro) |
 | #535 | 28/12/2026 | funcionalidade (45%) | sim | Portar as regras de guarda em markdown com frontmatter de hookify: o loop carrega regras de equipe… | item #527 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 86 · **correcao** 46 · **documentacao** 30 · **s
 | #331 | 01/11/2026 | observabilidade (53%) | sim | Fatiador: registrar estimativa vs tokens reais por sub-item e recalibrar o limite de divisão | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
 | #330 | 01/11/2026 | funcionalidade (42%) | — | Classificar saída do agente por regra (configuracao) e abrir disjuntor na 1ª ocorrência | pergunta do operador: “O padrão 'sdk_opt_in_required' (fast_mode off, subagent_stats com spawned=0) rei” |
 | #329 | 01/11/2026 | seguranca (59%) | sim | Portar a política de confirmação por risco de OpenHands: classificar as ações do Developer em… | item #367 (referencia) |
-| #328 | 01/11/2026 | seguranca (48%) | sim | Portar o condensador rolante de OpenHands: resumir o contexto do Developer mantendo keep_first e os… | item #366 (referencia) |
-| #327 | 01/11/2026 | funcionalidade (74%) | sim | Portar o detector de travamento por padrões de OpenHands: o Vigia nomeia o padrão e o limiar em cada disparo d | item #365 (referencia) |
