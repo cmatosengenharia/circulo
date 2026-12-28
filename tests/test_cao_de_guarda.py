@@ -31,9 +31,9 @@ def test_giro_longo_com_passos_recentes_nao_e_preso(circle):
 def test_validacao_com_neto_segurando_a_saida_respeita_o_prazo(tmp_path):
     # o filho cria um neto que herda a saída e dorme; antes, o run(timeout) matava o filho e esperava o neto para sempre
     neto = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
-    t0 = time.time()
+    t0 = time.monotonic()
     codigo, saida = rodar_com_prazo([sys.executable, "-c", neto], tmp_path, {"PATH": "/usr/bin:/bin"}, 2)
-    assert codigo == -1 and "passou de 2 s" in saida and time.time() - t0 < 20
+    assert codigo == -1 and "passou de 2 s" in saida and time.monotonic() - t0 < 20
 
 
 def test_git_com_prazo_nao_pendura(tmp_path, monkeypatch):
@@ -42,11 +42,11 @@ def test_git_com_prazo_nao_pendura(tmp_path, monkeypatch):
     (tmp_path / "git").write_text("#!/bin/sh\nsleep 30\n")
     (tmp_path / "git").chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
-    t0 = time.time()
+    t0 = time.monotonic()
     assert _git(["fetch", "origin", "main"], tmp_path, check=False) == ""
     try:
         _git(["fetch", "origin", "main"], tmp_path)
         raise AssertionError("devia falhar")
     except RuntimeError as e:
         assert "passou de 1 s" in str(e)
-    assert time.time() - t0 < 10
+    assert time.monotonic() - t0 < 10

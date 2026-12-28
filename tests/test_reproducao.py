@@ -111,6 +111,15 @@ def test_licao_2_teste_que_prova_paralelismo_pelo_relogio_e_barrado_no_portao(re
     assert not ok and "lição #2" in det and "Barrier" in det and novos == ["tests/test_par.py::test_dobra_em_paralelo"]
 
 
+def test_licao_123_teste_que_mede_duracao_pelo_relogio_de_parede_e_barrado_no_portao(repo):
+    """Lição #123: a máquina dormiu no meio do teste e `time.time() - t0 < 20` falhou com o código certo."""
+    (repo / "tests" / "test_prazo.py").write_text(
+        "import time\nfrom app import dobro\n\n"
+        "def test_dobra_no_prazo():\n    t0 = time.time()\n    assert dobro(1) == 2 and time.time() - t0 < 20\n")
+    ok, det, novos = reproduz(repo, "HEAD", None)
+    assert not ok and "lição #123" in det and "time.monotonic()" in det and novos == ["tests/test_prazo.py::test_dobra_no_prazo"]
+
+
 def test_sem_teste_novo_nao_trava(repo):
     (repo / "app.py").write_text("def soma(a, b):\n    return a + b\n\ndef dobro(x):\n    return 2 * x\n")
     ok, det, novos = reproduz(repo, "HEAD", None)

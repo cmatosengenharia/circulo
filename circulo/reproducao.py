@@ -106,6 +106,28 @@ def provam_paralelismo_pelo_relogio(fonte: str) -> list[str]:
     return out
 
 
+def cronometram_pelo_relogio_de_parede(fonte: str) -> list[str]:
+    """Testes que medem duração com `t0 = time.time()` … `time.time() - t0` (lição #123): o relógio de parede salta
+    quando a máquina dorme e o teste falha com o código certo. Duração se mede com `time.monotonic()`."""
+    try:
+        arv = ast.parse(fonte)
+    except SyntaxError:
+        return []
+    def agora(e) -> bool:
+        return isinstance(e, ast.Call) and ast.unparse(e) == "time.time()"
+
+    out = []
+    for f in ast.walk(arv):
+        if not (isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) and f.name.startswith("test")):
+            continue
+        inicios = {a.targets[0].id for a in ast.walk(f) if isinstance(a, ast.Assign) and len(a.targets) == 1
+                   and isinstance(a.targets[0], ast.Name) and agora(a.value)}
+        if any(isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub) and agora(n.left)
+               and isinstance(n.right, ast.Name) and n.right.id in inicios for n in ast.walk(f)):
+            out.append(f.name)
+    return out
+
+
 def _dorme(no: ast.AST) -> bool:
     return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "sleep"
                and isinstance(n.func.value, ast.Name) and n.func.value.id == "time" for n in ast.walk(no))
@@ -241,6 +263,11 @@ def reproduz(repo: str | Path, base: str, head: str | None = None, python: str |
     if cronometrados:
         return False, ("lição #2: o teste prova paralelismo pelo tempo de parede e fica flaky sob carga no CI. "
                        f"Use threading.Barrier no lugar do cronômetro. Testes: {', '.join(cronometrados)}"), novos
+    de_parede = [n for n in novos
+                 if n.rsplit("::", 1)[-1] in cronometram_pelo_relogio_de_parede(_ler(repo, head, n.split("::", 1)[0]) or "")]
+    if de_parede:
+        return False, ("lição #123: o teste mede duração com time.time(), que salta quando a máquina dorme e falha com "
+                       f"o código certo. Use time.monotonic(). Testes: {', '.join(de_parede)}"), novos
     dormindo = [n for n in novos
                 if n.rsplit("::", 1)[-1] in ordenam_paralelismo_por_sono(_ler(repo, head, n.split("::", 1)[0]) or "")]
     if dormindo:
