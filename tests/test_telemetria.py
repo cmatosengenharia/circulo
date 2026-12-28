@@ -104,10 +104,10 @@ def test_painel_abre_rapido_com_200_giros(circle):
         for k in range(20):
             for s in base:
                 f.write(json.dumps({**s, "trace_id": f"{k:02d}{s['trace_id'][2:]}"}) + "\n")
-    t0 = time.time()
+    t0 = time.monotonic()
     spans = telemetria.ler(pasta)
     html = telemetria.pagina(spans)
-    assert time.time() - t0 < 2 and "Trilha do loop" in html
+    assert time.monotonic() - t0 < 2 and "Trilha do loop" in html
     assert len({s["trace_id"] for s in spans}) == 200
     srv = serve(circle.store.path, port=0, background=True)
     try:
