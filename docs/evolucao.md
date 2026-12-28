@@ -50,10 +50,15 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 85 · **correcao** 47 · **documentacao** 31 · **seguranca** 26 · **observabilidade** 8 · **velocidade** 3.
+Por tipo: **funcionalidade** 83 · **correcao** 49 · **documentacao** 32 · **seguranca** 27 · **observabilidade** 6 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #544 | 28/12/2026 | correcao (100%) | — | Lição #124: Corrigir erro: RuntimeError em idle:corrigir_codigo | item #533 (erro) |
+| #543 | 28/12/2026 | correcao (52%) | sim | Portar os lembretes marcados em tag <system-reminder> de system_prompts_leaks: o loop reinjeta… | item #531 (referencia) |
+| #542 | 28/12/2026 | seguranca (47%) | sim | Portar a montagem de prompt por seções condicionais de system_prompts_leaks: o Developer recebe só… | item #530 (referencia) |
+| #541 | 28/12/2026 | seguranca (36%) | sim | Portar o acompanhamento de versões de prompt de system_prompts_leaks e claude-code-system-prompts… | item #532 (referencia) |
+| #540 | 28/12/2026 | documentacao (99%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #539 | 28/12/2026 | correcao (75%) | sim | Portão fail-to-pass em developer:abrir_pr + teste da lição #66 | pergunta do licoes: “Lição #66: teste de regressão para developer:abrir_pr: - reprodução primeiro: os” |
 | #538 | 28/12/2026 | documentacao (76%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #537 | 28/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
@@ -249,8 +254,3 @@ Por tipo: **funcionalidade** 85 · **correcao** 47 · **documentacao** 31 · **s
 | #337 | 01/11/2026 | funcionalidade (100%) | sim | Fábrica: o Developer trabalha os pedidos abertos dos repositórios cliente (esteira primeiro) | item #368 (referencia) |
 | #336 | 01/11/2026 | funcionalidade (100%) | sim | Autofix determinístico de lint (ruff --fix com a config do CI) antes do commit do Developer | pergunta do arquiteto: “Os erros de lint F811, F401, F541, B905 e E501 reincidiram nas lições #36, #70, ” |
 | #334 | 01/11/2026 | funcionalidade (47%) | sim | Listar PRs mergeados sem critério de sucesso e classificar se o critério é mensurável | pergunta do cientista: “Das mudanças entregues, quais têm prova medida de que melhoraram algo, e como me” |
-| #333 | 01/11/2026 | funcionalidade (56%) | sim | Painel: 'incidentes_abertos=[]' só é verde se nenhuma lição de estrutura reincidente (≥3x) estiver… | pergunta do cetico: “Que indicador do painel diz 'tudo bem' e pode estar mentindo, e como cruzá-lo co” |
-| #332 | 01/11/2026 | observabilidade (41%) | sim | Registrar os arquivos de cada PR devolvido por conflito para que arquivos_7d deixe de vir vazio | pergunta do operador: “Quais arquivos aparecem em mais PRs que voltaram por conflito nos últimos 7 dias” |
-| #331 | 01/11/2026 | observabilidade (53%) | sim | Fatiador: registrar estimativa vs tokens reais por sub-item e recalibrar o limite de divisão | pergunta do economista: “O sub-item #60 do fatiador estourou o teto de tokens (94705 gastos). Dá para est” |
-| #330 | 01/11/2026 | funcionalidade (42%) | — | Classificar saída do agente por regra (configuracao) e abrir disjuntor na 1ª ocorrência | pergunta do operador: “O padrão 'sdk_opt_in_required' (fast_mode off, subagent_stats com spawned=0) rei” |
-| #329 | 01/11/2026 | seguranca (59%) | sim | Portar a política de confirmação por risco de OpenHands: classificar as ações do Developer em… | item #367 (referencia) |
