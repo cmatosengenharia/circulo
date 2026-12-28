@@ -40,6 +40,7 @@ MAX_DESCRICAO = 1024
 CAMPOS_SKILL = frozenset({"name", "description", "license", "allowed-tools", "metadata", "compatibility",
                           "disable-model-invocation", "user-invocable"})                # os 6 da spec + os do Claude Code
 MAX_LINHAS_SKILL = 500
+FRONTMATTER = {"agents": ("name", "description"), "commands": ("description",)}   # campos mínimos de cada arquivo, por pasta de `.claude/`
 CHAMADAS_PROIBIDAS = frozenset({"eval", "exec", "os.system"})
 
 # (nome, repositório, caminho dentro do repositório, área, para que serve, licença conhecida)
@@ -216,6 +217,27 @@ def erros_no_diff(repo_dir: Path | str, nomes: list[str]) -> list[str]:
     pastas = sorted({Path(n).parts[2] for n in nomes if Path(n).parts[:2] == PASTA.parts and len(Path(n).parts) > 3})
     return [f"{p}: {e}" for p in pastas if (Path(repo_dir) / PASTA / p / "SKILL.md").exists()
             for e in validar_skill(Path(repo_dir) / PASTA / p)]
+
+
+def validar_pastas(raiz: Path | str) -> list[str]:
+    """Estrutura de toda pasta de extensão de `.claude/` (validate-plugins.yml de anthropics/claude-plugins-official,
+    reimplementado), esteja ou não no diff: cada pasta de skill tem o manifesto SKILL.md, ou a parte pendente
+    declarada no ORIGEM.md, e passa em `validar_skill`; cada agente e comando tem o frontmatter mínimo. Cada
+    violação sai como `caminho: motivo`."""
+    raiz = Path(raiz)
+    erros = []
+    for pasta in sorted(p for p in (raiz / PASTA).glob("*") if p.is_dir()):
+        rel, arq = pasta.relative_to(raiz).as_posix(), pasta / "SKILL.md"
+        if arq.is_file():
+            erros += [f"{rel}/SKILL.md: {e.removeprefix(f'{arq}: ')}" for e in validar_skill(pasta)]
+        elif "SKILL.md" not in _na_origem(pasta):
+            erros.append(f"{rel}: sem SKILL.md (manifesto) nem parte pendente declarada no ORIGEM.md")
+    for tipo, campos in FRONTMATTER.items():
+        for arq in sorted((raiz / PASTA.parent / tipo).rglob("*.md")):
+            m = re.match(r"---\r?\n(.*?\n)---", arq.read_text(encoding="utf-8", errors="replace"), re.S)
+            erros += [f"{arq.relative_to(raiz).as_posix()}: sem {c} no frontmatter" for c in campos
+                      if not (m and _campo(m.group(1), c))]
+    return erros
 
 
 def recusas(store) -> int:
