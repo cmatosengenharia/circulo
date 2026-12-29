@@ -50,10 +50,14 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 83 · **correcao** 49 · **documentacao** 32 · **seguranca** 27 · **observabilidade** 6 · **velocidade** 3.
+Por tipo: **funcionalidade** 81 · **correcao** 51 · **documentacao** 32 · **seguranca** 27 · **observabilidade** 6 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #548 | 29/12/2026 | correcao (96%) | sim | Lição #3: developer:agente: saida ilegivel | item #538 (erro) |
+| #547 | 29/12/2026 | correcao (94%) | sim | Portar a comparação final de fatos protegidos entre original e reescrita de humanizer: o loop… | item #535 (referencia) |
+| #546 | 28/12/2026 | funcionalidade (86%) | sim | Portar o catálogo de vícios de texto de IA com marca 'fraco sozinho' de humanizer: o loop pontua corpo de PR,  | item #534 (referencia) |
+| #545 | 28/12/2026 | funcionalidade (70%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #544 | 28/12/2026 | correcao (100%) | — | Lição #124: Corrigir erro: RuntimeError em idle:corrigir_codigo | item #533 (erro) |
 | #543 | 28/12/2026 | correcao (52%) | sim | Portar os lembretes marcados em tag <system-reminder> de system_prompts_leaks: o loop reinjeta… | item #531 (referencia) |
 | #542 | 28/12/2026 | seguranca (47%) | sim | Portar a montagem de prompt por seções condicionais de system_prompts_leaks: o Developer recebe só… | item #530 (referencia) |
@@ -250,7 +254,3 @@ Por tipo: **funcionalidade** 83 · **correcao** 49 · **documentacao** 32 · **s
 | #347 | 02/11/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #340 | 02/11/2026 | documentacao (99%) | sim | Confiança das lições como nos 'instintos': sobe com confirmação, cai com contradição, promove entre… | item #371 (referencia) |
 | #339 | 01/11/2026 | funcionalidade (63%) | sim | Revisão dupla independente (Santa): Validador LLM e rubrica do Jev precisam aprovar, sem contexto… | item #370 (referencia) |
-| #338 | 01/11/2026 | funcionalidade (70%) | sim | Entrevistas no formato Mom Test entram como pergunta do PM no conselho do loop | item #369 (referencia) |
-| #337 | 01/11/2026 | funcionalidade (100%) | sim | Fábrica: o Developer trabalha os pedidos abertos dos repositórios cliente (esteira primeiro) | item #368 (referencia) |
-| #336 | 01/11/2026 | funcionalidade (100%) | sim | Autofix determinístico de lint (ruff --fix com a config do CI) antes do commit do Developer | pergunta do arquiteto: “Os erros de lint F811, F401, F541, B905 e E501 reincidiram nas lições #36, #70, ” |
-| #334 | 01/11/2026 | funcionalidade (47%) | sim | Listar PRs mergeados sem critério de sucesso e classificar se o critério é mensurável | pergunta do cientista: “Das mudanças entregues, quais têm prova medida de que melhoraram algo, e como me” |
