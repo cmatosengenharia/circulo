@@ -303,17 +303,21 @@ def corrigir_fecho(resposta: str, pedir, diff: str = "") -> tuple[bool, str, str
     """Lição #112: a resposta sem o fecho 'Não verificado / pulado' só caía no portão de abrir PR, e a rodada de reparo
     nem era tentada com a lição reincidente. Aqui ela ganha 1 turno barato (`pedir`, na mesma sessão) com o motivo exato;
     um turno só, como o stop_hook_active do Claude Code. Com o `diff`, a resposta que afirma uma mudança sem evidência
-    nele (afirmacoes.py) é barrada do mesmo jeito. Devolve (ok, texto da seção ou motivo, resposta)."""
-    from . import afirmacoes, lacunas
+    nele (afirmacoes.py) é barrada do mesmo jeito. A resposta em ordem com vícios de texto de IA (texto_vicios.py) usa o
+    mesmo turno com a lista de achados; a reescrita só vale se mantiver o fecho. Devolve (ok, texto da seção ou motivo, resposta)."""
+    from . import afirmacoes, lacunas, texto_vicios
 
     def checar(texto: str) -> tuple[bool, str]:
         ok, motivo = lacunas.checar(texto)
         sem = afirmacoes.sem_evidencia(texto, diff) if ok and diff else ""
         return (False, sem) if sem else (ok, motivo)
     ok, motivo = checar(resposta)
-    if not ok:
-        resposta = pedir(FECHO_CORRECAO.format(motivo=motivo, secao=lacunas.SECAO))
-        ok, motivo = checar(resposta)
+    vicios = texto_vicios.devolucao(resposta) if ok else ""
+    if not ok or vicios:
+        nova = pedir(FECHO_CORRECAO.format(motivo=vicios or motivo, secao=lacunas.SECAO))
+        if not ok or checar(nova)[0]:
+            resposta = nova
+            ok, motivo = checar(resposta)
     return ok, motivo, resposta
 
 
@@ -336,7 +340,7 @@ class GitHubComConvencoes:
         return getattr(self._gh, nome)
 
     def create_pr(self, head: str, base: str, title: str, body: str) -> int:
-        from . import criterio_aceite, lacunas
+        from . import criterio_aceite, lacunas, texto_vicios
         from .rastro import PREFIXO_BRANCH
         ev = (self._s.get(CONVENCOES) or {}).get(title)
         m = re.match(rf"{re.escape(PREFIXO_BRANCH)}(\d+)-", head)
@@ -360,6 +364,7 @@ class GitHubComConvencoes:
         pr = pedidos_abertos.abrir(self._s, self._gh, self._repo, int(m.group(1)) if m else None, head, lambda: self._gh.create_pr(
             head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}"))
         lacunas.gravar(self._s, pr, int(m.group(1)) if m else None, texto)
+        texto_vicios.gravar(self._s, pr, body)
         if self._s.path != ":memory:":
             from . import decisoes
             decisoes.gravar_do_pr(Path(self._s.path).parent, int(m.group(1)) if m else None, pr, title, body)
