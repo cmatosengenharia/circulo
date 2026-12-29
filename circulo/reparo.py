@@ -249,7 +249,7 @@ class DeveloperComReparo(SelfDeveloper):
         self._item_id: int | None = None   # item no portão do PR (o reparo guarda o parcial dele ao cortar)
         self._consertando = False
         self._repetida = False
-        self._cortado = ""
+        self._cortado = self._aprovacao = ""
         self._base_quebrada = ""
         self._base_status = "pendente"
         self._disjuntor = self._escalada = ""
@@ -309,10 +309,13 @@ class DeveloperComReparo(SelfDeveloper):
             return veto
         if item and not disjuntor.passo(self.s, "consulta"):
             return DevResult(item["id"], "pausa_llm", "LLM em pausa pelo disjuntor: a conta está sem crédito")
-        self._rodada, self._cortado, self._base_quebrada, self._disjuntor, self._escalada = 0, "", "", "", ""
+        self._rodada, self._cortado, self._base_quebrada, self._disjuntor, self._escalada, self._aprovacao = 0, "", "", "", "", ""
         self._teto_bloqueado = None
         r = super().run_once(item_id=item_id, autorizado=autorizado)
         pedidos_abertos.acertar_prs(self.s)
+        if self._aprovacao and r.item_id is not None:
+            self._set_item(r.item_id, reserva.AGUARDANDO, f"depende de você: aguardando aprovação do gasto: {self._aprovacao}")
+            return DevResult(r.item_id, reserva.AGUARDANDO, self._aprovacao)
         if item:
             disjuntor.passo(self.s, disjuntor.evento_do_developer(r.status, r.detalhe))
         if r.status == "agente_falhou" and (pausa := self._pausa_configuracao()):
@@ -608,7 +611,7 @@ class DeveloperComReparo(SelfDeveloper):
         self._rodada += 1
         modos = self._travar(wt)
         try:
-            with limite.MODELO, reserva.de(self.s).etapa(papel, estimativa) as e:
+            with limite.MODELO, reserva.de(self.s).etapa(papel, estimativa, titulo) as e:
                 out = super()._agente(task, wt, titulo, papel, item_id=item_id)
                 e.real = int(out.get("tokens") or 0)
             log = str(out.get("log", ""))
@@ -618,7 +621,7 @@ class DeveloperComReparo(SelfDeveloper):
                                            ESPERA_TRANSITORIA, random.random())
                 print(f"tentando de novo em {s:.0f}s")
                 dormir(s)
-                with limite.MODELO, reserva.de(self.s).etapa(papel, estimativa) as e:
+                with limite.MODELO, reserva.de(self.s).etapa(papel, estimativa, titulo) as e:
                     out = super()._agente(task, wt, titulo, papel, item_id=item_id)
                     e.real = int(out.get("tokens") or 0)
             if not out.get("ok") and falhas.classificar_saida_agente(str(out.get("log", ""))) == falhas.CONFIGURACAO:
@@ -626,6 +629,9 @@ class DeveloperComReparo(SelfDeveloper):
             if (usados := passos_usados(out)) is not None:
                 registrar_passos_usados(self.s, titulo, usados, getattr(self.agent, "max_turns", LIMITE_PASSOS))
             return out
+        except reserva.ApprovalRequiredError as exc:
+            self._aprovacao = f"{exc}; saldo do teto do item: {reserva.de(self.s).saldo(teto, titulo)}"
+            return {"ok": False, "tokens": 0, "log": self._aprovacao}
         finally:
             self._destravar(modos)
             self._reverter(wt, titulo)

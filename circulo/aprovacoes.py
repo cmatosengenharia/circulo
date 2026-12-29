@@ -3,6 +3,7 @@
 O loop foi feito para não esperar ninguém; quando espera, isso tem de ficar visível na hora, não escondido numa
 evidência de item ou num alerta já rolado. Fontes (cada uma com a ação que resolve):
 - itens do roteiro que "dependem de você" (chaves, instalação): desativar ou resolver fora e o diagnóstico fecha;
+- itens cuja próxima chamada passa do limite de tokens por ação (`reserva`, modo cap): aprovar o gasto ou desativar;
 - itens contestados pelo estudo (a evidência contradiz o pedido): reafirmar (executa mesmo assim) ou desativar;
 - o loop pausado por você (botão Parar): retomar;
 - orçamento esgotado no modo com limite (pausa até a meia-noite): subir o limite ou mudar para o modo sem limite;
@@ -48,10 +49,14 @@ def pendentes(store: Store, agora: float | None = None, diagnostico: bool = True
                      "AND evidencia LIKE '%depende de você%' ORDER BY ordem"):
         out.append(_item("item_depende", f"Item #{r['id']}: {r['titulo']}", r["evidencia"], r["updated_at"],
                          [{"acao": "desativar_item", "rotulo": "Tirar da fila"}], 2, ref=r["id"], link="/loop#evolucao"))
+    from . import reserva, risco
+    for r in store.q("SELECT id, titulo, evidencia, updated_at FROM roadmap WHERE status=? AND COALESCE(desativado,0)=0 ORDER BY ordem", (reserva.AGUARDANDO,)):
+        out.append(_item("orcamento", f"Item #{r['id']} espera você aprovar o gasto: {r['titulo']}", r["evidencia"], r["updated_at"],
+                         [{"acao": "aprovar_orcamento", "rotulo": "Aprovar o gasto"}, {"acao": "desativar_item", "rotulo": "Tirar da fila"}],
+                         1, ref=r["id"], link="/loop#evolucao"))
     for r in store.q("SELECT id, titulo, evidencia, updated_at FROM roadmap WHERE status='contestado' ORDER BY updated_at DESC"):
         out.append(_item("item_contestado", f"Item #{r['id']} contestado pelo estudo: {r['titulo']}", r["evidencia"], r["updated_at"],
                          [{"acao": "reafirmar_item", "rotulo": "Executar mesmo assim"}, {"acao": "desativar_item", "rotulo": "Deixar de lado"}], 1, ref=r["id"], link="/loop#evolucao"))
-    from . import risco
     for ref, d in risco.pendentes(store):
         out.append(_item("acao_risco", f"Ação {d['risco']} do Developer espera você: {d['titulo']}", "; ".join(d.get("acoes", [])), d.get("em"),
                          [{"acao": "aprovar_acao", "rotulo": "Aprovar"}, {"acao": "rejeitar_acao", "rotulo": "Rejeitar com motivo", "motivo": True}],
@@ -132,6 +137,15 @@ def agir(store: Store, acao: str, ref: Any, ctx=None, motivo: str = "") -> dict:
         store.x("UPDATE roadmap SET desativado=1, updated_at=? WHERE id=?", (agora, int(ref)))
         store.x("INSERT INTO alerts(kind,message,created_at,delivered) VALUES('controle',?,?,1)", (f"Você tirou da fila o item #{ref}: {r['titulo'][:100]}", agora))
         return {"ok": True, "feito": f"item #{ref} fora da fila"}
+    if acao == "aprovar_orcamento":
+        from . import reserva
+        r = store.one("SELECT titulo FROM roadmap WHERE id=?", (int(ref),))
+        if not r:
+            return {"ok": False, "erro": "item não existe"}
+        reserva.aprovar(store, r["titulo"])
+        store.x("UPDATE roadmap SET status='pendente', evidencia='gasto aprovado por você; o Developer roda de novo', updated_at=? WHERE id=? AND status=?",
+                (agora, int(ref), reserva.AGUARDANDO))
+        return {"ok": True, "feito": f"gasto do item #{ref} aprovado"}
     if acao == "reafirmar_item":
         if ctx is None or getattr(ctx, "estudo", None) is None:
             store.x("UPDATE roadmap SET status='pendente', evidencia='contestado pelo estudo; você reafirmou', updated_at=? WHERE id=? AND status='contestado'", (agora, int(ref)))
