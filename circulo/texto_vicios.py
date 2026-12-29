@@ -101,7 +101,8 @@ def devolucao(texto: str) -> str:
     r = pontuar(texto)
     if r["score"] <= LIMITE:
         return ""
-    return (f"vícios de texto de IA (score {r['score']}, limite {LIMITE}); reescreva sem eles: "
+    return (f"vícios de texto de IA (score {r['score']}, limite {LIMITE}); reescreva sem eles, "
+            "com os mesmos números, datas, citações, links e nomes de arquivo: "
             + "; ".join(f"{a['regra']} «{a['trecho']}»" for a in r["achados"]))
 
 
