@@ -304,8 +304,12 @@ def corrigir_fecho(resposta: str, pedir, diff: str = "") -> tuple[bool, str, str
     nem era tentada com a lição reincidente. Aqui ela ganha 1 turno barato (`pedir`, na mesma sessão) com o motivo exato;
     um turno só, como o stop_hook_active do Claude Code. Com o `diff`, a resposta que afirma uma mudança sem evidência
     nele (afirmacoes.py) é barrada do mesmo jeito. A resposta em ordem com vícios de texto de IA (texto_vicios.py) usa o
-    mesmo turno com a lista de achados; a reescrita só vale se mantiver o fecho. Devolve (ok, texto da seção ou motivo, resposta)."""
-    from . import afirmacoes, lacunas, texto_vicios
+    mesmo turno com a lista de achados; a reescrita só vale se mantiver o fecho e os fatos (fatos_protegidos.py: número,
+    data, citação, URL e caminho iguais aos do original; o novo só com evidência no `diff`). A correção da resposta
+    barrada passa pela mesma comparação e, se mudar um fato, a barra fica: nela o fecho que faltava pode trazer fato
+    novo e a afirmação sem evidência pode sair.
+    Devolve (ok, texto da seção ou motivo, resposta)."""
+    from . import afirmacoes, fatos_protegidos, lacunas, texto_vicios
 
     def checar(texto: str) -> tuple[bool, str]:
         ok, motivo = lacunas.checar(texto)
@@ -315,7 +319,13 @@ def corrigir_fecho(resposta: str, pedir, diff: str = "") -> tuple[bool, str, str
     vicios = texto_vicios.devolucao(resposta) if ok else ""
     if not ok or vicios:
         nova = pedir(FECHO_CORRECAO.format(motivo=vicios or motivo, secao=lacunas.SECAO))
-        if not ok or checar(nova)[0]:
+        fatos = fatos_protegidos.comparar(resposta, nova, diff if lacunas.checar(resposta)[0] else f"{diff}\n{lacunas.extrair(nova) or ''}")
+        if motivo.startswith(afirmacoes.SEM_EVIDENCIA):
+            fatos["sumidos"] = []
+        if mudou := "; ".join(f"{k}: {', '.join(v)}" for k, v in fatos.items() if v):
+            if not ok:
+                motivo = f"{motivo}; a correção mudou fatos da resposta ({mudou})"
+        elif not ok or checar(nova)[0]:
             resposta = nova
             ok, motivo = checar(resposta)
     return ok, motivo, resposta
