@@ -213,7 +213,7 @@ CAUSAS_JSON = (
     (r'"subtype":\s*"error_max_budget_usd"', "limite_de_orcamento"),
     (r'"subtype":\s*"error_during_execution"', "erro_na_execucao"),
 )
-JSON_DO_AGENTE = re.compile(r'"(?:subtype|is_error|terminal_reason)"|fast_mode_|subagent_stats|d_reason"')
+JSON_DO_AGENTE = re.compile(r'"(?:subtype|is_error|terminal_reason)"|fast_mode_|subagent_stats|d_reason"|\[claude-code:\w+\]')
 
 
 def causa_de_json(m: str) -> str | None:
@@ -226,7 +226,7 @@ def causa_de_json(m: str) -> str | None:
     terminal = re.search(r'"terminal_reason":\s*"(\w+)"', m)
     if terminal and terminal.group(1) != "completed":
         return normalizar(terminal.group(1), 40)
-    causa = normalizar(erro_legivel(m), 40).replace(" ", "_")
+    causa = normalizar(erro_legivel(m), 40).replace(" ", "_") or "".join(re.findall(r"\[claude-code:(\w+)\]", m)[:1])
     return causa or ("agente_falhou" if re.search(r'"(?:subtype|is_error|terminal_reason)"', m) else "log_cortado")
 
 
