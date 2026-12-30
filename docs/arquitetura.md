@@ -84,7 +84,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `experimentos.py` | 171 | Experimento universal: todo item do Planejador carrega hipótese, métrica, baseline, alvo, margem de não inferioridade, janela e n_min de eventos; ao fim da janela o Vigia mede e grava o veredito. |
 | `fabrica_developer.py` | 121 | Fábrica: o Developer trabalha os pedidos abertos dos repositórios cliente, na ordem da esteira (o mais antigo primeiro). |
 | `fabricante.py` | 521 | Fabricante (1.75): o trabalhador que ENTREGA os pedidos de repositório cliente (kit 'repo'), com as técnicas absorvidas. |
-| `failover.py` | 135 | Failover da LLM por candidatos: a chamada do `claude -p` que falha por causa da conta ou do serviço passa ao próximo candidato (outra conta, outro modelo) em vez de derrubar a rodada. |
+| `failover.py` | 179 | Failover da LLM por candidatos: a chamada do `claude -p` que falha por causa da conta ou do serviço passa ao próximo candidato (outra conta, outro modelo) em vez de derrubar a rodada. |
 | `falhas.py` | 134 | Classe da falha do agente, por regra, antes de tentar de novo (Retry pattern: só a transitória se repete). |
 | `falhas_painel.py` | 71 | Funções puras do card de falhas do painel: agrupar por causa e por componente e o delta contra as 24 h anteriores. |
 | `fatiador.py` | 316 | Fatiador: item do roteiro que acumula falhas locais vira sub-itens validados um a um. |
@@ -135,7 +135,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `links.py` | 130 | Catálogo de links da empresa por assunto: colo o link com um rótulo curto e acho em segundos. |
 | `lint_fix.py` | 81 | Autofix determinístico do lint do CI nos testes alterados, antes do commit do Developer: só o que sobra vai para a LLM. |
 | `lint_prompts.py` | 60 | Lint dos prompts e comandos do próprio loop (tools/lint_skills.py de ai-job-search, reimplementado; lá o alvo são .claude/commands e .claude/skills, aqui o prompt é a string de várias linhas, em aspas triplas, de circulo/ e fabrica/). Cada violação sai como `arquivo:linha: motivo`: prompt que cita arquivo do repositório ou comando `circulo <nome>` que não existe, placeholder sem preencher e comando da CLI sem `help`. Só lê (tokenize e ast); docstring e string de uma linha (dado, fixture) ficam de fora. |
-| `llm.py` | 345 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
+| `llm.py` | 353 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
 | `llm_cache.py` | 86 | Cache exato das respostas da LLM, por (neurônio + modelo + prompt normalizado), com TTL curto. |
 | `loop.py` | 900 | O círculo: loop infinito, Jev First, retoma de onde parou, pausa só por orçamento. |
 | `mapa.py` | 299 | Mapa do repositório por AST (técnica do graphify, reimplementada com o `ast` da stdlib): imports, definições e chamadas simples por arquivo viram um grafo, e o Developer lê só o subgrafo vizinho dos arquivos-alvo do item. |
@@ -184,7 +184,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `prova_achado.py` | 120 | Prova de achado por teste executado: o Validador só barra o PR pelo achado que um teste reproduz. |
 | `questionador.py` | 52 | A chave de deduplicação da pergunta sobre a falha de um neurônio: métrica + neurônio + causa dominante. |
 | `rastro.py` | 451 | Rastreabilidade de ponta a ponta: de onde veio cada mudança do loop até a prova de que ela funciona rodando. |
-| `recibos.py` | 83 | Retomada por recibos de lote e publicação transacional. Técnica de Understand-Anything (complete-batch.mjs, finalize-full.mjs, recover-publication.mjs). |
+| `recibos.py` | 143 | Retomada por recibos de lote e publicação transacional. Técnica de Understand-Anything (complete-batch.mjs, finalize-full.mjs, recover-publication.mjs). |
 | `reconciliacao.py` | 47 | Reconciliação de contagem e bloco de procedência de uma coleta externa (database-lookup de K-Dense-AI/scientific-agent-skills). |
 | `rede_fechada.py` | 36 | Rede externa fechada nos testes (lição #19). |
 | `registro.py` | 105 | Registro estruturado das chamadas de LLM. |
@@ -196,8 +196,9 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `reproducao.py` | 395 | Reprodução primeiro: o teste novo de uma correção precisa FALHAR no código antigo e passar no novo. |
 | `reserva.py` | 170 | Orçamento por etapa: estimar → reservar → reconciliar (de OpenMontage, tools/cost_tracker.py). |
 | `resultado.py` | 256 | Resultado do lado do cliente (1.76): o loop vende RESULTADO, não ferramenta (ADR 0015). |
+| `resultados.py` | 39 | Resultado de agente validado por schema e lido por ponteiro (ideia do `agent://<id>/findings.0.path` do oh-my-pi, MIT, reimplementada). |
 | `resumo_semanal.py` | 77 | Resumo semanal para a equipe: o changelog (produto/infra, cada PR com o pedido de origem, e a fração de produto contra a meta), os PRs sem pedido listados à parte, o uso medido (leituras do digest em 7 dias) e as consultas 7d de cada PR de produto, com os que ninguém consultou sinalizados, e os pedidos abertos ainda sem PR de produto mergeado, do mais velho ao mais novo, para a equipe ver o que vem a seguir. Cada consulta fica em `uso_resumo` (recurso, created_at): 'resumo' e 'pr:<número>' de cada PR de produto mostrado. Compõe `changelog` e `digest_semanal`; não refaz a coleta nem a classificação. |
-| `revisao_dupla.py` | 181 | Revisão dupla independente (ECC-2 do ADR 0001, portado da skill `santa-method` do everything-claude-code, MIT). |
+| `revisao_dupla.py` | 182 | Revisão dupla independente (ECC-2 do ADR 0001, portado da skill `santa-method` do everything-claude-code, MIT). |
 | `revisao_uso.py` | 112 | Pedido de revisão por entrega de produto sem uso: um por PR, para sempre. A chave é `pr_numero UNIQUE` e a abertura é `INSERT ... ON CONFLICT DO NOTHING`, então repetição (seguida ou em paralelo, de qualquer conexão) não duplica e pedido fechado não reabre: a chave não expira nem é podada. O destino (usar, ajustar ou remover) segue a regra da chave de idempotência: o primeiro fica, e uma repetição com destino diferente vira divergência registrada. |
 | `revisor.py` | 476 | Revisor: o agente que valida cada PR do Developer DENTRO do ecossistema, para vários PRs andarem em paralelo. |
 | `rigor.py` | 33 | Níveis de rigor por item (portado de `modes.rigor` do Claude-Code-Game-Studios): quantas revisões o diff exige. |
@@ -226,7 +227,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `trabalhos.py` | 71 | Catálogo de trabalhos candidatos a vender (missão Vender resultado, item E; ADR 0015). |
 | `uso.py` | 130 | Registro de uso por chamada ao modelo, com custo estimado, num banco separado do principal (`<dados>/uso.db`). |
 | `uso_entregas.py` | 83 | Entregas de produto sem uso: os PRs de produto mergeados há 7 dias ou mais sem nenhum evento com o nome do `evento_esperado` gravado no merge depois do `merged_at`. Uso anterior ao merge não conta: é de antes da entrega. O evento esperado de cada entrega fica em `entrega_uso_esperado` (um por PR); o uso, em `entrega_uso` (gravado pela rota do painel chamada, com o último instante por nome) e nos `events` do loop (kind). |
-| `validador.py` | 356 | Validador: os agentes de validação que ficam entre o Developer e o PR (1.70). |
+| `validador.py` | 391 | Validador: os agentes de validação que ficam entre o Developer e o PR (1.70). |
 | `validador_telas.py` | 192 | Validador por tela: o PR que quebra uma tela do painel não passa (pedido #819, fatia 1: o gate antes da telemetria). |
 | `veredito_experimento.py` | 57 | Veredito de um experimento fechado: regra z-score local primeiro, o Jev (experimento_veredito) só na fronteira. |
 | `verificacao.py` | 154 | Verificação de ponta a ponta do painel, com um mapa de funcionalidades (Lauren Tan: "verification skills"). |
