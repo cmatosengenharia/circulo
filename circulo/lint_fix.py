@@ -16,6 +16,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from .ancoras import ancorar, aplicar_patch_ancorado
 from .self_dev import LINT_CMD
 
 SELECAO_CI = LINT_CMD[LINT_CMD.index("--select"):]       # --select E,F,W,B --ignore E501
@@ -61,9 +62,10 @@ def corrigir(arquivos: list[str], cwd: Path | str = ".") -> list[str]:
         return []
     if (alvo_python(raiz) or (0, 0)) >= (3, 10):
         for a in alvos:
-            fonte = (raiz / a).read_text()
-            if (novo := corrigir_b905(fonte)) != fonte:
-                (raiz / a).write_text(novo)
+            fonte = (raiz / a).read_bytes().decode("utf-8")
+            if edicoes := [(ancora, nova) for (ancora, velha), nova in zip(
+                    ancorar(fonte), corrigir_b905(fonte).splitlines(keepends=True), strict=True) if nova != velha]:
+                aplicar_patch_ancorado(raiz / a, edicoes)
     argv = [sys.executable, "-m", "ruff", "check", "--fix", *SELECAO_CI, "--output-format", "concise", *alvos]
     p = subprocess.run(argv, cwd=raiz, capture_output=True, text=True, timeout=300)
     return DIAGNOSTICO.findall(p.stdout)
