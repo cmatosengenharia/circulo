@@ -7,6 +7,10 @@ retomada reaproveita o lote cujo recibo bate com a entrada atual e refaz os outr
 Publicação: `<pasta>/publicacao.json` nasce incompleto, os arquivos atuais são copiados para `<pasta>/anterior/`, os
 novos são escritos em `<destino>.tmp` e trocados com `os.replace`, e só então o recibo final fica completo. Um
 temporário sem recibo final é uma publicação interrompida: `recuperar` devolve todos os arquivos à cópia anterior.
+
+Merge com checagem cruzada (career-ops, merge-tracker.mjs): `<pasta>/estado_lote.tsv` guarda id, status e tentativas
+de cada lote; `mesclar` só leva a `<pasta>/central.json` o recibo íntegro de id `done`, troca o arquivo por .tmp +
+`os.replace` e relê o que gravou: `verificar` levanta `MergeCorrompido` em vez de avisar.
 """
 from __future__ import annotations
 
@@ -15,33 +19,89 @@ import json
 import os
 import shutil
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
+
+ESTADO, CENTRAL = "estado_lote.tsv", "central.json"
+
+
+class MergeCorrompido(Exception):
+    """O estado central tem resultado que o estado do lote ou o recibo não sustentam."""
 
 
 def _hash(dado: Any) -> str:
     return hashlib.sha256(json.dumps(dado, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def em_lotes(pasta: Path, lotes: dict[str, Any], fazer: Callable[[Any], Any]) -> dict[str, Any]:
-    """{lote: saída}; `fazer(entrada)` só roda para o lote sem recibo válido. Entrada e saída são JSON."""
-    (pasta / "recibos").mkdir(parents=True, exist_ok=True)
-    saidas = {}
-    for lote, entrada in lotes.items():
-        arquivo = pasta / "recibos" / f"{lote}.json"
-        try:
-            r = json.loads(arquivo.read_text(encoding="utf-8"))
-            valido = r["entrada"] == _hash(entrada) and r["saida"] == _hash(r["resultado"])
-        except (OSError, ValueError, KeyError, TypeError):
-            valido = False
-        if not valido:
-            r = {"entrada": _hash(entrada), "resultado": json.loads(json.dumps(fazer(entrada)))}
-            arquivo.write_text(json.dumps(r | {"saida": _hash(r["resultado"])}, ensure_ascii=False), encoding="utf-8")
-        saidas[lote] = r["resultado"]
-    return saidas
-
-
 def _temp(destino: Path) -> Path:
     return destino.with_name(destino.name + ".tmp")
+
+
+def _trocar(destino: Path, texto: str) -> None:
+    _temp(destino).write_text(texto, encoding="utf-8")
+    os.replace(_temp(destino), destino)
+
+
+def estado(pasta: Path) -> dict[str, tuple[str, int]]:
+    """{id: (status, tentativas)} lido de estado_lote.tsv."""
+    try:
+        linhas = (pasta / ESTADO).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    return {i: (status, int(n)) for i, status, n in (linha.split("\t") for linha in linhas)}
+
+
+def marcar(pasta: Path, lote: str, status: str) -> None:
+    """Anota o desfecho de mais uma tentativa do lote (`done` ou `failed`)."""
+    atual = estado(pasta)
+    atual[lote] = (status, atual.get(lote, ("", 0))[1] + 1)
+    _trocar(pasta / ESTADO, "".join(f"{i}\t{s}\t{n}\n" for i, (s, n) in atual.items()))
+
+
+def _recibo(pasta: Path, lote: str) -> dict | None:
+    """O recibo do lote se estiver `done` no estado e com a saída inteira; senão None."""
+    try:
+        r = json.loads((pasta / "recibos" / f"{lote}.json").read_text(encoding="utf-8"))
+        integro = r["saida"] == _hash(r["resultado"]) and isinstance(r["entrada"], str)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return r if integro and estado(pasta).get(lote, ("", 0))[0] == "done" else None
+
+
+def verificar(pasta: Path) -> None:
+    """Levanta MergeCorrompido se o central tem id que não está `done` ou resultado diferente do recibo."""
+    central = json.loads((pasta / CENTRAL).read_text(encoding="utf-8"))
+    for lote, resultado in central.items():
+        r = _recibo(pasta, lote)
+        if r is None:
+            raise MergeCorrompido(f"{lote}: está no estado central sem recibo íntegro de lote done")
+        if r["resultado"] != resultado:
+            raise MergeCorrompido(f"{lote}: o estado central difere do recibo")
+
+
+def mesclar(pasta: Path, lotes: Iterable[str]) -> dict[str, Any]:
+    """{lote: saída} só dos ids `done` com recibo íntegro, gravado em central.json por troca atômica e conferido."""
+    central = {lote: r["resultado"] for lote in lotes if (r := _recibo(pasta, lote))}
+    _trocar(pasta / CENTRAL, json.dumps(central, ensure_ascii=False))
+    verificar(pasta)
+    return central
+
+
+def em_lotes(pasta: Path, lotes: dict[str, Any], fazer: Callable[[Any], Any]) -> dict[str, Any]:
+    """{lote: saída}; `fazer(entrada)` só roda para o lote sem recibo válido, e o lote em que ele falha fica `failed`
+    no estado: o recibo que já existia para esse id não é reaproveitado nem mesclado. Entrada e saída são JSON."""
+    (pasta / "recibos").mkdir(parents=True, exist_ok=True)
+    for lote, entrada in lotes.items():
+        r = _recibo(pasta, lote)
+        if r and r["entrada"] == _hash(entrada):
+            continue
+        try:
+            r = {"entrada": _hash(entrada), "resultado": json.loads(json.dumps(fazer(entrada)))}
+        except Exception:
+            marcar(pasta, lote, "failed")
+            raise
+        _trocar(pasta / "recibos" / f"{lote}.json", json.dumps(r | {"saida": _hash(r["resultado"])}, ensure_ascii=False))
+        marcar(pasta, lote, "done")
+    return mesclar(pasta, lotes)
 
 
 def recuperar(pasta: Path, raiz: Path) -> bool:
