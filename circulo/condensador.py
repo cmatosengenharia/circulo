@@ -18,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import estados
+
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS condensacoes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -197,7 +199,7 @@ def limitar_saida(texto: str, orcamento: int, log: Path) -> str:
 
 def _grupo(linhas: list[tuple]) -> dict:
     """linhas: (status, consertos, tokens do Developer no PR)."""
-    mergeados = [t for status, _c, t in linhas if status == "mergeado"]
+    mergeados = [t for status, _c, t in linhas if estados.avancado(status)]
     return {"prs": len(linhas), "mergeados": len(mergeados),
             "tokens_por_pr": sum(mergeados) // len(mergeados) if mergeados else None,
             "merge_sem_conserto": round(sum(1 for _s, c, _t in linhas if not int(c or 0)) / len(linhas), 2) if linhas else None}

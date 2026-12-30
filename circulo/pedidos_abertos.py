@@ -10,13 +10,15 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from . import estados
+
 KV = "pedidos_abertos"
 
 
 def tabela(s) -> dict:
     """pedido → {branch, pr, motivo, em}, sem as entradas cujo PR já foi mergeado ou fechado."""
     todos = s.get(KV) or {}
-    vivos = {k: v for k, v in todos.items() if not s.one("SELECT 1 FROM prs WHERE number=? AND status!='aberto'", (v["pr"],))}
+    vivos = {k: v for k, v in todos.items() if not s.one("SELECT 1 FROM prs WHERE number=? AND status!=?", (v["pr"], estados.ABERTO))}
     if len(vivos) != len(todos):
         s.set(KV, vivos)
     return vivos
@@ -25,7 +27,7 @@ def tabela(s) -> dict:
 def acertar_prs(s) -> None:
     """A linha do PR reaproveitado volta a apontar para a branch dele (o Developer grava a branch da execução)."""
     for e in tabela(s).values():
-        s.x("UPDATE prs SET branch=? WHERE number=? AND status='aberto' AND branch!=?", (e["branch"], e["pr"], e["branch"]))
+        s.x("UPDATE prs SET branch=? WHERE number=? AND status=? AND branch!=?", (e["branch"], e["pr"], estados.ABERTO, e["branch"]))
 
 
 def _reaproveitar(s, gh, repo: Path, pedido: int, head: str) -> int | None:
@@ -33,7 +35,7 @@ def _reaproveitar(s, gh, repo: Path, pedido: int, head: str) -> int | None:
     e = tabela(s).get(str(pedido))
     if not e or head == e["branch"]:
         return e["pr"] if e else None
-    if gh.pr_state(e["pr"]).get("state") != "open":
+    if estados.resolver(gh.pr_state(e["pr"]).get("state")) != estados.ABERTO:
         s.set(KV, {k: v for k, v in tabela(s).items() if k != str(pedido)})
         return None
     branch, novo, motivo = e["branch"], head, ""
