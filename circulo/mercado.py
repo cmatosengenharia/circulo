@@ -220,7 +220,7 @@ def _aceita_itens(d: dict, cortado: bool):
 def _itens_do_repo(s, pasta, itens: list[dict], repo: str, agora: float) -> list[int]:
     """Técnica estudada vira item de origem `referencia`, já estudado (o Pesquisador leu a fonte): o Developer pega direto,
     com prioridade de produto. Título com a chave canônica de um item do backlog não entra duas vezes."""
-    vistos.store(pasta, [dict(r) for r in s.q("SELECT titulo, status FROM roadmap")])
+    vistos.fundir(pasta, [dict(r) for r in s.q("SELECT id, titulo, status, pergunta_id AS pedido_id, -ordem AS prioridade FROM roadmap")])
     novos = vistos.select(pasta, itens)
     ids = []
     for it in novos:
