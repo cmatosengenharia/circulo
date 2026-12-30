@@ -9,6 +9,8 @@ import hashlib
 import re
 import unicodedata
 
+from . import estados
+
 LIMITE = 2
 
 
@@ -26,5 +28,5 @@ def veredito_abertura(titulo, checks_falhos, historico):
     """'bloquear' se o histórico ({titulo, checks_falhos, estado}) já tem LIMITE fechados com a mesma impressão."""
     alvo = impressao(titulo, checks_falhos)
     fechados = sum(1 for h in historico
-                   if h["estado"] == "fechado" and impressao(h["titulo"], h["checks_falhos"]) == alvo)
+                   if estados.resolver(h["estado"]) == estados.FECHADO and impressao(h["titulo"], h["checks_falhos"]) == alvo)
     return "bloquear" if fechados >= LIMITE else "abrir"

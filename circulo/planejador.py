@@ -29,7 +29,7 @@ import sqlite3
 import time
 import urllib.error
 
-from . import alavancas, experimentos, limite_uso, pedidos, planejador_cache, praticas, rastro, rodadas_revisao
+from . import alavancas, estados, experimentos, limite_uso, pedidos, planejador_cache, praticas, rastro, rodadas_revisao
 from .agents import Ctx
 from .decision import Question, norm
 from .experimentos import METRICAS, Experimento, ExperimentoIncompleto
@@ -116,8 +116,9 @@ class Planejador:
 
     def teto(self) -> int:
         """Itens do loop por 24 h: alto enquanto os PRs passam; freado quando a maioria dos últimos volta sem merge."""
-        ult = [r["status"] for r in self.s.q("SELECT status FROM prs WHERE status IN ('mergeado','fechado') ORDER BY updated_at DESC LIMIT 6")]
-        if len(ult) >= 3 and ult.count("mergeado") / len(ult) < 0.5:
+        ult = [r["status"] for r in self.s.q("SELECT status FROM prs WHERE status IN (?,?) ORDER BY updated_at DESC LIMIT 6",
+                                                (estados.MERGEADO, estados.FECHADO))]
+        if len(ult) >= 3 and sum(map(estados.avancado, ult)) / len(ult) < 0.5:
             return FREIO_POR_DIA
         return MAX_POR_DIA
 
