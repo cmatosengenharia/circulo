@@ -36,10 +36,11 @@ PONTO_REVISAO = "validador:revisao"
 PONTO_PROVA = "validador:prova"
 PONTO_CONFIRMACAO = "validador:confirmacao"
 PONTO_INVESTIGAR = "validador:investigar"
+PONTO_RESULTADO = "validador:resultado"
 MAX_DIFF = 24_000                # caracteres do diff que vão ao revisor (o resto é resumido pelo numstat)
 MAX_TOKENS = 2000                # o veredito pode trazer até 3 testes de prova
 SYSTEM = ("Você é o Validador do círculo autoevolutivo: um revisor de código independente do Developer. Responda SÓ com JSON: "
-          '{"aprovado": true|false, "problemas": [{"problema": "…", "correcao": "o que mudar"}], "risco": "baixo|medio|alto"}. '
+          '{"aprovado": true|false, "problemas": [{"problema": "…", "correcao": "o que mudar", "arquivo": "caminho no diff"}], "risco": "baixo|medio|alto"}. '
           "Problema sem correção proposta não barra: vira 'investigar'. Reprove APENAS por problema concreto e "
           "verificável no diff: " + ", ".join(p for _, p in RUBRICA) + ". Dúvida de estilo não reprova. Se vier um "
           'critério de aceite, diga também se o diff o atende: "criterio_ok": true|false, "criterio_evidencia": "o que no '
@@ -124,15 +125,17 @@ def veredito_de(texto: str) -> dict | None:
     d = objeto(texto or "", lambda o: o if "aprovado" in o else None)
     if d is None:
         return None
-    lidos = [(t[:300], rebaixado) for t, rebaixado in map(achado, d.get("problemas") or []) if t.strip()]
-    problemas = [t for t, _ in lidos]
+    lidos = [(t[:300], rebaixado, str(x.get("arquivo") or "") if isinstance(x, dict) else "")
+             for x in d.get("problemas") or [] for t, rebaixado in [achado(x)] if t.strip()]
+    problemas = [t for t, _, _ in lidos]
     ok = veredito_seguro(d["aprovado"]) == "ok"
     if not ok and not problemas and d["aprovado"] is not False:
         return None                                        # veredito inválido e nenhum problema concreto: não há veredito
     aprovado = ok or not problemas      # reprovar sem problema concreto não é reprovar
-    investigar = [t for t, rebaixado in lidos if rebaixado]
+    investigar = [t for t, rebaixado, _ in lidos if rebaixado]
+    achados = [{"problema": t, "arquivo": arquivo} for t, _, arquivo in lidos if arquivo]
     return {"aprovado": aprovado, "problemas": problemas, "risco": str(d.get("risco") or "baixo")[:10],
-            **({"investigar": investigar} if investigar else {})}
+            **({"investigar": investigar} if investigar else {}), **({"achados": achados} if achados else {})}
 
 
 def _criterio_de(texto: str) -> tuple[bool, str] | None:
@@ -220,13 +223,44 @@ def niveis_documentados(md: str) -> dict[str, str]:
     return dict(re.findall(r"^\|\s*`(\w+)`\s*\|\s*(piso|reflexo|acabamento)\s*\|", md, re.M))
 
 
-def _confirmados(ctx, item: dict, achados: list[str], diff: str, chamar) -> tuple[list[str], int]:
+def _guardado(ctx, item: dict, v: dict | None) -> str:
+    """O id do veredito no registro de resultados; o que não passa no schema não entra e conta como saída ilegível."""
+    from . import resultados
+    from .licoes import registrar as monitorar
+    rid = f"validador:{item.get('id')}"
+    try:
+        resultados.guardar(rid, v, ("aprovado", "problemas"))
+    except resultados.SaidaIlegivel as e:
+        monitorar(ctx, PONTO_RESULTADO, False, sujeito=f"roteiro #{item.get('id')}", licao=False, motivo=str(e))
+    return rid
+
+
+def _trechos(rid: str, achados: list[str], diff: str) -> dict[str, str]:
+    """{achado: o diff só do arquivo que o Validador apontou nele}, lido por ponteiro do veredito guardado."""
+    from . import resultados
+    try:
+        apontados = resultados.ler(f"{rid}/achados")
+    except resultados.PonteiroInexistente:
+        return {}
+    blocos = re.split(r"(?m)^(?=diff --git )", diff)
+    trechos = {}
+    for a in achados:
+        arquivo = next((x["arquivo"] for x in apontados if a.startswith(x["problema"])), None)
+        if trecho := "".join(b for b in blocos if b.startswith(f"diff --git a/{arquivo} ")):
+            trechos[a] = trecho
+    return trechos
+
+
+def _confirmados(ctx, item: dict, achados: list[str], diff: str, chamar, rid: str) -> tuple[list[str], int]:
     """(achados que o Verificador confirmou no diff, quantos descartou); a contagem vai para o console."""
     from . import revisao_dupla
     from .licoes import registrar as monitorar
-    conf = revisao_dupla.confirmar_achados(achados, diff, chamar)
+    trechos = _trechos(rid, achados, diff)
+    conf = revisao_dupla.confirmar_achados(achados, diff, chamar, trechos)
+    poupados = sum(len(diff[:revisao_dupla.MAX_DIFF]) - len(t[:revisao_dupla.MAX_DIFF]) for t in trechos.values()) // 4
     monitorar(ctx, PONTO_CONFIRMACAO, True, sujeito=f"roteiro #{item.get('id')}", licao=False,
-              motivo=f"{len(conf['descartados'])} descartado(s) de {len(achados)} achado(s) sem prova: "
+              motivo=f"{len(conf['descartados'])} descartado(s) de {len(achados)} achado(s) sem prova, "
+                     f"{poupados} token(s) de entrada poupado(s) por ponteiro: "
                      + "; ".join(conf["descartados"])[:400])
     return conf["confirmados"], len(conf["descartados"])
 
@@ -260,6 +294,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         texto = texto[0] if isinstance(texto, tuple) else texto
         fonte = "llm"
     v = veredito_de(str(texto)) if fonte == "llm" else None
+    rid = _guardado(ctx, item, v) if fonte == "llm" else ""
     if v is None:
         v, fonte = {"aprovado": True, "problemas": [], "risco": "baixo"}, ("indisponivel" if fonte == "indisponivel" else "sem_veredito")
     v["fonte"] = fonte
@@ -273,7 +308,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
             monitorar(ctx, PONTO_PROVA, p["estado"] == prova_achado.PROVADO, sujeito=f"roteiro #{item.get('id')}", licao=False,
                       motivo=f"{p['estado']}: {p['achado']} ({p['motivo']})\n$ {p['comando']}\n{p['saida'][-600:]}")
     if falhas["prova"]:                           # o provado por teste já barra; o informativo só é publicado se confirmado
-        falhas["prova"], v["descartados"] = _confirmados(ctx, item, falhas["prova"], diff, chamar or _chamar_llm(ctx, item))
+        falhas["prova"], v["descartados"] = _confirmados(ctx, item, falhas["prova"], diff, chamar or _chamar_llm(ctx, item), rid)
     ext = (externo or revisor_externo)(SYSTEM, prompt)        # 1.75 (octopus): um segundo revisor de outro fornecedor, só se existir no PATH
     if ext is not None:
         v["externo"] = ext
