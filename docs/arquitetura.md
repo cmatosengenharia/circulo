@@ -19,7 +19,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `aluno.py` | 316 | O aluno do Jev: um modelo local que aprende, com as respostas do Jev, a responder as mesmas perguntas. |
 | `aluno_jev.py` | 55 | O aluno como decisor: o mesmo contrato do Jev, servido pelo modelo destilado — quando ele provou em sombra. |
 | `antecipacao.py` | 78 | Cobertura de antecipação: que fração dos pedidos humanos de 7 dias já tinha um item proativo ('antecipar:<job>') criado antes dele, e quais jobs recorrentes ainda não tiveram nenhum pedido antecipado. Os pedidos do humano ao próprio loop viram itens 'pedido_cassio' do roteiro sem job gravado: o job deles sai das palavras-chave do texto. |
-| `aprovacoes.py` | 152 | Precisa de você: tudo o que, no loop inteiro, está parado esperando uma decisão humana — num lugar só, com a ação. |
+| `aprovacoes.py` | 166 | Precisa de você: tudo o que, no loop inteiro, está parado esperando uma decisão humana — num lugar só, com a ação. |
 | `artefato.py` | 25 | Contrato de artefato: quando o prompt pede um arquivo ("Write your full output to `path`" ou "Grave a saída completa em `path`"), o agente que termina sem gravá-lo não fez a fase. Técnica de Claude-Code-Game-Studios (hook SubagentStop). |
 | `assuntos.py` | 258 | Espaço de trabalho por assunto (tribo, squad, cada microsserviço, a migração Blip → Amazon Connect). |
 | `atividade.py` | 125 | O que o loop está fazendo para evoluir: linha do tempo única, giros com a duração de cada etapa e ritmo de decisões. |
@@ -189,11 +189,11 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `registro.py` | 105 | Registro estruturado das chamadas de LLM. |
 | `regras.py` | 256 | Regras promovidas do Jev (pergunta #533): o par (entrada normalizada → decisão) que o Jev repete vira regra determinística consultada ANTES dele. |
 | `regras_equipe.py` | 114 | Regras de guarda da equipe (método do hookify, claude-plugins-official): hook PreToolUse do Claude Code. |
-| `reparo.py` | 893 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
+| `reparo.py` | 899 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
 | `repo_cliente.py` | 260 | Fábrica: o loop trabalhando no repositório de um cliente — kit 'repo'. |
 | `repo_stats.py` | 65 | Números do repositório do loop (commits), lidos do clone local. Cache curto: o painel atualiza a cada poucos segundos. |
 | `reproducao.py` | 395 | Reprodução primeiro: o teste novo de uma correção precisa FALHAR no código antigo e passar no novo. |
-| `reserva.py` | 121 | Orçamento por etapa: estimar → reservar → reconciliar (de OpenMontage, tools/cost_tracker.py). |
+| `reserva.py` | 170 | Orçamento por etapa: estimar → reservar → reconciliar (de OpenMontage, tools/cost_tracker.py). |
 | `resultado.py` | 256 | Resultado do lado do cliente (1.76): o loop vende RESULTADO, não ferramenta (ADR 0015). |
 | `resumo_semanal.py` | 77 | Resumo semanal para a equipe: o changelog (produto/infra, cada PR com o pedido de origem, e a fração de produto contra a meta), os PRs sem pedido listados à parte, o uso medido (leituras do digest em 7 dias) e as consultas 7d de cada PR de produto, com os que ninguém consultou sinalizados, e os pedidos abertos ainda sem PR de produto mergeado, do mais velho ao mais novo, para a equipe ver o que vem a seguir. Cada consulta fica em `uso_resumo` (recurso, created_at): 'resumo' e 'pr:<número>' de cada PR de produto mostrado. Compõe `changelog` e `digest_semanal`; não refaz a coleta nem a classificação. |
 | `revisao_dupla.py` | 152 | Revisão dupla independente (ECC-2 do ADR 0001, portado da skill `santa-method` do everything-claude-code, MIT). |
