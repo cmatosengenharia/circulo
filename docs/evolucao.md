@@ -50,10 +50,14 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 78 · **correcao** 55 · **documentacao** 31 · **seguranca** 28 · **observabilidade** 5 · **velocidade** 3.
+Por tipo: **funcionalidade** 77 · **correcao** 54 · **documentacao** 33 · **seguranca** 28 · **observabilidade** 5 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #559 | 30/12/2026 | correcao (95%) | sim | Portar o merge só com checagem cruzada do estado do lote de career-ops: o loop não incorpora resultado de work | item #547 (referencia) |
+| #558 | 30/12/2026 | documentacao (57%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #557 | 30/12/2026 | documentacao (100%) | — | Portar o resultado de subagente validado por schema com leitura de um campo por ponteiro de… | item #543 (referencia) |
+| #556 | 30/12/2026 | correcao (46%) | sim | Portar a cadeia de modelos reserva para 429 (retry.fallbackChains) de oh-my-pi: o loop troca de modelo quando  | item #544 (referencia) |
 | #555 | 30/12/2026 | correcao (76%) | sim | Portar a edição ancorada por hash com rejeição de âncora velha de oh-my-pi: o loop recusa patch do Developer f | item #542 (referencia) |
 | #554 | 30/12/2026 | correcao (72%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #553 | 30/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
@@ -250,7 +254,3 @@ Por tipo: **funcionalidade** 78 · **correcao** 55 · **documentacao** 31 · **s
 | #358 | 02/11/2026 | funcionalidade (81%) | sim | Equipe ao vivo (circulo/equipe.py, equipe.html): o Fabricante (chave `fabricar`) aparece com as… | pergunta do cassio: “Equipe ao vivo (circulo/equipe.py, equipe.html): o Fabricante (chave `fabricar`)” |
 | #357 | 02/11/2026 | funcionalidade (75%) | sim | GateGuard no Developer: primeira edição só depois de listar fatos (quem importa, contrato, dado… | item #373 (referencia) |
 | #356 | 02/11/2026 | funcionalidade (52%) | sim | Operador do loop: mesmo traceback 2× ou 2 checkpoints sem progresso troca a estratégia em vez de… | item #372 (referencia) |
-| #355 | 02/11/2026 | correcao (35%) | sim | Lição #99: corpo:atualizar: tests/test_tecnicas.py:155: AssertionError | item #419 (erro) |
-| #354 | 02/11/2026 | correcao (96%) | — | Lição #98: Promessa não cumprida: pedido 3 | item #415 (erro) |
-| #353 | 02/11/2026 | correcao (92%) | sim | Confiabilidade de agência (missão Vender resultado, item C): nenhuma missão passou da verificação… | pergunta do cassio: “Confiabilidade de agência (missão Vender resultado, item C): nenhuma missão pass” |
-| #352 | 02/11/2026 | funcionalidade (56%) | sim | Fabricante: auto-merge squash de PR de cliente com CI verde, Validador ok e sem tocar `protegidos` | pergunta do cassio: “Fabricante (circulo/fabricante.py): quando o PR de um pedido de repositório clie” |
