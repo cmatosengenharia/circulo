@@ -63,7 +63,7 @@ código (`circulo/jev_cobertura.py`). Tipos: **noul** (probabilidade de uma afir
 | `produto_novo.py:40` | choice | português | Qual esqueleto de repositório atende ao `pedido`? |
 | `projects.py:144` | choice | português | Que tipo de solução este pedido pede? |
 | `resultado.py:181` | choice | inglês | What does this backlog `item` deliver? `resultado`: moves a result the paying client sees (published video, delivered re |
-| `revisao_dupla.py:57` | score | português | O diff está livre deste problema: {…}? |
+| `revisao_dupla.py:60` | score | português | O diff está livre deste problema: {…}? |
 | `revisor.py:204` | noul | português | O PR do Developer `pr` é seguro para entrar na main junto com os outros PRs abertos `prs_abertos`? |
 | `skills.py:360` | choice | inglês | Which installed skill should the coding agent use for this `tarefa`? Pick the one whose description matches the work; `n |
 | `trabalhos.py:60` | score | inglês | How ready is this `trabalho` to be the first job the agency sells? Weigh `capacidade` (fraction already delivered by cod |
