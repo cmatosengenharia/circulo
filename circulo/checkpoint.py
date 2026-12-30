@@ -7,6 +7,7 @@ Teto de 25 linhas ou 3000 caracteres; sem marcador, as 20 primeiras linhas; marc
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -49,16 +50,21 @@ def trecho(arquivo: Path, branch_atual: str) -> str:
 
 # Portão de etapas do pedido (OpenMontage, lib/checkpoint.py): um JSON por etapa em <pasta>/checkpoint_<etapa>.json,
 # validado antes de gravar; uma etapa só grava com as anteriores completas; o antigo vai para history/ com o timestamp.
-ETAPAS = ("fila", "developer", "ci", "gate")
-STATUS = ("em_curso", "completo", "falhou")
+# MANIFESTO diz, por etapa, se 'completo' exige aprovação humana; etapa fora do manifesto não grava (falha fechado).
+MANIFESTO = {"fila": False, "developer": False, "ci": False, "gate": False}
+ETAPAS = tuple(MANIFESTO)
+STATUS = ("em_curso", "aguardando_humano", "completo", "falhou")
 
 
 class CheckpointInvalido(ValueError):
     pass
 
 
-def _erros_etapa(c: dict) -> list[str]:
+def _erros_etapa(c: dict, manifesto: dict[str, bool]) -> list[str]:
     erros = [] if c["etapa"] in ETAPAS else [f"etapa desconhecida: {c['etapa']!r}"]
+    erros += [] if c["etapa"] in manifesto else [f"etapa fora do manifesto: {c['etapa']!r}"]
+    if manifesto.get(c["etapa"], True) and c["status"] == "completo" and not c["aprovado_por"].strip():
+        erros.append(f"GATE VIOLATION: etapa {c['etapa']!r} só fica completa com aprovação humana")
     erros += [] if c["status"] in STATUS else [f"status desconhecido: {c['status']!r}"]
     erros += [] if isinstance(c["artefato"], str) and c["artefato"].strip() else ["artefato vazio"]
     return erros + ([] if isinstance(c["timestamp"], (int, float)) else ["timestamp não numérico"])
@@ -76,9 +82,11 @@ def proxima_etapa(pasta: Path) -> str | None:
     return next((e for e in ETAPAS if not _completa(pasta, e)), None)
 
 
-def gravar_etapa(pasta: Path, etapa: str, status: str, artefato: str, agora: float | None = None) -> Path:
-    c = {"etapa": etapa, "status": status, "artefato": artefato, "timestamp": time.time() if agora is None else agora}
-    if erros := _erros_etapa(c):
+def gravar_etapa(pasta: Path, etapa: str, status: str, artefato: str, agora: float | None = None,
+                 aprovado_por: str = "", manifesto: dict[str, bool] = MANIFESTO) -> Path:
+    c = {"etapa": etapa, "status": status, "artefato": artefato, "timestamp": time.time() if agora is None else agora,
+         "aprovado_por": aprovado_por}
+    if erros := _erros_etapa(c, manifesto):
         raise CheckpointInvalido("; ".join(erros))
     if falta := [e for e in ETAPAS[:ETAPAS.index(etapa)] if not _completa(pasta, e)]:
         raise CheckpointInvalido(f"etapa {etapa} exige {', '.join(falta)} completa antes")
@@ -87,7 +95,9 @@ def gravar_etapa(pasta: Path, etapa: str, status: str, artefato: str, agora: flo
         (pasta / "history").mkdir(exist_ok=True)
         shutil.copy2(arquivo, pasta / "history" / f"checkpoint_{etapa}_{time.time_ns()}.json")
     pasta.mkdir(parents=True, exist_ok=True)
-    arquivo.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+    temporario = arquivo.with_suffix(".json.tmp")
+    temporario.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+    os.replace(temporario, arquivo)
     return arquivo
 
 
