@@ -200,8 +200,10 @@ def portoes_natos_pr(arquivos: list[dict], adicionadas: dict[str, list[str]] | N
     """O mesmo que o gate do merge exige, checado ANTES de o PR existir. Com o worktree, também o frontmatter de
     cada skill que o diff instala ou cria (`skills.validar_skill`), as chamadas novas a nome ou argumento que não existe
     no módulo chamado (`contratos.chamadas_inexistentes`), os prompts e comandos dos arquivos do diff (`lint_prompts.violacoes`)
-    e, no diff que toca `.claude/`, a estrutura de toda pasta de skill, agente e comando (`skills.validar_pastas`)."""
+    e, no diff que toca `.claude/`, a estrutura de toda pasta de skill, agente e comando (`skills.validar_pastas`),
+    e a geometria dos diagramas dos .svg e das telas do diff (`diagrama.no_diff`)."""
     from .contratos import INEXISTENTE, chamadas_inexistentes
+    from .diagrama import no_diff
     from .lint_prompts import violacoes
     from .merge_gate import MAX_LINES, tem_teste, touches_constitution
     from .segredos import internas, problemas
@@ -217,13 +219,14 @@ def portoes_natos_pr(arquivos: list[dict], adicionadas: dict[str, list[str]] | N
     prompts = [] if wt is None else [Resultado("prompts válidos", not (v := violacoes(wt, nomes)), "; ".join(v)[:700])]
     toca = any(Path(n).parts[:1] == PASTA.parts[:1] for n in nomes)
     pastas = [] if wt is None else [Resultado("pastas válidas", not (p := validar_pastas(wt) if toca else []), "; ".join(p)[:700])]
+    diagramas = [] if wt is None else [Resultado("diagrama sem colisão", not (g := no_diff(wt, nomes)), "; ".join(g)[:700])]
     return [
         Resultado("constituição intacta", not const, f"altera a constituição: {', '.join(const)}" if const else ""),
         Resultado("tamanho", linhas <= MAX_LINES, f"{linhas} linhas > {MAX_LINES}: quebre em partes" if linhas > MAX_LINES else ""),
         Resultado("teste novo", tem_teste(nomes), "" if tem_teste(nomes) else "nenhum teste novo em tests/"),
         Resultado("sem marcador de conflito", not marcas, f"marcadores de conflito em: {', '.join(marcas)}" if marcas else ""),
         Resultado("sem segredo em claro", not segredos, "; ".join(segredos)[:700]),
-    ] + skill + contrato + prompts + pastas
+    ] + skill + contrato + prompts + pastas + diagramas
 
 
 def cita_constituicao(texto: str) -> list[str]:
