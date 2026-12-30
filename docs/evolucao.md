@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 81 · **correcao** 51 · **documentacao** 32 · **seguranca** 27 · **observabilidade** 6 · **velocidade** 3.
+Por tipo: **funcionalidade** 80 · **correcao** 53 · **documentacao** 31 · **seguranca** 27 · **observabilidade** 6 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #550 | 29/12/2026 | correcao (87%) | sim | Portar o ciclo estimar→reservar→conciliar do cost_tracker de OpenMontage: o loop trava pedido caro… | item #539 (referencia) |
+| #549 | 29/12/2026 | correcao (56%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #548 | 29/12/2026 | correcao (96%) | sim | Lição #3: developer:agente: saida ilegivel | item #538 (erro) |
 | #547 | 29/12/2026 | correcao (94%) | sim | Portar a comparação final de fatos protegidos entre original e reescrita de humanizer: o loop… | item #535 (referencia) |
 | #546 | 28/12/2026 | funcionalidade (86%) | sim | Portar o catálogo de vícios de texto de IA com marca 'fraco sozinho' de humanizer: o loop pontua corpo de PR,  | item #534 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 81 · **correcao** 51 · **documentacao** 32 · **s
 | #349 | 02/11/2026 | funcionalidade (28%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #348 | 02/11/2026 | documentacao (45%) | — | PR #348 | — |
 | #347 | 02/11/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #340 | 02/11/2026 | documentacao (99%) | sim | Confiança das lições como nos 'instintos': sobe com confirmação, cai com contradição, promove entre… | item #371 (referencia) |
-| #339 | 01/11/2026 | funcionalidade (63%) | sim | Revisão dupla independente (Santa): Validador LLM e rubrica do Jev precisam aprovar, sem contexto… | item #370 (referencia) |
