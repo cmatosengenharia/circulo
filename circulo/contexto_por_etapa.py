@@ -8,6 +8,11 @@ precisa (`carregar_skill` lê o corpo sob demanda; `economia` mede o que o índi
 Developer pede o corpo com `[[skill:nome]]` na resposta e `ativar` o põe no prompt da rodada seguinte, até 1/3 do
 orçamento, gravando as ativadas em `KV_ATIVADAS` (agentskills.io/specification). Arquivo acima de `TETO_BYTES` não entra: vira aviso no log e no prompt. `medir` dá a métrica do item: tokens
 do Developer por PR mergeado e merge_sem_conserto, as 10 últimas execuções antes da mudança contra as de depois.
+
+Por tipo de pedido (diagram-design, cathrynlavery/diagram-design `skills/diagram-design/SKILL.md`: o roteador escolhe o tipo
+e carrega só o type-*.md dele): `tipo_do_pedido` escolhe entre bug, feature, doc e console; feature leva a referência de
+`editar` e os outros só o arquivo de `TIPOS` (`referencia`, que registra no log o que entrou). As regras comuns ficam
+num arquivo só, o de `planejar`, e os arquivos de tipo o citam pelo nome, sem cópia.
 """
 from __future__ import annotations
 
@@ -19,11 +24,15 @@ import sys
 from pathlib import Path
 
 from .condensador import _grupo, limitar_saida
+from .developer import so_docs
 from .skills import NOME_SKILL, PASTA, instaladas
 
 TETO_BYTES = 8 * 1024                 # o teto de um tema no hallmark
 LIMITE_RESUMO = 100
 ETAPAS = {"planejar": ("karpathy-guidelines",), "editar": ("pytest-skill",), "validar": ("verification-before-completion",)}
+TIPOS = {"bug": "circulo/referencias/tipo-bug.md", "doc": "circulo/referencias/tipo-doc.md", "console": "circulo/DESIGN.md"}
+TELA = re.compile(r"\.html$|(?:^|/)(?:tema|painel)\.py$")
+BUG = re.compile(r"lição #\d+|\b(?:bug|erro|falha|corrig|consert|regress)", re.I)
 INDICE = PASTA / "indice.json"
 BASE_EXECUCOES = 10
 QUEDA_ALVO = 0.2
@@ -68,10 +77,10 @@ def economia(repo_dir: Path | str) -> dict:
 
 
 def carregar(repo_dir: Path | str, etapa: str, teto: int = TETO_BYTES) -> tuple[list[tuple[str, str]], list[str]]:
-    """Os arquivos da etapa até o teto, como (caminho, texto), e um aviso por arquivo que passou do teto."""
+    """Os arquivos da etapa (ou do tipo de pedido, se `etapa` é um de TIPOS) até o teto, como (caminho, texto), e um
+    aviso por arquivo que passou do teto."""
     arquivos, avisos = [], []
-    for nome in ETAPAS[etapa]:
-        caminho = f"{PASTA}/{nome}/SKILL.md"
+    for caminho in [TIPOS[etapa]] if etapa in TIPOS else [f"{PASTA}/{nome}/SKILL.md" for nome in ETAPAS[etapa]]:
         try:
             bruto = (Path(repo_dir) / caminho).read_bytes()
         except OSError:
@@ -100,6 +109,23 @@ def texto(repo_dir: Path | str, etapa: str) -> str:
     partes += [f"Referência da etapa {etapa} ({caminho}):\n{conteudo.strip()}" for caminho, conteudo in arquivos]
     partes += [f"Aviso: {a}" for a in avisos]
     return "".join(f"\n{p}\n" for p in partes)
+
+
+def tipo_do_pedido(contexto: dict) -> str:
+    """bug, feature, doc ou console: os arquivos que o pedido cita decidem doc e console; o título, bug."""
+    if so_docs(contexto):
+        return "doc"
+    if any(TELA.search(a) for a in contexto.get("arquivos") or []):
+        return "console"
+    return "bug" if BUG.search(contexto.get("titulo") or "") else "feature"
+
+
+def referencia(repo_dir: Path | str, tipo: str) -> str:
+    """Só o arquivo de instrução do tipo do pedido (TIPOS) para o prompt, e os avisos de teto; o log diz qual entrou."""
+    arquivos, avisos = carregar(repo_dir, tipo)
+    log.info("referências do tipo %s no prompt: %s", tipo, ", ".join(c for c, _ in arquivos) or "nenhuma")
+    partes = [f"Referência do tipo {tipo} ({caminho}):\n{conteudo.strip()}" for caminho, conteudo in arquivos]
+    return "".join(f"\n{p}\n" for p in partes + [f"Aviso: {a}" for a in avisos])
 
 
 def medir(conn, desde: float, n: int = BASE_EXECUCOES) -> dict:

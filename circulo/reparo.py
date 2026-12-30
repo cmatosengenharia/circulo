@@ -61,7 +61,7 @@ from . import checkpoint, contexto_por_etapa, contratos, disjuntor, espera, falh
 from .condensador import comprimir_prosa, limitar_saida
 from .corpo import rodar_com_prazo
 from .developer import (LIMITE_PASSOS, REPARO, GitHubComConvencoes, Secao, barra_do_fecho, convencoes, corrigir_fecho, montar_prompt,
-                        passos_usados, registrar_convencoes, registrar_passos_usados, so_docs)
+                        passos_usados, registrar_convencoes, registrar_passos_usados)
 from .fatiador import CORTES
 from .merge_gate import CONSTITUICAO
 from .prova import criterio
@@ -275,7 +275,7 @@ class DeveloperComReparo(SelfDeveloper):
         if atras:
             vizinhos = f"Aviso: mapa {atras} commits atrás do HEAD: rode classificar_mudanca\n" + vizinhos
         saidas = Path(self.ctx.data_dir) / "saidas"
-        sempre, primeira, correcao = (lambda c: True), (lambda c: not c["rodada"]), (lambda c: bool(c["rodada"]))
+        sempre, primeira, correcao, tipo = (lambda c: True), (lambda c: not c["rodada"]), (lambda c: bool(c["rodada"])), contexto_por_etapa.tipo_do_pedido
         return montar_prompt([
             Secao("licoes", sempre, txt, 0), Secao("mapa", sempre, vizinhos, 1),
             Secao("contratos", sempre, lambda c: contratos.para_prompt(self.repo, pedido, ORCAMENTO_REPARO, saidas / "contratos.log"), 2),
@@ -285,8 +285,9 @@ class DeveloperComReparo(SelfDeveloper):
                 ORCAMENTO_REPARO, saidas / "skills.log"), 5),
             Secao("etapa:validar", correcao, lambda c: contexto_por_etapa.texto(self.repo, "validar"), 6),
             Secao("etapa:planejar", primeira, lambda c: contexto_por_etapa.texto(self.repo, "planejar"), 6),
-            Secao("etapa:editar", lambda c: primeira(c) and not so_docs(c), lambda c: contexto_por_etapa.texto(self.repo, "editar"), 7),
-        ], {"rodada": self._rodada, "arquivos": re.findall(r"[\w/.-]+\.[a-z]{2,4}\b", pedido)}, ORCAMENTO_REPARO)[0]
+            Secao("etapa:editar", lambda c: primeira(c) and tipo(c) == "feature", lambda c: contexto_por_etapa.texto(self.repo, "editar"), 7),
+            *(Secao(f"tipo:{t}", lambda c, t=t: primeira(c) and tipo(c) == t, lambda c, t=t: contexto_por_etapa.referencia(self.repo, t), 7) for t in contexto_por_etapa.TIPOS),
+        ], {"rodada": self._rodada, "titulo": item["titulo"], "arquivos": re.findall(r"[\w/.-]+\.[a-z]{2,4}\b", pedido)}, ORCAMENTO_REPARO)[0]
 
     def run_once(self, item_id: int | None = None, autorizado: bool = False) -> DevResult:
         self._reabrir()
