@@ -11,7 +11,7 @@ import time
 from dataclasses import asdict, dataclass
 from enum import Enum
 
-from . import pedido_clone
+from . import ocupado, pedido_clone
 from .gate_causa import checks_falhando
 
 
@@ -126,7 +126,7 @@ def por_que_parou(store, ci: bool = False) -> dict:
     linhas += [{"alvo": f"item #{r['id']}", "tipo": "parado", "razao": m.causa, "em": r["updated_at"], "resolvido": False}
                for r in store.q("SELECT id, evidencia, updated_at FROM roadmap WHERE status='pendente' AND updated_at>=? ORDER BY updated_at DESC", (desde,))
                if (m := do_item(store, r["evidencia"], None, False))]
-    linhas += pedido_clone.parados(store, desde)
+    linhas += pedido_clone.parados(store, desde) + ocupado.parados(store, desde)
     return {"linhas": [x for x in linhas if ci or x["tipo"] != "aguardando CI"], "aguardando_ci": sum(x["tipo"] == "aguardando CI" for x in linhas)}
 
 

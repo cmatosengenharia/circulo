@@ -24,9 +24,10 @@ from __future__ import annotations
 
 import re
 import shutil
-import subprocess
 import time
 from pathlib import Path
+
+from . import ocupado
 
 PASTA = "caixa"
 MAX_POR_GIRO = 20
@@ -75,7 +76,7 @@ def ler(store, data_dir: Path, agora: float | None = None) -> list[int]:
         return []
     (pasta / "lidos").mkdir(exist_ok=True)
     (pasta / "invalidos").mkdir(exist_ok=True)
-    ids = []
+    ids, ocupados = [], {}
     loop_pid = (store.one("SELECT id FROM projects WHERE kit='circulo'") or {"id": None})["id"]
     for arq in sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() in (".md", ".txt"))[:MAX_POR_GIRO]:
         try:
@@ -108,15 +109,16 @@ def ler(store, data_dir: Path, agora: float | None = None) -> list[int]:
         if tipo == "missao":
             eid = store.enqueue("novo_projeto", {"pedido": texto, "at": agora, "origem": "caixa", "arquivo": arq.name})
         elif _repo_cliente(store, projeto := cab.get("projeto", "").strip()):
-            from . import repo_cliente                 # repositório cliente: clone isolado numa branch circulo/<pedido>
-            try:
-                pedido = repo_cliente.receber(store, int(projeto), texto, Path(data_dir) / "fabrica")
-            except (OSError, ValueError, subprocess.SubprocessError):
+            res = ocupado.receber(store, int(projeto), texto, Path(data_dir) / "fabrica", arq.name)   # repositório cliente: clone isolado numa branch circulo/<pedido>
+            if res.motivo == ocupado.OCUPADO:            # recusado, não quebrado: o arquivo fica na caixa e volta no próximo giro
+                ocupados[arq.name] = {"projeto": int(projeto), "detalhe": res.detalhe, "em": agora}
+                continue
+            if not res.ok:
                 shutil.move(str(arq), str(pasta / "invalidos" / arq.name))
                 continue
             if chave:
-                store.x("INSERT INTO recibos_entrada(chave,destino,em) VALUES(?,?,?)", (chave, f"repo:{pedido['id']}", agora))
-            shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-repo{pedido['id']}-{arq.name}"))
+                store.x("INSERT INTO recibos_entrada(chave,destino,em) VALUES(?,?,?)", (chave, f"repo:{res.pedido}", agora))
+            shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-repo{res.pedido}-{arq.name}"))
             continue
         else:
             payload = {"text": texto, "at": agora, "origem": "caixa", "arquivo": arq.name,
@@ -126,6 +128,7 @@ def ler(store, data_dir: Path, agora: float | None = None) -> list[int]:
             store.x("INSERT INTO recibos_entrada(chave,destino,em) VALUES(?,?,?)", (chave, f"ev:{eid}", agora))
         ids.append(eid)
         shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-ev{eid}-{arq.name}"))
+    ocupado.anotar(store, ocupados)
     if ids:
         store.set("caixa_ultima", {"em": agora, "eventos": ids})
     return ids
