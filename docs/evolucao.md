@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 77 · **correcao** 54 · **documentacao** 33 · **seguranca** 28 · **observabilidade** 5 · **velocidade** 3.
+Por tipo: **funcionalidade** 75 · **correcao** 54 · **documentacao** 35 · **seguranca** 28 · **observabilidade** 5 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #562 | 30/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #561 | 30/12/2026 | documentacao (99%) | sim | Portar o vocabulário único de status com ranking e aliases de career-ops: o loop resolve qualquer… | item #546 (referencia) |
 | #559 | 30/12/2026 | correcao (95%) | sim | Portar o merge só com checagem cruzada do estado do lote de career-ops: o loop não incorpora resultado de work | item #547 (referencia) |
 | #558 | 30/12/2026 | documentacao (57%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #557 | 30/12/2026 | documentacao (100%) | — | Portar o resultado de subagente validado por schema com leitura de um campo por ponteiro de… | item #543 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 77 · **correcao** 54 · **documentacao** 33 · **s
 | #360 | 02/11/2026 | seguranca (26%) | sim | Regras de Postgres da Supabase no catálogo de skills do loop (substitui a entrada sem licença) | item #375 (referencia) |
 | #359 | 02/11/2026 | seguranca (33%) | sim | Skills da Expo no catálogo do loop, instaladas só quando um produto pedir app móvel | item #374 (referencia) |
 | #358 | 02/11/2026 | funcionalidade (81%) | sim | Equipe ao vivo (circulo/equipe.py, equipe.html): o Fabricante (chave `fabricar`) aparece com as… | pergunta do cassio: “Equipe ao vivo (circulo/equipe.py, equipe.html): o Fabricante (chave `fabricar`)” |
-| #357 | 02/11/2026 | funcionalidade (75%) | sim | GateGuard no Developer: primeira edição só depois de listar fatos (quem importa, contrato, dado… | item #373 (referencia) |
-| #356 | 02/11/2026 | funcionalidade (52%) | sim | Operador do loop: mesmo traceback 2× ou 2 checkpoints sem progresso troca a estratégia em vez de… | item #372 (referencia) |
