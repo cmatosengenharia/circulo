@@ -10,10 +10,15 @@ Formato do arquivo (texto puro, UTF-8):
     tipo: pedido | missao | referencia | resultado   (padrão: pedido — roteiro do loop; missao cria missão; referencia: URL de repo; resultado: `projeto; metrica; valor` por linha)
     projeto: 2                     (padrão: a missão do loop; um repositório cliente vira branch circulo/<pedido> nele)
     de: Ana                        (quem pediu; padrão: cassio — a Equipe ao vivo e o digest agrupam por ele)
+    id: ped-42                     (opcional: ID do pedido; reenviado com o mesmo ID, não é executado de novo)
     ---
     o texto do pedido, em uma ou várias linhas
 
 Lido vai para `caixa/lidos/<data>-<nome>` com o id do evento no nome; inválido vai para `caixa/invalidos/`.
+
+Recibo de entrada (técnica de dsh-Go, reimplementada): o pedido com `id:` grava `recibos_entrada` (ID → evento ou
+pedido do repositório cliente) ao entrar. O mesmo ID de novo não abre evento, clone nem PR: recebe a resposta com o
+estado e o PR do primeiro, lidos de onde o trabalho os grava (`events`, `pedidos_repo`, `etapas_repo`).
 """
 from __future__ import annotations
 
@@ -27,6 +32,23 @@ PASTA = "caixa"
 MAX_POR_GIRO = 20
 MAX_TEXTO = 4000
 MIN_TEXTO = 8
+MAX_ID = 120
+RECIBOS = "CREATE TABLE IF NOT EXISTS recibos_entrada (chave TEXT PRIMARY KEY, destino TEXT NOT NULL, em REAL NOT NULL)"
+
+
+def recibo(store, chave: str) -> dict | None:
+    """O recibo do pedido de ID `chave`: para onde foi (`ev:<evento>` ou `repo:<pedido>`), o estado de agora e o PR."""
+    store.x(RECIBOS)
+    r = store.one("SELECT destino FROM recibos_entrada WHERE chave=?", (chave,))
+    if r is None:
+        return None
+    tipo, _, n = r["destino"].partition(":")
+    if tipo == "repo":
+        p = store.one("SELECT status, (SELECT saida FROM etapas_repo WHERE pedido_id=p.id AND etapa='pr' AND comando='pr' AND ok=1 "
+                      "ORDER BY id DESC LIMIT 1) pr FROM pedidos_repo p WHERE id=?", (int(n),))
+    else:
+        p = store.one("SELECT status, NULL pr FROM events WHERE id=?", (int(n),))
+    return {"chave": chave, "destino": r["destino"], "estado": p["status"], "pr": p["pr"]}
 
 
 def _cabecalho(texto: str) -> tuple[dict, str]:
@@ -77,6 +99,12 @@ def ler(store, data_dir: Path, agora: float | None = None) -> list[int]:
             resultado.ler_resultados_da_caixa(store, texto, agora)
             shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-res-{arq.name}"))
             continue
+        chave = cab.get("id", "")[:MAX_ID]
+        if chave and (ja := recibo(store, chave)):   # reenvio: só a confirmação, com o resultado do primeiro
+            store.x("INSERT INTO alerts(kind,message,created_at) VALUES('resposta',?,?)",
+                    (f"Pedido {chave} já recebido ({ja['destino']}): {ja['estado']}" + (f" — PR {ja['pr']}" if ja["pr"] else "") + ".", agora))
+            shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-repetido-{arq.name}"))
+            continue
         if tipo == "missao":
             eid = store.enqueue("novo_projeto", {"pedido": texto, "at": agora, "origem": "caixa", "arquivo": arq.name})
         elif _repo_cliente(store, projeto := cab.get("projeto", "").strip()):
@@ -86,12 +114,16 @@ def ler(store, data_dir: Path, agora: float | None = None) -> list[int]:
             except (OSError, ValueError, subprocess.SubprocessError):
                 shutil.move(str(arq), str(pasta / "invalidos" / arq.name))
                 continue
+            if chave:
+                store.x("INSERT INTO recibos_entrada(chave,destino,em) VALUES(?,?,?)", (chave, f"repo:{pedido['id']}", agora))
             shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-repo{pedido['id']}-{arq.name}"))
             continue
         else:
             payload = {"text": texto, "at": agora, "origem": "caixa", "arquivo": arq.name,
                        "projeto": int(projeto) if projeto.isdigit() else loop_pid, "de": cab.get("de", "")[:60] or None}
             eid = store.enqueue("mensagem", payload)
+        if chave:
+            store.x("INSERT INTO recibos_entrada(chave,destino,em) VALUES(?,?,?)", (chave, f"ev:{eid}", agora))
         ids.append(eid)
         shutil.move(str(arq), str(pasta / "lidos" / f"{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(agora))}-ev{eid}-{arq.name}"))
     if ids:
