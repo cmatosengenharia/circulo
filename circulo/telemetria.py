@@ -26,7 +26,7 @@ from collections import Counter, defaultdict
 from itertools import pairwise
 from pathlib import Path
 
-from . import __version__
+from . import __version__, orcamento_diagrama
 
 ARQUIVO = "spans.jsonl"
 PAGINA = "index.html"
@@ -281,23 +281,28 @@ def grafo(spans: list[dict]) -> dict:
             "arestas": [{"de": a, "para": b, "n": n} for (a, b), n in arestas.items()]}
 
 
-def mermaid(g: dict) -> str:
+def mermaid(g: dict, so: list[str] | None = None) -> str:
+    """O grafo em Mermaid; com `so`, só esses nós e as setas entre eles (uma parte do grafo dividido)."""
+    so = g["nos"] if so is None else so
+
     def nid(n):
         return "a_" + re.sub(r"\W", "_", n)
 
     def rot(n):
         return re.sub(r"[\"<>{}\[\]|]", "", n)
     linhas = ["flowchart LR"]
-    for n, c in sorted(g["nos"].items()):
+    for n, c in sorted((n, c) for n, c in g["nos"].items() if n in so):
         extra = (f" · {g['falhas'][n]} falha(s)" if g["falhas"].get(n) else "") + \
                 (f" · {g['retries'][n]} retry" if g["retries"].get(n) else "")
         linhas.append(f'  {nid(n)}["{rot(n)} ×{c}{extra}"]')
         if g["falhas"].get(n):
             linhas.append(f"  class {nid(n)} falha")
     for e in g["arestas"]:
-        linhas.append(f"  {nid(e['de'])} -->|{e['n']}| {nid(e['para'])}")
+        if e["de"] in so and e["para"] in so:
+            linhas.append(f"  {nid(e['de'])} -->|{e['n']}| {nid(e['para'])}")
     for n, c in sorted(g["retries"].items()):
-        linhas.append(f"  {nid(n)} -.->|retry {c}| {nid(n)}")
+        if n in so:
+            linhas.append(f"  {nid(n)} -.->|retry {c}| {nid(n)}")
     linhas.append("  classDef falha stroke:#c0392b,stroke-width:2px")
     return "\n".join(linhas)
 
@@ -336,6 +341,7 @@ def pagina(spans: list[dict], repo: str | None = None) -> str:
     """HTML estático: timeline (vis-timeline), grafo agregado (mermaid) e a lista de giros com falha primeiro.
     Sem as bibliotecas (offline), a tabela de giros continua legível: o diagnóstico não depende do CDN."""
     g = grafo(spans)
+    partes = orcamento_diagrama.orcar(sorted(g["nos"]), [(a["de"], a["para"]) for a in g["arestas"]] + [(n, n) for n in g["retries"]])["partes"]
     cs = ciclos(spans)
     itens = []
     for s in spans:
@@ -371,6 +377,10 @@ def pagina(spans: list[dict], repo: str | None = None) -> str:
                 f'<td><a href="/api/execucao/{e(c["run_id"])}"><code>{e(c["run_id"])}</code></a></td><td>{quando}</td>'
                 f'<td>{c["duracao_ms"]} ms</td><td>{e(" → ".join(c["agentes"]))}</td><td>{dec}</td><td>{ferr}</td>'
                 f'<td>{prs}</td><td>{inc}</td><td>{e(c["erro"])}</td></tr>')
+    grafos = "".join((f"<h3>{'Visão geral: os agentes mais ligados' if k == 0 else f'Detalhe {k}'} ({len(p)} de {len(g['nos'])})</h3>"
+                      if len(partes) > 1 else "") + f'<pre class="mermaid">{e(mermaid(g, p))}</pre>' for k, p in enumerate(partes))
+    if len(partes) > 1:
+        grafos += '<p>Grafo dividido para caber no teto de nós e setas; a sequência completa de cada giro está na coluna "agentes".</p>'
     cab = "<tr><th>giro</th><th>run_id</th><th>quando</th><th>duração</th><th>agentes</th><th>decisão (quem)</th>" \
           "<th>ferramentas</th><th>PR</th><th>incidente</th><th>erro</th></tr>"
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Círculo · trilha do loop</title>
@@ -383,7 +393,7 @@ span.ok,span.erro{{margin-right:4px}} #timeline{{margin:12px 0}}</style></head><
 <p>{len(cs)} giros · {len(falhos)} com falha · {len(spans)} spans · versão {e(__version__)} · gerado {time.strftime("%d/%m %H:%M:%S")}</p>
 <h2>Giros com falha</h2><table>{cab}{"".join(linha(c) for c in falhos) or '<tr><td colspan="10">nenhum</td></tr>'}</table>
 <h2>Linha do tempo</h2><div id="timeline"></div>
-<h2>Grafo dos agentes</h2><pre class="mermaid">{e(mermaid(g))}</pre>
+<h2>Grafo dos agentes</h2>{grafos}
 <h2>Todos os giros</h2><table>{cab}{"".join(linha(c) for c in cs[:CICLOS_NO_PAINEL])}</table>
 <script id="dados" type="application/json">{_json_script(itens)}</script>
 <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
