@@ -11,6 +11,10 @@ próximo candidato (outra conta, outro modelo) em vez de derrubar a rodada.
 - quem falhou fica em quarentena por QUARENTENA_S, com o contador de falhas seguidas no kv do loop; o sucesso zera.
   Com todos em quarentena a chamada sai assim mesmo, pelas mesmas camadas;
 - cada troca vira uma linha de saúde no painel, com o nome do candidato (nunca o token).
+
+Cadeia de modelos (retry.fallbackChains do oh-my-pi), em qualquer provedor: o limite de taxa (429) ou a falta de
+capacidade do modelo pedido passa a chamada, depois de BACKOFF_S, ao próximo modelo de `llm.cadeia_de_modelos`. O painel
+recebe por que trocou e qual modelo respondeu; com a cadeia esgotada o erro diz a causa de cada modelo.
 """
 from __future__ import annotations
 
@@ -24,12 +28,15 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from .conta import erro_de_login
-from .llm import AssinaturaLLM, causa_da_falha, conferir_saida
+from .falhas import SOBRECARGA, TAXA
+from .falhas import classificar as veredito
+from .llm import AssinaturaLLM, cadeia_de_modelos, causa_da_falha, conferir_saida
 
 KV = "failover_llm"
 RESERVAS = "CIRCULO_LLM_RESERVAS"
 MAX_TENTATIVAS = 3
 QUARENTENA_S = 600
+BACKOFF_S = 2.0             # espera antes de pedir ao próximo modelo da cadeia
 LIMITE_DE_USO = re.compile(r"usage limit|limit reached", re.I)
 
 
@@ -133,3 +140,40 @@ def com_reservas(llm: Any, store: Any) -> Any:
         reserva.default_model = modelo or reserva.default_model
         candidatos.append(Candidato(entrada, reserva, modelo or None, len(candidatos)))
     return LLMComReservas(candidatos, store) if len(candidatos) > 1 else llm
+
+
+class LLMComCadeia:
+    """A LLM com a cadeia de modelos: fora generate, responde como a LLM que embrulha."""
+
+    def __init__(self, llm: Any, store: Any, dormir: Callable[[float], None] | None = None):
+        self._llm, self._store, self._dormir = llm, store, dormir or time.sleep
+
+    def __getattr__(self, nome):
+        if nome.startswith("_"):
+            raise AttributeError(nome)
+        return getattr(self._llm, nome)
+
+    def generate(self, *, model, **kw):
+        cadeia, falharam = cadeia_de_modelos(model), []
+        for modelo, proximo in zip(cadeia, [*cadeia[1:], None], strict=True):
+            try:
+                r = self._llm.generate(model=modelo, **kw)
+            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                categoria = veredito(exc).categoria
+                if len(cadeia) == 1 or categoria not in (TAXA, SOBRECARGA):
+                    raise
+                falharam.append(f"{modelo} ({categoria})")
+                if proximo is None:
+                    causa = f"cadeia de modelos esgotada, nenhum atendeu: {', '.join(falharam)}"
+                    self._avisar(f"LLM: {causa}.")
+                    raise RuntimeError(f"{causa}; último erro: {str(exc)[-200:]}") from exc
+                self._avisar(f"LLM: o modelo {modelo} falhou por {categoria} ({str(exc)[-120:]}); "
+                             f"troquei para {proximo} depois de {BACKOFF_S:g} s.")
+                self._dormir(BACKOFF_S)
+                continue
+            if falharam:
+                self._avisar(f"LLM: o modelo {modelo} respondeu a chamada pedida a {model}.")
+            return r
+
+    def _avisar(self, mensagem: str) -> None:
+        self._store.x("INSERT INTO alerts(kind,message,created_at,delivered) VALUES('saude',?,?,0)", (mensagem, time.time()))

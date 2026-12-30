@@ -60,6 +60,14 @@ PROVEDORES: dict[str, tuple[str, str, str, str]] = {
     "assinatura": ("", "", "claude-haiku-5-5", "claude-sonnet-5-5"),     # `claude -p` com o login da conta (Max/Pro)
 }
 PORTE_ANTHROPIC = {"claude-haiku-5-5": "pequena", "claude-sonnet-5-5": "grande"}   # o harness pede nestes nomes
+# porte pedido → portes a tentar, em ordem, quando o da frente limita a taxa ou está sem capacidade (failover.LLMComCadeia)
+CADEIAS = {"pequena": ("pequena", "grande"), "grande": ("grande", "pequena")}
+
+
+def cadeia_de_modelos(modelo: str) -> list[str]:
+    """O modelo pedido e as reservas dele, pela tabela CADEIAS; o modelo fora da tabela não tem reserva."""
+    por_porte = {p: m for m, p in PORTE_ANTHROPIC.items()}
+    return [por_porte[p] for p in CADEIAS[PORTE_ANTHROPIC[modelo]]] if modelo in PORTE_ANTHROPIC else [modelo]
 
 
 MAX_RETRY = 1                # retries por chamada de neurônio, só em llm_cache.gerar (pergunta #563)
