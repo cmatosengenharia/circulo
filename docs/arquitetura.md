@@ -26,7 +26,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `atividade.py` | 125 | O que o loop está fazendo para evoluir: linha do tempo única, giros com a duração de cada etapa e ritmo de decisões. |
 | `autonomia.py` | 162 | Autonomia: nas primeiras versões o loop não depende de humano para nada (Cássio, 31/10). |
 | `budget.py` ⚖️ | 181 | Orçamento diário de tokens. |
-| `caixa.py` | 117 | Caixa de entrada por arquivo: um `.md` em `<dados>/caixa/` vira pedido, lido pelo próprio loop. |
+| `caixa.py` | 152 | Caixa de entrada por arquivo: um `.md` em `<dados>/caixa/` vira pedido, lido pelo próprio loop. |
 | `camadas.py` | 191 | Dash do loop em camadas: saúde no topo, todas as etapas do ciclo ao vivo, detalhe de uma execução pelo run_id. |
 | `caminho.py` | 142 | O caminho de um pedido feito pelo console: pedido → item → estudo → PR → CI → merge, com o tempo de cada etapa e o que está esperando agora. |
 | `canario.py` | 179 | Canário de falha: ponto de verificação que nunca falhou pode estar quebrado sem ninguém saber. |
@@ -38,7 +38,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `ci_causa.py` | 74 | Causa da falha de CI pelos sinais diretos da API de checks, não pela contagem de checks que caíram. |
 | `cli.py` | 344 | circulo doctor | run [--painel] | painel | demo | tick [-n N] | add "38,90 ifood almoço" | pedir "<frase>" | caminho [ref] | latencia | status | resumo | respostas |
 | `cofre.py` | 247 | Cofre de chaves: o cadastro das integrações sai do arquivo de texto e vai para o cofre do sistema. |
-| `condensador.py` | 242 | Condensador rolante do contexto do Developer, portado do LLMSummarizingCondenser do OpenHands (item #366). |
+| `condensador.py` | 244 | Condensador rolante do contexto do Developer, portado do LLMSummarizingCondenser do OpenHands (item #366). |
 | `conexoes.py` | 129 | Conexões ao vivo: o que o loop depende de fora — Jev, Claude Code, LLM, GitHub — e se cada uma responde agora. |
 | `confianca.py` | 427 | Central de confiança: a pergunta que o painel responde primeiro é "posso confiar no loop agora?". |
 | `configuracao.py` | 343 | Configuração única: o único momento em que o loop precisa de você. |
@@ -46,7 +46,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `conta.py` | 177 | Conta do Claude: o loop roda na assinatura (Max/Pro) em vez da API, e cuida sozinho da sessão. |
 | `contexto_cliente.py` | 71 | Fábrica: AGENTS.md/.cursor/rules no repositório do cliente (kit 'repo') só por PR e só quando muda. |
 | `contexto_cursor.py` | 161 | Contexto enxuto para o Cursor: AGENTS.md curto e regras .cursor/rules/*.mdc escopadas por glob. |
-| `contexto_por_etapa.py` | 120 | Carregamento mínimo de contexto por etapa (hallmark, Nutlope/hallmark `skills/hallmark/SKILL.md`): cada passo lista as referências que carrega, e carregar mais do que isso é o maior custo evitável. |
+| `contexto_por_etapa.py` | 146 | Carregamento mínimo de contexto por etapa (hallmark, Nutlope/hallmark `skills/hallmark/SKILL.md`): cada passo lista as referências que carrega, e carregar mais do que isso é o maior custo evitável. |
 | `contratos.py` | 143 | Ancoramento em contratos reais (técnica do ToolJet, cujo README diz que os agentes constroem sobre os esquemas reais da plataforma; reimplementada com o `ast` da stdlib): antes de construir, o Developer recebe as funções e classes públicas dos módulos que o pedido cita, com assinatura e docstring curto, num bloco marcado como dado e dentro do teto relativo de saída de ferramenta. No portão do PR, a chamada que o diff adiciona a um módulo do repositório é conferida contra as mesmas assinaturas: nome ou argumento que não existe barra o PR. |
 | `controle.py` | 131 | Plano de controle em processo próprio: painel + SRE (travas) + Médico + Higiene + Escalador. |
 | `corpo.py` ⚖️ | 238 | Corpo: o loop passa a rodar o código que ele mesmo evoluiu, com evidência antes e depois. |
@@ -64,6 +64,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `demo_video.py` | 171 | Demo de 30 s por produto (pedido #824): roteiro JSON versionado, mp4 fora do histórico do git. |
 | `desfecho.py` | 157 | Desfecho por decisão: o que cada "sim" do Jev rendeu — fecha o ciclo de aprendizado. |
 | `developer.py` | 427 | O id pytest conferido por `ast` antes de rodar (lição #26): o reparo copiava ou inventava um id, e o pytest só avisava depois de iniciar ('ERROR: file or directory not found', saída 4). |
+| `diagrama.py` | 141 | Verificador de geometria dos diagramas em SVG (scripts/verify_geometry.py de diagram-design, reimplementado do zero). Nó é o `<rect>` com medidas em número; seta é o `<line>`, `<polyline>` ou `<path>` de trechos retos (M, L, H, V) com `marker-end`. Três regras, cada achado com a correção em px: - sobreposicao: duas caixas se cobrem sem uma conter a outra; afaste o tanto coberto mais FOLGA_NOS. - diagonal: trecho de seta que não é horizontal nem vertical; alinhe as pontas pelo menor dos dois desvios. - atravessa: seta passa por dentro de caixa que não é origem nem destino; desvie até a borda mais FOLGA_DESVIO. Só lê; `transform` não é aplicado e o SVG que não é XML (molde montado em JS) fica de fora. `python -m circulo.diagrama <arquivo>...` imprime os achados e sai com 1 se houver algum. |
 | `diff_size.py` | 97 | Tamanho de um diff a partir do texto de `git diff --numstat`: total de linhas e a causa dominante (categoria e arquivo que mais pesam). Só `numstat_contra_base` chama git; o resto é puro. |
 | `digest_semanal.py` | 150 | Digest semanal do que o time ganhou: os PRs de produto mergeados em 7 dias, cada um com o pedido ou a pergunta de origem e o antes/depois da métrica que a motivou. PR de produto sem origem sai marcado 'sem pedido', nunca omitido: o buraco no rastro é o que o time precisa ver. Cada leitura (`circulo digest`) fica em `digest_leituras`. O idle publica o digest uma vez por semana (`publicar`); com a fração de produto abaixo da meta, o próximo roteiro parte de uma pergunta de produto (`prioriza_produto`, lido pelo Indagador). `markdown` é a versão 'para o time' (o que entrou, quem pediu, tempo pedido→merge), servida em /api/digest?formato=md e copiada pelo botão de Meu trabalho. |
 | `disjuntor.py` | 128 | Disjuntor de LLM: a conta sem crédito ("credit balance is too low") não volta sozinha, e cada chamada repetida só gasta tentativa e enche o log de falhas do Developer. |
@@ -77,6 +78,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `escudo.py` | 116 | Escudo das skills: auditoria determinística do `.claude/` de um repositório (técnica ECC-1, absorvida do AgentShield). |
 | `especificacao.py` | 69 | Especificação por parte antes da construção (porte do ai-website-cloner-template, que gera um blueprint por componente antes dos construtores). |
 | `espera.py` | 50 | Quanto esperar antes da nova tentativa (de free-claude-code, providers/recovery_policy/timing.py, reescrito). |
+| `estados.py` | 40 | Vocabulário único de status de PR, com aliases e ranking (porte de career-ops: `templates/states.yml` define os estados canônicos e `dedup-tracker.mjs` o `STATUS_RANK`; https://github.com/career-ops-hq/career-ops). |
 | `estagnacao.py` | 72 | A causa medida da estagnação: o que cada giro parado fez de fato (lição #47). |
 | `estudo.py` | 310 | Neurônio de estudo: o pedido é uma hipótese, não uma ordem gravada em pedra. |
 | `etapas_pedido.py` | 68 | Etapas nomeadas de cada pedido: planejar, construir, checar, e o fim (concluído ou travado). Técnica das etapas nomeadas do ToolJet AI (Build e Check depois do plano), reimplementada a partir da documentação pública. |
@@ -105,7 +107,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `guardrails.py` ⚖️ | 153 | Guardrails da autoevolução (Prompt Mestre §11) que não cabem em outro lugar. |
 | `harness_lab.py` | 117 | Evolução do harness: A/B online de prompts de papel (estilo otimização de prompts), sempre com gates. |
 | `higiene.py` | 103 | Higiene do roteiro e das lições — o que as telas mostravam em 20/10: itens "dependem de você" que ninguém olha há dias, títulos de 500 caracteres com JSON dentro, a mesma falha do agente em várias lições (uma por ponto de truncamento). |
-| `impressao_pr.py` | 30 | Impressão digital de PR: título normalizado + conjunto de checks falhos, num hash. |
+| `impressao_pr.py` | 32 | Impressão digital de PR: título normalizado + conjunto de checks falhos, num hash. |
 | `incidents.py` | 134 | Registro de erros e autocorreção em tempo de execução. |
 | `indagador.py` | 562 | Indagador: o agente da autoevolução. Faz as perguntas certas para cada missão, e o Jev classifica cada uma. |
 | `indice_simbolos.py` | 45 | Índice de símbolos por arquivo e o portão de perda na reanálise incremental (técnica do Understand-Anything, reimplementada com o `ast` da stdlib): símbolo que some do índice novo só é deleção se também saiu do fonte. |
@@ -151,12 +153,14 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `money.py` | 45 | Dinheiro sempre em centavos (int). Nunca float. |
 | `motivo.py` | 141 | Motivo tipado de recusa/parada (pergunta #269): por que um PR foi recusado ou um item parou, em três campos. |
 | `mutacao.py` | 156 | Teste de mutação do Validador (porte do benchmark do ponytail, github.com/DietrichGebert/ponytail, benchmarks/results/2026-10-07-agentic.md): sobre as linhas que o PR adicionou injeta-se um bug pequeno (comparação invertida, `if` removido, +1 numa constante inteira), rodam-se os testes do próprio PR numa cópia temporária e o mutante conta como pego se o teste falha. No máximo MAX_MUTANTES por PR. |
-| `neuronios.py` | 309 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
+| `neuronios.py` | 312 | Cérebros e neurônios: cada ponto do fluxo segue o mesmo contrato, e o loop cria portões novos a partir dos próprios erros. |
 | `nomes.py` | 71 | Os nomes dos agentes, num lugar só, para todas as telas falarem a mesma língua. |
 | `norte.py` | 181 | Norte: para onde o loop evolui, em resultados mensuráveis — não em erros. |
 | `observabilidade.py` | 385 | Observabilidade do loop: sinais de ouro, SLOs com orçamento de erro, métricas no padrão Prometheus e exportação OTLP. |
+| `ocupado.py` | 70 | Resultado de negócio separado da quebra (regra do 'busy' de dsh-Go, reimplementada sem o código de lá). |
 | `operador_loop.py` | 53 | Operador do loop (porta do agente `loop-operator` do ECC, ADR 0001): o mesmo traceback 2x seguidas no item troca a estratégia em vez de repetir. |
 | `orcamento_dia.py` | 62 | Orçamento diário de tokens vindo da configuração, com aviso antes do corte. |
+| `orcamento_diagrama.py` | 24 | Orçamento de layout do diagrama: teto de nós e de setas por tipo; acima dele o grafo é dividido em visão geral (os nós de maior grau) e detalhe, em vez de virar um desenho ilegível. |
 | `painel.py` | 890 | Painel local do círculo: estado, feed ao vivo (SSE) e controles do humano. |
 | `parada.py` | 91 | Parada verificável (kill switch): o botão do painel, a confirmação do loop e o teste semanal. |
 | `pastas.py` | 53 | Pastas padrão por assunto no Mac, espelhando os assuntos do console (`circulo assunto novo`). |
@@ -165,11 +169,11 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `pedido_clone.py` | 72 | Pedido de clone: uma URL de entrada e fases fixas, com um checkpoint por fase (técnica do skill de comando único de ai-website-cloner-template, reimplementada sem o texto de lá). |
 | `pedido_estado.py` | 63 | Estado único de cada pedido do humano no painel (pergunta #472): recebido, andamento (com o PR), bloqueado (com o motivo) ou entregue (com a evidência), e há quanto tempo está nele. |
 | `pedidos.py` | 73 | Canal de origem de cada pedido (pergunta do conselho #441): só mede, não integra Slack nem GitHub. |
-| `pedidos_abertos.py` | 64 | Um PR aberto por pedido (porte do rascunho único por app do Git Sync do ToolJet; lida só a documentação: https://docs.tooljet.com/docs/gitsync e https://docs.tooljet.com/docs/beta/branching-and-pr/). |
+| `pedidos_abertos.py` | 66 | Um PR aberto por pedido (porte do rascunho único por app do Git Sync do ToolJet; lida só a documentação: https://docs.tooljet.com/docs/gitsync e https://docs.tooljet.com/docs/beta/branching-and-pr/). |
 | `pedidos_repetidos.py` | 52 | Pergunta #399 (entrevistador_jtbd): pedido do humano que reformula um anterior é sinal de que a entrega não resolveu. |
 | `perguntas.py` | 685 | Conselho de perguntas: a autoevolução do loop parte de PERGUNTAS, feitas por quem tem o olhar certo. |
 | `persona_cliente.py` | 60 | Persona `cliente` do conselho: entrevista no formato Mom Test para cada produto da fábrica. |
-| `planejador.py` | 623 | Planejador do roteiro: o loop nunca fica sem o que evoluir. |
+| `planejador.py` | 624 | Planejador do roteiro: o loop nunca fica sem o que evoluir. |
 | `planejador_cache.py` | 94 | A mesma pergunta do conselho com a métrica quase igual em 7 dias não volta à LLM do Planejador. |
 | `planos.py` | 71 | Plano do Developer por item (passos, arquivos, premissas) e a fração de PRs com plano antes do primeiro commit (item #276). |
 | `policy.py` ⚖️ | 282 | Política do círculo: versionada, com guard que impede a auto-evolução de remover proteções. |
@@ -190,7 +194,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `registro.py` | 105 | Registro estruturado das chamadas de LLM. |
 | `regras.py` | 256 | Regras promovidas do Jev (pergunta #533): o par (entrada normalizada → decisão) que o Jev repete vira regra determinística consultada ANTES dele. |
 | `regras_equipe.py` | 114 | Regras de guarda da equipe (método do hookify, claude-plugins-official): hook PreToolUse do Claude Code. |
-| `reparo.py` | 899 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
+| `reparo.py` | 900 | Reparo do Developer antes do PR: passo determinístico primeiro, depois no máximo UMA rodada do agente. |
 | `repo_cliente.py` | 260 | Fábrica: o loop trabalhando no repositório de um cliente — kit 'repo'. |
 | `repo_stats.py` | 65 | Números do repositório do loop (commits), lidos do clone local. Cache curto: o painel atualiza a cada poucos segundos. |
 | `reproducao.py` | 395 | Reprodução primeiro: o teste novo de uma correção precisa FALHAR no código antigo e passar no novo. |
@@ -219,7 +223,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `state.py` | 805 | Estado persistente do círculo (SQLite). Tudo que o loop precisa para retomar de onde parou. |
 | `status.py` | 106 | Estado do loop para humanos, derivado do batimento + controles + etapa. Usado pelo painel. |
 | `tecnicas.py` | 318 | Técnicas absorvidas das skills externas (1.75), como PORTÕES MEDIDOS — nunca só texto no prompt. |
-| `telemetria.py` | 422 | Trilha de eventos tipados do loop, no vocabulário OpenTelemetry GenAI, e o painel de timeline + grafo. |
+| `telemetria.py` | 432 | Trilha de eventos tipados do loop, no vocabulário OpenTelemetry GenAI, e o painel de timeline + grafo. |
 | `telemetria_sem_erro.py` | 51 | Lição #83: um dump de estatística (subagent_stats com completed/failed/killed/spawned) não é erro. |
 | `tema.py` | 210 | Tema único das telas do loop: as cores, os botões, os chips e a legenda são os mesmos em todas as páginas. |
 | `texto_vicios.py` | 137 | Catálogo de vícios de texto de IA com a marca 'fraco sozinho' (técnica do github.com/blader/humanizer, reescrita em PT-BR): regras por regex em 6 grupos, cada uma forte ou fraca. A fraca só soma quando o mesmo parágrafo tem pelo menos 2 regras distintas. Não se lê bloco de código, comando, YAML, link nem citação direta. |
@@ -232,7 +236,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `veredito_experimento.py` | 57 | Veredito de um experimento fechado: regra z-score local primeiro, o Jev (experimento_veredito) só na fronteira. |
 | `verificacao.py` | 154 | Verificação de ponta a ponta do painel, com um mapa de funcionalidades (Lauren Tan: "verification skills"). |
 | `vigia.py` | 667 | Vigia: o agente que roda em paralelo ao giro e vigia as travas da autoevolução. |
-| `vistos.py` | 58 | Deduplicação por chave canônica antes de gastar LLM. Técnica de ai-job-search (tools/job_key.py: make_key; tools/scrape_state.py: select e store). |
+| `vistos.py` | 112 | Deduplicação por chave canônica antes de gastar LLM. Técnica de ai-job-search (tools/job_key.py: make_key; tools/scrape_state.py: select e store). |
 
 ## Telas
 

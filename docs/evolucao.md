@@ -50,12 +50,19 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 75 · **correcao** 54 · **documentacao** 35 · **seguranca** 28 · **observabilidade** 5 · **velocidade** 3.
+Por tipo: **funcionalidade** 74 · **correcao** 55 · **documentacao** 37 · **seguranca** 26 · **observabilidade** 5 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #568 | 30/12/2026 | correcao (60%) | sim | Portar a regra de 'ocupado' com resultado de negócio separado do erro de transporte de dsh-Go: o… | item #552 (referencia) |
+| #567 | 30/12/2026 | correcao (47%) | sim | Portar o recibo de entrada idempotente de dsh-Go: o loop não reexecuta um pedido reenviado com o mesmo ID | item #551 (referencia) |
+| #566 | 30/12/2026 | funcionalidade (75%) | sim | Portar o carregamento progressivo de referências por tipo de tarefa de diagram-design: o Developer… | item #550 (referencia) |
+| #565 | 30/12/2026 | funcionalidade (83%) | sim | Portar o orçamento de layout por tipo com divisão obrigatória de diagrama de diagram-design: o loop corta o di | item #549 (referencia) |
+| #564 | 30/12/2026 | correcao (44%) | sim | Portar o verificador de geometria com correção em px de diagram-design: o loop reprova diagrama do console ou  | item #548 (referencia) |
+| #563 | 30/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #562 | 30/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #561 | 30/12/2026 | documentacao (99%) | sim | Portar o vocabulário único de status com ranking e aliases de career-ops: o loop resolve qualquer… | item #546 (referencia) |
+| #560 | 30/12/2026 | documentacao (99%) | sim | Portar o dedup conservador com vetos de career-ops: o loop só funde itens parecidos quando nenhum… | item #545 (referencia) |
 | #559 | 30/12/2026 | correcao (95%) | sim | Portar o merge só com checagem cruzada do estado do lote de career-ops: o loop não incorpora resultado de work | item #547 (referencia) |
 | #558 | 30/12/2026 | documentacao (57%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #557 | 30/12/2026 | documentacao (100%) | — | Portar o resultado de subagente validado por schema com leitura de um campo por ponteiro de… | item #543 (referencia) |
@@ -247,10 +254,3 @@ Por tipo: **funcionalidade** 75 · **correcao** 54 · **documentacao** 35 · **s
 | #369 | 03/11/2026 | funcionalidade (92%) | — | Instalar a skill theme-factory (frontend) em .claude/skills a partir de anthropics/skills | item #387 (referencia) |
 | #368 | 03/11/2026 | funcionalidade (89%) | — | Instalar a skill canvas-design (frontend) em .claude/skills a partir de anthropics/skills | item #386 (referencia) |
 | #367 | 03/11/2026 | funcionalidade (94%) | — | Instalar a skill frontend-design (frontend) em .claude/skills a partir de anthropics/skills | item #384 (referencia) |
-| #366 | 03/11/2026 | correcao (60%) | — | Lição #50: gate:main: CI da main falhou no 93fe8ef: algo entrou quebrado | item #117 (erro) |
-| #365 | 02/11/2026 | correcao (82%) | — | Instalar a skill web-artifacts-builder (frontend) em .claude/skills a partir de anthropics/skills | item #385 (referencia) |
-| #362 | 02/11/2026 | funcionalidade (89%) | — | Experimento universal aplicado à oferta (missão Vender resultado, item F): toda mudança em… | pergunta do cassio: “Experimento universal aplicado à oferta (missão Vender resultado, item F): toda ” |
-| #361 | 02/11/2026 | funcionalidade (96%) | sim | Catálogo de trabalhos candidatos (missão Vender resultado, item E): kv `catalogo_trabalhos` com os… | pergunta do cassio: “Catálogo de trabalhos candidatos (missão Vender resultado, item E): kv `catalogo” |
-| #360 | 02/11/2026 | seguranca (26%) | sim | Regras de Postgres da Supabase no catálogo de skills do loop (substitui a entrada sem licença) | item #375 (referencia) |
-| #359 | 02/11/2026 | seguranca (33%) | sim | Skills da Expo no catálogo do loop, instaladas só quando um produto pedir app móvel | item #374 (referencia) |
-| #358 | 02/11/2026 | funcionalidade (81%) | sim | Equipe ao vivo (circulo/equipe.py, equipe.html): o Fabricante (chave `fabricar`) aparece com as… | pergunta do cassio: “Equipe ao vivo (circulo/equipe.py, equipe.html): o Fabricante (chave `fabricar`)” |
