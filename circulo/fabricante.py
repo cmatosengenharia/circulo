@@ -39,7 +39,7 @@ import urllib.error
 from pathlib import Path
 
 from . import kit as kits
-from . import artefato, repo_cliente, rotacao, tecnicas
+from . import artefato, repo_cliente, rotacao, tecnicas, trilha
 from .dado_externo import isolar_dado_externo
 from .merge_gate import GitHubREST
 
@@ -430,16 +430,25 @@ class Fabricante:
     def mesclar(self) -> None:
         """Cada PR à espera: mescla, espera (CI pendente/vermelho, GitHub fora) ou sai da espera (nunca mescla / recusado)."""
         prs = self.s.get(KV_PRS) or {}
+        if not prs:
+            return
+        aplicados = trilha.retomar(self.s)
+        if aplicados is None:
+            self.ctx.reply(f"Fabricante: a trilha de decisões tem buraco na sequência (faltam {self.s.get(trilha.KV)['faltam']}): investigar. "
+                           f"Nenhum dos {len(prs)} PR(s) à espera é mesclado nem descartado até a trilha estar inteira.", "saude")
+            return
         for pid, pr in list(prs.items()):
             r = repo_cliente.repo(self.s, pr["projeto_id"])
             k = kits.carregar(r["caminho"])
             gh = self._github(k.repo)
-            if gh is not None and self._mesclar(int(pid), pr, k, gh):
+            evento = f"pedido:{pid}:pr:{pr['numero']}:{pr['sha']}"
+            if evento in aplicados or (gh is not None and self._mesclar(int(pid), pr, k, gh, evento)):
                 prs.pop(pid)
                 self.s.set(KV_PRS, prs)
 
-    def _mesclar(self, pid: int, pr: dict, k: kits.Kit, gh) -> bool:
-        """True = resolvido (mesclado, ou nunca); False = continua esperando. Ordem: protegidos, Validador, checks."""
+    def _mesclar(self, pid: int, pr: dict, k: kits.Kit, gh, evento: str) -> bool:
+        """True = resolvido (mesclado, ou nunca); False = continua esperando. Ordem: protegidos, Validador, checks.
+        Cada decisão entra na trilha (`evento`) antes de qualquer outro registro: o reinício não a aplica de novo."""
         n, sha = pr["numero"], pr["sha"]
         self._fazendo(f"Fabricante: pedido {pid} — PR #{n}: conferindo protegidos, Validador e checks do kit")
         try:
@@ -448,10 +457,12 @@ class Fabricante:
         except (urllib.error.URLError, OSError, ValueError, KeyError):     # GitHub fora do ar: espera
             return False
         if tocados := [a for a in arquivos if any(a == c or (c.endswith("/") and a.startswith(c)) for c in k.protegidos)]:
+            trilha.acrescentar(self.s, evento, "descartar", f"toca a constituição do cliente ({', '.join(tocados)})")
             self._evidencia(pid, "merge", False, f"nunca mescla: o PR #{n} toca a constituição do cliente ({', '.join(tocados)})")
             return True
         validador = [e for e in repo_cliente.evidencias(self.s, pid) if e["etapa"] == "validador"]
         if not (validador and validador[-1]["ok"]):
+            trilha.acrescentar(self.s, evento, "descartar", "o Validador não aprovou")
             self._evidencia(pid, "merge", False, f"nunca mescla: o Validador não aprovou o PR #{n}")
             return True
         if not verdes:
@@ -461,6 +472,7 @@ class Fabricante:
             mesclou, det = gh.merge(n, sha, pr["titulo"])
         except (urllib.error.URLError, OSError, ValueError, KeyError):     # GitHub fora do ar no PUT: espera, sem derrubar a passagem
             return False
+        trilha.acrescentar(self.s, evento, "mesclar" if mesclou else "descartar", det)
         self._evidencia(pid, "merge", mesclou, (f"squash do PR #{n} (head {sha[:10]}) mesclado: {det}" if mesclou else
                                                 f"o GitHub recusou o merge do PR #{n} (head {sha[:10]}): {det}")[:600])
         if mesclou:
