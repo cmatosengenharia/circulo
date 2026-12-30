@@ -50,10 +50,13 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 80 · **correcao** 53 · **documentacao** 31 · **seguranca** 27 · **observabilidade** 6 · **velocidade** 3.
+Por tipo: **funcionalidade** 79 · **correcao** 53 · **documentacao** 31 · **seguranca** 28 · **observabilidade** 6 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #553 | 30/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
+| #552 | 30/12/2026 | documentacao (100%) | sim | Portar a regra 'crítico sem correção proposta vira investigar' e o teto de 2 rodadas do reviewer de… | item #541 (referencia) |
+| #551 | 30/12/2026 | seguranca (59%) | sim | Portar o portão de checkpoint que falha fechado de OpenMontage: o loop não deixa estágio com… | item #540 (referencia) |
 | #550 | 29/12/2026 | correcao (87%) | sim | Portar o ciclo estimar→reservar→conciliar do cost_tracker de OpenMontage: o loop trava pedido caro… | item #539 (referencia) |
 | #549 | 29/12/2026 | correcao (56%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #548 | 29/12/2026 | correcao (96%) | sim | Lição #3: developer:agente: saida ilegivel | item #538 (erro) |
@@ -251,6 +254,3 @@ Por tipo: **funcionalidade** 80 · **correcao** 53 · **documentacao** 31 · **s
 | #352 | 02/11/2026 | funcionalidade (56%) | sim | Fabricante: auto-merge squash de PR de cliente com CI verde, Validador ok e sem tocar `protegidos` | pergunta do cassio: “Fabricante (circulo/fabricante.py): quando o PR de um pedido de repositório clie” |
 | #351 | 02/11/2026 | funcionalidade (74%) | sim | Prova social no Norte: visualizações/seguidores como antecedente, cliques e leads da esteira como… | pergunta do cassio: “Métrica de prova social no Norte (missão Vender resultado, item G): visualizaçõe” |
 | #350 | 02/11/2026 | observabilidade (56%) | sim | Painel (circulo/painel.py, painel.html): card “Técnicas” com o relatório de… | pergunta do cassio: “Painel (circulo/painel.py, painel.html): card “Técnicas” com o relatório de `cir” |
-| #349 | 02/11/2026 | funcionalidade (28%) | sim | docs: documentação do loop atualizada pelo Redator técnico | — |
-| #348 | 02/11/2026 | documentacao (45%) | — | PR #348 | — |
-| #347 | 02/11/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
