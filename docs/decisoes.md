@@ -59,7 +59,7 @@ código (`circulo/jev_cobertura.py`). Tipos: **noul** (probabilidade de uma afir
 | `medico.py:189` | score | inglês | What is the safe response to `achados.{…}.titulo` now? |
 | `perguntas.py:378` | choice | português | Qual destas perguntas, respondida agora, mais ajuda o objetivo do loop pelo menor custo? |
 | `persona_cliente.py:25` | noul | português | A pergunta `candidatas.%d.texto` (persona cliente) pergunta sobre comportamento passado, e não pede opinião sobre a idei |
-| `planejador.py:391` | noul | português | O dado citado pelo planejador aparece de fato na evidência do loop? |
+| `planejador.py:392` | noul | português | O dado citado pelo planejador aparece de fato na evidência do loop? |
 | `produto_novo.py:40` | choice | português | Qual esqueleto de repositório atende ao `pedido`? |
 | `projects.py:144` | choice | português | Que tipo de solução este pedido pede? |
 | `resultado.py:181` | choice | inglês | What does this backlog `item` deliver? `resultado`: moves a result the paying client sees (published video, delivered re |
