@@ -50,10 +50,12 @@ pergunta → item → PR quando ela existe. O tipo de cada entrega foi classific
 
 ## Entregas do loop (200 PRs mergeados)
 
-Por tipo: **funcionalidade** 79 · **correcao** 53 · **documentacao** 31 · **seguranca** 28 · **observabilidade** 6 · **velocidade** 3.
+Por tipo: **funcionalidade** 78 · **correcao** 55 · **documentacao** 31 · **seguranca** 28 · **observabilidade** 5 · **velocidade** 3.
 
 | PR | Data | Tipo | Visível | Entrega | Veio de |
 |---|---|---|---|---|---|
+| #555 | 30/12/2026 | correcao (76%) | sim | Portar a edição ancorada por hash com rejeição de âncora velha de oh-my-pi: o loop recusa patch do Developer f | item #542 (referencia) |
+| #554 | 30/12/2026 | correcao (72%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #553 | 30/12/2026 | documentacao (100%) | — | docs: documentação do loop atualizada pelo Redator técnico | — |
 | #552 | 30/12/2026 | documentacao (100%) | sim | Portar a regra 'crítico sem correção proposta vira investigar' e o teto de 2 rodadas do reviewer de… | item #541 (referencia) |
 | #551 | 30/12/2026 | seguranca (59%) | sim | Portar o portão de checkpoint que falha fechado de OpenMontage: o loop não deixa estágio com… | item #540 (referencia) |
@@ -252,5 +254,3 @@ Por tipo: **funcionalidade** 79 · **correcao** 53 · **documentacao** 31 · **s
 | #354 | 02/11/2026 | correcao (96%) | — | Lição #98: Promessa não cumprida: pedido 3 | item #415 (erro) |
 | #353 | 02/11/2026 | correcao (92%) | sim | Confiabilidade de agência (missão Vender resultado, item C): nenhuma missão passou da verificação… | pergunta do cassio: “Confiabilidade de agência (missão Vender resultado, item C): nenhuma missão pass” |
 | #352 | 02/11/2026 | funcionalidade (56%) | sim | Fabricante: auto-merge squash de PR de cliente com CI verde, Validador ok e sem tocar `protegidos` | pergunta do cassio: “Fabricante (circulo/fabricante.py): quando o PR de um pedido de repositório clie” |
-| #351 | 02/11/2026 | funcionalidade (74%) | sim | Prova social no Norte: visualizações/seguidores como antecedente, cliques e leads da esteira como… | pergunta do cassio: “Métrica de prova social no Norte (missão Vender resultado, item G): visualizaçõe” |
-| #350 | 02/11/2026 | observabilidade (56%) | sim | Painel (circulo/painel.py, painel.html): card “Técnicas” com o relatório de… | pergunta do cassio: “Painel (circulo/painel.py, painel.html): card “Técnicas” com o relatório de `cir” |

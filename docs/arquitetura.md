@@ -18,6 +18,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `alavancas.py` | 159 | Economia de tokens com guarda de qualidade (pergunta #828): uma alavanca por vez, custo por PR mergeado como meta. |
 | `aluno.py` | 316 | O aluno do Jev: um modelo local que aprende, com as respostas do Jev, a responder as mesmas perguntas. |
 | `aluno_jev.py` | 55 | O aluno como decisor: o mesmo contrato do Jev, servido pelo modelo destilado — quando ele provou em sombra. |
+| `ancoras.py` | 32 | Edição ancorada por hash (ideia do `edit` do oh-my-pi, can1357/oh-my-pi, reimplementada; o formato é nosso). |
 | `antecipacao.py` | 78 | Cobertura de antecipação: que fração dos pedidos humanos de 7 dias já tinha um item proativo ('antecipar:<job>') criado antes dele, e quais jobs recorrentes ainda não tiveram nenhum pedido antecipado. Os pedidos do humano ao próprio loop viram itens 'pedido_cassio' do roteiro sem job gravado: o job deles sai das palavras-chave do texto. |
 | `aprovacoes.py` | 166 | Precisa de você: tudo o que, no loop inteiro, está parado esperando uma decisão humana — num lugar só, com a ação. |
 | `artefato.py` | 25 | Contrato de artefato: quando o prompt pede um arquivo ("Write your full output to `path`" ou "Grave a saída completa em `path`"), o agente que termina sem gravá-lo não fez a fase. Técnica de Claude-Code-Game-Studios (hook SubagentStop). |
@@ -132,7 +133,7 @@ Módulos que nenhum agente pode alterar por PR (o CI e o gate recusam): `merge_g
 | `limite.py` | 58 | Limitador de janela deslizante estrita (de free-claude-code, core/rate_limit.py e providers/admission_policy.py). |
 | `limite_uso.py` | 100 | Limite de uso do Claude Code: até quando não chamar a LLM, lido da própria mensagem de erro. |
 | `links.py` | 130 | Catálogo de links da empresa por assunto: colo o link com um rótulo curto e acho em segundos. |
-| `lint_fix.py` | 79 | Autofix determinístico do lint do CI nos testes alterados, antes do commit do Developer: só o que sobra vai para a LLM. |
+| `lint_fix.py` | 81 | Autofix determinístico do lint do CI nos testes alterados, antes do commit do Developer: só o que sobra vai para a LLM. |
 | `lint_prompts.py` | 60 | Lint dos prompts e comandos do próprio loop (tools/lint_skills.py de ai-job-search, reimplementado; lá o alvo são .claude/commands e .claude/skills, aqui o prompt é a string de várias linhas, em aspas triplas, de circulo/ e fabrica/). Cada violação sai como `arquivo:linha: motivo`: prompt que cita arquivo do repositório ou comando `circulo <nome>` que não existe, placeholder sem preencher e comando da CLI sem `help`. Só lê (tokenize e ast); docstring e string de uma linha (dado, fixture) ficam de fora. |
 | `llm.py` | 345 | Cliente de LLM do círculo. Só é chamado depois que o Jev autoriza (cascata de custo). |
 | `llm_cache.py` | 86 | Cache exato das respostas da LLM, por (neurônio + modelo + prompt normalizado), com TTL curto. |
