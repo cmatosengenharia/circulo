@@ -370,7 +370,9 @@ class GitHubComConvencoes:
         from . import especificacao
         if spec := especificacao.linha_pr(self._s, int(m.group(1)) if m else None):
             body = f"{body}\n\n{spec}"
-        from . import pedidos_abertos
+        from . import pedidos_abertos, revisao_dupla
+        if avisos := revisao_dupla.linha_pr(self._s, int(m.group(1)) if m else None):
+            body = f"{body}\n\n{avisos}"
         pr = pedidos_abertos.abrir(self._s, self._gh, self._repo, int(m.group(1)) if m else None, head, lambda: self._gh.create_pr(
             head, base, title, f"{body}\n\n{linha_pr(ev)}\n\n{criterio}\n\n{linha_risco}"))
         lacunas.gravar(self._s, pr, int(m.group(1)) if m else None, texto)

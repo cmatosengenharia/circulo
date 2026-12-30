@@ -5,6 +5,9 @@ montado de `RUBRICA`) e o Jev, que dá um Score por critério sobre o mesmo diff
 Os dois aprovam ou é rodada de correção; `TETO` rodadas seguidas sem acordo no mesmo item e o portão do PR
 (`portao`, dentro de `neuronios.avaliar_aprendidos`) devolve o item com a lista de achados.
 Só o Jev remoto opina: a regra local não lê diff, e sem opinião o Validador decide sozinho (nunca para a entrega).
+Do reviewer do OpenMontage (AGPLv3, só a ideia): o achado do revisor que vem sem correção proposta é rebaixado a
+'investigar' e não barra (`achado`, `combinar`); passado o `TETO`, a nota do Jev sozinha para de devolver o item: o PR
+abre com os avisos no corpo.
 `medir` conta quantos PRs a segunda opinião barrou (Validador aprovou, Jev não) e quantos desses o CI depois reprovou.
 """
 from __future__ import annotations
@@ -23,7 +26,7 @@ from .vistos import chave_canonica
 PORTAO = "revisão dupla (Validador + Jev)"
 PREFIXO = "dupla_"
 CAUSA = "reprovacao"             # o veredito dos revisores; o texto deles pode citar timeout sem ser erro de rede
-TETO = 2                         # rodadas sem acordo antes de o item voltar
+TETO = 2                         # rodadas sem acordo: na de número TETO o item volta; depois dela a nota do Jev sozinha vira aviso
 LIMIAR = 0.5                     # Score abaixo disso (nível 0 de 0..2) é achado
 MAX_DIFF = 9000
 RUBRICA = (                      # (critério, o problema que reprova): a mesma lista no SYSTEM do Validador
@@ -44,7 +47,7 @@ CREATE TABLE IF NOT EXISTS revisao_dupla (
   rodada INTEGER NOT NULL,
   llm INTEGER NOT NULL,
   jev INTEGER,                   -- NULL: o Jev não opinou
-  decisao TEXT NOT NULL,         -- acordo | corrigir | devolver
+  decisao TEXT NOT NULL,         -- acordo | corrigir | devolver | avisos
   achados TEXT NOT NULL,
   created_at REAL NOT NULL
 )
@@ -104,17 +107,32 @@ def ids_de(achados) -> list[str]:
     return list(_por_id(achados))
 
 
+def achado(x) -> tuple[str, bool]:
+    """(texto, rebaixado) de um achado do revisor. Com os campos {problema, correcao}, o crítico sem correção proposta
+    é rebaixado a 'investigar'; o texto solto não tem o campo e segue crítico."""
+    if not isinstance(x, dict):
+        return str(x), False
+    problema, correcao = (str(x.get(k) or "").strip() for k in ("problema", "correcao"))
+    return (f"{problema} → correção: {correcao}" if problema and correcao else problema), not correcao
+
+
 def combinar(store: Store, item_id: int | None, wt: Path, v: dict, jev: dict | None) -> dict:
     """Junta os dois vereditos em `v` (aprovado só se os dois aprovam), grava a rodada e marca `revisao_dupla`.
+    O achado de `v["investigar"]` (sem correção proposta) sai dos problemas e não barra. Passado o `TETO` de rodadas
+    sem acordo, se só a nota do Jev reprova, a decisão é 'avisos': aprovado, com os achados em `avisos`; o crítico do
+    lado do Validador (teste que prova, segredo, tela) segue devolvendo o item.
     `continuidade` compara os achados com os da rodada anterior do item: resolvidos, novos e persistentes."""
     store.x(ESQUEMA)
-    aprovado = v["aprovado"] and (jev is None or jev["aprovado"])
+    investigar = [p for p in v["problemas"] if p in v.get("investigar", ())]
+    criticos = [p for p in v["problemas"] if p not in investigar]
+    llm = v["aprovado"] or bool(investigar and not criticos)
+    aprovado = llm and (jev is None or jev["aprovado"])
     linhas = store.q("SELECT decisao, achados FROM revisao_dupla WHERE item IS ? ORDER BY id", (item_id,))
     anteriores = [r["decisao"] for r in linhas]
-    corte = max((i for i, d in enumerate(anteriores) if d != "corrigir"), default=-1)
+    corte = max((i for i, d in enumerate(anteriores) if d == "acordo"), default=-1)
     rodada = len(anteriores) - corte
-    decisao = "acordo" if aprovado else ("devolver" if rodada >= TETO else "corrigir")
-    problemas = [*v["problemas"], *(jev["achados"] if jev else [])]
+    decisao = "acordo" if aprovado else "corrigir" if rodada < TETO else "avisos" if rodada > TETO and llm else "devolver"
+    problemas = [*criticos, *(jev["achados"] if jev else [])]
     try:
         antes = _por_id(json.loads(linhas[-1]["achados"])) if linhas else {}
     except ValueError:
@@ -124,18 +142,29 @@ def combinar(store: Store, item_id: int | None, wt: Path, v: dict, jev: dict | N
                     "novos": [a for k, a in agora.items() if k not in antes],
                     "persistentes": [a for k, a in agora.items() if k in antes]}
     store.x("INSERT INTO revisao_dupla(item, wt, rodada, llm, jev, decisao, achados, created_at) VALUES(?,?,?,?,?,?,?,?)",
-            (item_id, str(Path(wt).resolve()), rodada, int(v["aprovado"]), None if jev is None else int(jev["aprovado"]),
+            (item_id, str(Path(wt).resolve()), rodada, int(llm), None if jev is None else int(jev["aprovado"]),
              decisao, json.dumps(problemas, ensure_ascii=False), time.time()))
-    return {**v, "aprovado": aprovado, "problemas": problemas, "revisao_dupla": decisao, "continuidade": continuidade}
+    return {**v, "aprovado": aprovado or decisao == "avisos", "problemas": problemas, "investigar": investigar,
+            "avisos": problemas if decisao == "avisos" else [], "revisao_dupla": decisao, "continuidade": continuidade}
+
+
+def linha_pr(store: Store, item_id: int | None) -> str:
+    """A seção do corpo do PR com os avisos da última rodada do item, se ela passou do teto sem acordo; senão ''."""
+    store.x(ESQUEMA)
+    r = store.one("SELECT rodada, decisao, achados FROM revisao_dupla WHERE item IS ? ORDER BY id DESC LIMIT 1", (item_id,))
+    if item_id is None or r is None or r["decisao"] != "avisos":
+        return ""
+    return "\n".join([f"Avisos da revisão dupla ({r['rodada']} rodadas sem acordo entre Validador e Jev; o PR segue sem barrar):",
+                      *(f"- {a}" for a in json.loads(r["achados"]))])
 
 
 def portao(store: Store, item_id: int | None, wt: Path):
-    """Resultado reprovado (com os achados) se este worktree estourou o teto de rodadas sem acordo; senão None."""
+    """Resultado reprovado (com os achados) se a última rodada deste worktree chegou ao teto sem acordo; senão None."""
     from .neuronios import Resultado
     store.x(ESQUEMA)
-    r = store.one("SELECT rodada, achados FROM revisao_dupla WHERE item IS ? AND wt=? AND decisao='devolver' "
+    r = store.one("SELECT rodada, decisao, achados FROM revisao_dupla WHERE item IS ? AND wt=? "
                   "ORDER BY id DESC LIMIT 1", (item_id, str(Path(wt).resolve())))
-    if r is None:
+    if r is None or r["decisao"] != "devolver":
         return None
     achados = "; ".join(json.loads(r["achados"]))
     return Resultado(PORTAO, False, f"{r['rodada']} rodadas sem acordo entre Validador e Jev: {achados}"[:1500], causa=CAUSA)
