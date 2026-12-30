@@ -26,7 +26,7 @@ import subprocess
 from pathlib import Path
 
 from . import prova_achado
-from .revisao_dupla import INCOMPLETA, RUBRICA, veredito_seguro
+from .revisao_dupla import INCOMPLETA, RUBRICA, achado, veredito_seguro
 
 LIXO = ("\\.shim\\d*", "__pycache__", "\\.pytest_cache", "\\.ruff_cache", "\\.mypy_cache", "node_modules", "\\.venv")
 PADRAO_LIXO = re.compile("^(?:" + "|".join(LIXO) + ")$")
@@ -35,10 +35,12 @@ PONTO_FORA = "validador:fora_do_worktree"
 PONTO_REVISAO = "validador:revisao"
 PONTO_PROVA = "validador:prova"
 PONTO_CONFIRMACAO = "validador:confirmacao"
+PONTO_INVESTIGAR = "validador:investigar"
 MAX_DIFF = 24_000                # caracteres do diff que vão ao revisor (o resto é resumido pelo numstat)
 MAX_TOKENS = 2000                # o veredito pode trazer até 3 testes de prova
 SYSTEM = ("Você é o Validador do círculo autoevolutivo: um revisor de código independente do Developer. Responda SÓ com JSON: "
-          '{"aprovado": true|false, "problemas": ["…"], "risco": "baixo|medio|alto"}. Reprove APENAS por problema concreto e '
+          '{"aprovado": true|false, "problemas": [{"problema": "…", "correcao": "o que mudar"}], "risco": "baixo|medio|alto"}. '
+          "Problema sem correção proposta não barra: vira 'investigar'. Reprove APENAS por problema concreto e "
           "verificável no diff: " + ", ".join(p for _, p in RUBRICA) + ". Dúvida de estilo não reprova. Se vier um "
           'critério de aceite, diga também se o diff o atende: "criterio_ok": true|false, "criterio_evidencia": "o que no '
           'diff mostra isso". Para até ' + str(prova_achado.MAX_PROVAS) + " problemas que um teste reproduz, junte "
@@ -122,12 +124,15 @@ def veredito_de(texto: str) -> dict | None:
     d = objeto(texto or "", lambda o: o if "aprovado" in o else None)
     if d is None:
         return None
-    problemas = [str(x)[:300] for x in (d.get("problemas") or []) if str(x).strip()]
+    lidos = [(t[:300], rebaixado) for t, rebaixado in map(achado, d.get("problemas") or []) if t.strip()]
+    problemas = [t for t, _ in lidos]
     ok = veredito_seguro(d["aprovado"]) == "ok"
     if not ok and not problemas and d["aprovado"] is not False:
         return None                                        # veredito inválido e nenhum problema concreto: não há veredito
     aprovado = ok or not problemas      # reprovar sem problema concreto não é reprovar
-    return {"aprovado": aprovado, "problemas": problemas, "risco": str(d.get("risco") or "baixo")[:10]}
+    investigar = [t for t, rebaixado in lidos if rebaixado]
+    return {"aprovado": aprovado, "problemas": problemas, "risco": str(d.get("risco") or "baixo")[:10],
+            **({"investigar": investigar} if investigar else {})}
 
 
 def _criterio_de(texto: str) -> tuple[bool, str] | None:
@@ -226,6 +231,14 @@ def _confirmados(ctx, item: dict, achados: list[str], diff: str, chamar) -> tupl
     return conf["confirmados"], len(conf["descartados"])
 
 
+def _rebaixados(ctx, item: dict, investigar: list[str]) -> None:
+    """A contagem dos achados rebaixados a 'investigar' (crítico sem correção proposta) vai para o console."""
+    from .licoes import registrar as monitorar
+    if investigar:
+        monitorar(ctx, PONTO_INVESTIGAR, True, sujeito=f"roteiro #{item.get('id')}", licao=False,
+                  motivo=f"{len(investigar)} rebaixado(s) a investigar por falta de correção proposta: " + "; ".join(investigar)[:400])
+
+
 def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) -> dict:
     """Agente 2: revisão independente do diff. Devolve {aprovado, problemas, risco, fonte}. `chamar(system, prompt)`
     -> texto; por padrão a LLM do ctx. `externo(system, prompt)` -> veredito ou None; por padrão `revisor_externo`.
@@ -266,6 +279,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         v["externo"] = ext
         if not ext["aprovado"]:
             falhas["externo"] = [f"revisor externo ({ext['comando']}): {p}" for p in ext["problemas"]]
+            v["investigar"] = [*v.get("investigar", []), *(f"revisor externo ({ext['comando']}): {p}" for p in ext.get("investigar", []))]
         if fonte != "llm":
             fonte = v["fonte"] = "externo"
     with contextlib.suppress(Exception):
@@ -288,7 +302,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
     v = revisao_dupla.combinar(ctx.store, item.get("id"), wt, v, revisao_dupla.opinar(ctx.dl, item, diff) if duas else None)
     v["rigor"], v["revisoes"] = nivel, rigor.REVISOES[nivel]
     v["incompleta"] = v["fonte"] in ("indisponivel", "sem_veredito")
-    v["veredito"] = veredito_seguro(v["aprovado"] and not v["incompleta"])
+    v["veredito"] = veredito_seguro(v["aprovado"] and not v["incompleta"] and not v["avisos"])
     with contextlib.suppress(Exception):          # teste de mutação: só aviso no kv/painel, nunca reprova
         from . import mutacao
         v["mutacao"] = mutacao.medir(ctx.store, wt, base, item.get("id"))
@@ -296,6 +310,7 @@ def revisar_pr(ctx, wt: Path, base: str, item: dict, chamar=None, externo=None) 
         from .licoes import registrar as monitorar
         monitorar(ctx, PONTO_REVISAO, v["aprovado"], sujeito=f"roteiro #{item.get('id')}", licao=False,
                   motivo="; ".join(v["problemas"])[:400] if not v["aprovado"] else f"{INCOMPLETA} ({v['fonte']})" if v["incompleta"] else "")
+        _rebaixados(ctx, item, v["investigar"])
         if v["fonte"] == "indisponivel":
             from .developer import REVISAO_INDISPONIVEL, TENTATIVAS_REVISAO
             from .neuronios import ABRIR_PR
