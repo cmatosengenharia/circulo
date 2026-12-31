@@ -14,7 +14,8 @@ próximo candidato (outra conta, outro modelo) em vez de derrubar a rodada.
 
 Cadeia de modelos (retry.fallbackChains do oh-my-pi), em qualquer provedor: o limite de taxa (429) ou a falta de
 capacidade do modelo pedido passa a chamada, depois de BACKOFF_S, ao próximo modelo de `llm.cadeia_de_modelos`. O painel
-recebe por que trocou e qual modelo respondeu; com a cadeia esgotada o erro diz a causa de cada modelo.
+recebe por que trocou e qual modelo respondeu; com a cadeia esgotada o erro diz a causa de cada modelo. O modelo sem
+cota diária (`cota_modelo`) sai da cadeia antes da chamada.
 """
 from __future__ import annotations
 
@@ -27,7 +28,9 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from . import cota_modelo
 from .conta import erro_de_login
+from .cota import CotaEsgotada
 from .falhas import SOBRECARGA, TAXA
 from .falhas import classificar as veredito
 from .llm import AssinaturaLLM, cadeia_de_modelos, causa_da_falha, conferir_saida
@@ -154,8 +157,16 @@ class LLMComCadeia:
         return getattr(self._llm, nome)
 
     def generate(self, *, model, **kw):
-        cadeia, falharam = cadeia_de_modelos(model), []
+        inteira, falharam = cadeia_de_modelos(model), []
+        cadeia = [m for m in inteira if cota_modelo.restante(self._store, m) != 0]
+        if not cadeia:
+            raise CotaEsgotada(f"cota diária esgotada em {', '.join(inteira)}: nenhuma chamada saiu; renova à meia-noite UTC")
         for modelo, proximo in zip(cadeia, [*cadeia[1:], None], strict=True):
+            cota_modelo.registrar(self._store, modelo)
+            if cota_modelo.restante(self._store, modelo) == 0:
+                self._avisar(f"LLM: o modelo {modelo} chegou ao limite diário de {cota_modelo.limites()[modelo]} chamada(s); até a "
+                             "meia-noite UTC as chamadas pedidas a ele "
+                             + (f"vão para {proximo}." if proximo else "não saem: não há outro modelo na cadeia."))
             try:
                 r = self._llm.generate(model=modelo, **kw)
             except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
