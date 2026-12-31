@@ -31,7 +31,7 @@ CHAVES = (
     ("ANTHROPIC_WORKSPACE_ID", "Só se a chave da Anthropic não for de um workspace: o ID do workspace (wrkspc_...). Chave criada dentro de um workspace não precisa."),
     ("CIRCULO_LLM_PROVEDOR", "Opcional: qual API de IA a LLM usa — anthropic (padrão), openai, gemini, groq, mistral, deepseek, xai, openrouter, together, ollama ou compat."),
     ("CIRCULO_LLM_API_KEY", "Opcional: chave do provedor escolhido (ou a variável própria dele, ex.: OPENAI_API_KEY). Ollama local não precisa."),
-    ("CIRCULO_LLM_BASE_URL", "Opcional: endereço da API no contrato OpenAI (obrigatório com provedor compat; ex.: http://127.0.0.1:1234/v1)."),
+    ("CIRCULO_LLM_BASE_URL", "Opcional: endereço da API no contrato OpenAI (obrigatório com provedor compat; ex.: http://127.0.0.1:1234/v1). Mais de um endereço do mesmo serviço, separados por vírgula: o erro de transporte (timeout, conexão recusada, 5xx) passa ao próximo."),
     ("CIRCULO_LLM_MODELO_PEQUENA", "Opcional: modelo do porte pequeno no provedor escolhido (padrão por provedor)."),
     ("CIRCULO_LLM_MODELO_GRANDE", "Opcional: modelo do porte grande no provedor escolhido (padrão por provedor)."),
     ("GITHUB_TOKEN", "Token fine-grained só do repo circulo (Contents, Pull requests, Checks: leitura e escrita)."),

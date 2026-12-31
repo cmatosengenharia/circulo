@@ -5,7 +5,9 @@ existindo para os pontos antigos (fallback de classificação, Developer de idei
 
 **Qualquer API de IA.** O provedor é escolhido por `CIRCULO_LLM_PROVEDOR` (padrão: anthropic). Os outros falam o
 contrato OpenAI (`/v1/chat/completions`), que hoje é a língua franca: openai, gemini, groq, mistral, deepseek, xai,
-openrouter, together, ollama (local, sem chave) ou `compat` com `CIRCULO_LLM_BASE_URL` para qualquer um. A chave vem
+openrouter, together, ollama (local, sem chave) ou `compat` com `CIRCULO_LLM_BASE_URL` para qualquer um. Com mais de
+um endereço do mesmo serviço em `CIRCULO_LLM_BASE_URL` (vírgula, em ordem), o erro de transporte (timeout, conexão
+recusada, 5xx) passa a chamada ao próximo, uma volta no máximo, e o host que atendeu é lembrado por HOST_BOM_S. A chave vem
 de `CIRCULO_LLM_API_KEY` (ou da variável própria do provedor, ex.: OPENAI_API_KEY). Os papéis pedem o modelo por
 porte (pequena/grande): `CIRCULO_LLM_MODELO_PEQUENA` e `CIRCULO_LLM_MODELO_GRANDE` escolhem o modelo de cada porte no
 provedor; sem isso vale o padrão da tabela PROVEDORES. Nenhum provedor compatível traz busca na web: o estudo segue
@@ -14,6 +16,7 @@ sem citações, e o loop registra isso.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
@@ -21,6 +24,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Protocol
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -70,6 +75,7 @@ def cadeia_de_modelos(modelo: str) -> list[str]:
     return [por_porte[p] for p in CADEIAS[PORTE_ANTHROPIC[modelo]]] if modelo in PORTE_ANTHROPIC else [modelo]
 
 
+HOST_BOM_S = 300             # por quanto tempo o host reserva que atendeu passa à frente do principal
 MAX_RETRY = 1                # retries por chamada de neurônio, só em llm_cache.gerar (pergunta #563)
 EXTERNA = re.compile(r"credit balance", re.I)      # conta sem crédito: não depende do código nem passa repetindo
 
@@ -171,9 +177,11 @@ class CompatLLM:
     def __init__(self, nome: str | None = None, base_url: str | None = None, api_key: str | None = None, timeout: float = 120.0):
         self.nome = nome or provedor()
         base, var, _, _ = PROVEDORES.get(self.nome, PROVEDORES["compat"])
-        self.base_url = (base_url or os.environ.get("CIRCULO_LLM_BASE_URL") or base).rstrip("/")
-        if not self.base_url:
+        self.base_urls = [u.strip().rstrip("/") for u in (base_url or os.environ.get("CIRCULO_LLM_BASE_URL") or base).split(",") if u.strip()]
+        if not self.base_urls:
             raise ValueError(f"provedor {self.nome}: preencha CIRCULO_LLM_BASE_URL")
+        self.base_url = self.base_urls[0]
+        self._host_bom = ("", 0.0)                                    # (endereço, até quando ele passa à frente)
         self.api_key = api_key or os.environ.get("CIRCULO_LLM_API_KEY") or (os.environ.get(var) if var else None) or ""
         self.modelos = modelos_do_provedor(self.nome)
         self.default_model = self.modelos["pequena"]
@@ -189,16 +197,20 @@ class CompatLLM:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        req = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(body).encode(), headers=headers, method="POST")
-        for i in range(3):
+        bom, ate = self._host_bom
+        hosts = [bom, *(u for u in self.base_urls if u != bom)] if time.monotonic() < ate else self.base_urls
+        for n, base in enumerate(hosts, 1):
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    data = json.loads(r.read())
-                break
-            except urllib.error.HTTPError as e:
-                if e.code not in (429, 500, 502, 503, 529) or i == 2:
+                data = self._pedir(base, body, headers, (429, 500, 502, 503, 529) if len(hosts) == 1 else (429,))
+            except OSError as e:                                      # timeout, conexão recusada e HTTPError
+                if n == len(hosts) or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
                     raise
-                time.sleep(0.5 * 2 ** i)
+                log.warning("LLM %s: o host %s falhou (%s); troquei para %s", self.nome, base, e, hosts[n])
+                continue
+            log.info("LLM %s: o host %s atendeu", self.nome, base)
+            if n > 1:
+                self._host_bom = (base, time.monotonic() + HOST_BOM_S)
+            break
         texto = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
         if isinstance(texto, list):                                   # alguns provedores devolvem partes
             texto = "".join(p.get("text", "") for p in texto if isinstance(p, dict))
@@ -206,6 +218,18 @@ class CompatLLM:
         cache = int(((u.get("prompt_tokens_details") or {}).get("cached_tokens")) or 0)
         return LLMResult(texto, 0, data.get("model") or modelo, [], entrada=max(0, int(u.get("prompt_tokens", 0)) - cache),
                          saida=int(u.get("completion_tokens", 0)), cache_lido=cache)
+
+    def _pedir(self, base: str, body: dict, headers: dict, repete: tuple[int, ...]) -> dict:
+        """Um pedido a um host, repetido até 3 vezes nos status de `repete`: o 5xx só repete no host único."""
+        req = urllib.request.Request(f"{base}/chat/completions", data=json.dumps(body).encode(), headers=headers, method="POST")
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                if e.code not in repete or i == 2:
+                    raise
+                time.sleep(0.5 * 2 ** i)
 
     def complete(self, system, prompt, max_tokens):
         r = self.generate(system=system, prompt=prompt, model=self.default_model, max_tokens=max_tokens)
